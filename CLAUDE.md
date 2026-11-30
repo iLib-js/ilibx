@@ -19,15 +19,19 @@ Packages: `ilibx-core` (logic), `ilibx-ffi` (C ABI, built as the shared `libilib
 
 Undecided items are listed in LLD §6 (open issues). Do not settle one silently in code; point it out and ask.
 
-## Design documents (LLD)
+## Design documents
 
-`docs/LLD_ilibx.ko.md` (Korean) is the source; `docs/LLD_ilibx.md` (English) is translated from it. Never edit the English one alone: apply any change, including English review feedback, to the Korean source first. The English file's first line records the source version: `<!-- translated-from: docs/LLD_ilibx.ko.md blob <id> -->`.
+`docs/LLD_ilibx.ko.md` (Korean) is the source; `docs/LLD_ilibx.md` (English) is translated from it.
 
-### Whenever you edit `docs/LLD_ilibx.ko.md`
+Review proposals (`docs/API_proposal_ilibx.ko.md`, `docs/locale_data_lookup_proposal.ko.md`) are drafts: they never override the LLD, and only agreed items move into it. While under review, the Korean file is the source and the English file is translated from it, as for the LLD. Once a proposal is settled, only the English edition is kept: delete the Korean file, drop the `translated-from` marker, and edit the English file directly from then on.
 
-Update the English edition in the same turn, unasked (also if it is already behind):
+Never edit an English edition alone while its Korean source exists: apply any change, including English review feedback, to the Korean source first. Each English file's first line records the source version: `<!-- translated-from: <ko path> blob <id> -->`. Keep inline code ASCII-only (e.g. `<item>`, not `<항목>`); the sync check compares inline code verbatim.
 
-1. Translate only what changed since the recorded blob (`git diff <blob> $(git hash-object docs/LLD_ilibx.ko.md)`), keeping headings, anchors, table IDs, code and links identical.
+### Whenever you edit a `docs/*.ko.md` that has an English edition
+
+Update the English edition (same name without `.ko`) in the same turn, unasked (also if it is already behind):
+
+1. Translate only what changed since the recorded blob (`git diff <blob> $(git hash-object <ko path>)`), keeping headings, anchors, table IDs, code and links identical.
 2. Set the marker to the new blob id (first 12 characters).
-3. Run `python3 tools/check_doc_sync.py docs/LLD_ilibx.md docs/LLD_ilibx.ko.md`; check numbers in prose by eye.
+3. Run `python3 tools/check_doc_sync.py <en path> <ko path>`; check numbers in prose by eye.
 4. Summarize the English changes in Korean.
