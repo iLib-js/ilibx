@@ -23,7 +23,9 @@ Undecided items are listed in LLD §6 (open issues). Do not settle one silently 
 
 `docs/LLD_ilibx.ko.md` (Korean) is the source; `docs/LLD_ilibx.md` (English) is translated from it.
 
-Review proposals (`docs/API_proposal_ilibx.ko.md`, `docs/locale_data_lookup_proposal.ko.md`) are drafts: they never override the LLD, and only agreed items move into it. While under review, the Korean file is the source and the English file is translated from it, as for the LLD. Once a proposal is settled, only the English edition is kept: delete the Korean file, drop the `translated-from` marker, and edit the English file directly from then on.
+Review proposals (`docs/API_proposal_ilibx.ko.md`, `docs/locale_data_lookup_proposal.ko.md`) are drafts: they never override the LLD, and only agreed items move into it. They follow the same Korean-source, English-translation pairing as the LLD.
+
+The Korean editions are temporary. While a document is under review, both editions are kept, with the Korean file as the source. Once a document (the LLD or a proposal) is settled, only the English edition is kept: delete the Korean file, drop the `translated-from` marker, and edit the English file directly from then on.
 
 Never edit an English edition alone while its Korean source exists: apply any change, including English review feedback, to the Korean source first. Each English file's first line records the source version: `<!-- translated-from: <ko path> blob <id> -->`. Keep inline code ASCII-only (e.g. `<item>`, not `<항목>`); the sync check compares inline code verbatim.
 
