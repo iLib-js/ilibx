@@ -1,7 +1,9 @@
 name: docs-sync
 
-# The Korean LLD is the authoring source and the English LLD is translated
-# from it. Fail if their structure differs; warn if the English one is behind.
+# While a document is under review, the Korean edition (*.ko.md) is the
+# authoring source and the English edition is translated from it. Fail if
+# their structure differs; warn if the English one is behind. Once a document
+# is settled its Korean file is deleted, so it drops out of this check.
 on:
   pull_request:
     paths:
@@ -18,5 +20,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compare LLD_ilibx.md with LLD_ilibx.ko.md
-        run: python3 tools/check_doc_sync.py docs/LLD_ilibx.md docs/LLD_ilibx.ko.md
+      - name: Compare each English edition with its Korean source
+        run: |
+          status=0
+          for ko in docs/*.ko.md; do
+            [ -e "$ko" ] || continue
+            en="${ko%.ko.md}.md"
+            if [ ! -f "$en" ]; then
+              echo "::error::$ko has no English edition ($en)"
+              status=1
+              continue
+            fi
+            python3 tools/check_doc_sync.py "$en" "$ko" || status=1
+          done
+          exit $status
