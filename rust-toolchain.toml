@@ -1,0 +1,6 @@
+# Pin the toolchain to the rustc shipped by webOS Yocto (provisional; see LLD TC06).
+# Keep in sync with `rust-version` in Cargo.toml.
+[toolchain]
+channel = "1.75.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"
