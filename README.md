@@ -29,13 +29,32 @@ On a device there is exactly one copy of the library and one copy of the data:
 | `tests/` | Compatibility tests against flutter_ilib expected values | |
 | `scripts/` | `check-no-icu.sh` | |
 
+## Prerequisites
+
+- [rustup](https://rustup.rs). The pinned toolchain (see `rust-toolchain.toml`)
+  is installed automatically on the first `cargo` command in this repository.
+- `cargo-deny`, built with the latest stable toolchain. It is a host tool and is
+  not bound by the project's minimum Rust version; without `+stable`, the pinned
+  toolchain is used and recent releases may fail to build.
+
+  ```sh
+  cargo +stable install cargo-deny --locked
+  ```
+
 ## Build
 
+These are the checks CI runs (`.github/workflows/ci.yml`):
+
 ```sh
-cargo build
-cargo test
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --locked
 ./scripts/check-no-icu.sh        # no ICU-related crates in the dependency graph
 cargo deny check                 # licenses + banned crates (deny.toml)
+
+# ilibx-core must stay no_std: build it for a target with no OS.
+rustup target add thumbv7em-none-eabi
+cargo build --locked -p ilibx-core --target thumbv7em-none-eabi
 ```
 
 ## C ABI conventions
