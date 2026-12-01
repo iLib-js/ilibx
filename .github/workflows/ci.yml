@@ -8,14 +8,14 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
-# Every job uses Rust 1.75.0, pinned in rust-toolchain.toml (LLD TC06).
+# Every job uses Rust 1.85.0, pinned in rust-toolchain.toml (LLD TC06).
 
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.75.0
+      - uses: dtolnay/rust-toolchain@1.85.0
         with:
           components: rustfmt, clippy
       - run: cargo fmt --all --check
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.75.0
+      - uses: dtolnay/rust-toolchain@1.85.0
         with:
           targets: thumbv7em-none-eabi
       - run: cargo build --locked -p ilibx-core --target thumbv7em-none-eabi
@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.75.0
+      - uses: dtolnay/rust-toolchain@1.85.0
       - run: cargo build --locked -p ilibx-ffi
       - run: readelf -d target/debug/libilibx.so | grep -q 'SONAME.*\[libilibx\.so\.1\]'
       - run: "! readelf -d target/debug/libilibx.so | grep -i icu"
@@ -47,6 +47,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.75.0
+      - uses: dtolnay/rust-toolchain@1.85.0
       - uses: EmbarkStudios/cargo-deny-action@v2
       - run: ./scripts/check-no-icu.sh

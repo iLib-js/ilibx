@@ -11,8 +11,8 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-# Provisional. Set to the rustc version shipped by webOS Yocto once confirmed.
-rust-version = "1.75"
+# Provisional minimum (LLD TC06). webOS Yocto must provide rustc >= 1.85.
+rust-version = "1.85"
 license = "Apache-2.0"
 repository = "https://github.com/iLib-js/ilibx"
 
