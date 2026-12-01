@@ -1,5 +1,7 @@
 [workspace]
-resolver = "2"
+# A virtual workspace does not infer the resolver from the edition; set it
+# explicitly. v3 picks dependency versions compatible with `rust-version`.
+resolver = "3"
 members = [
     "crates/ilibx-core",
     "crates/ilibx-ffi",
@@ -10,7 +12,7 @@ members = [
 
 [workspace.package]
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 # Provisional minimum (LLD TC06). webOS Yocto must provide rustc >= 1.85.
 rust-version = "1.85"
 license = "Apache-2.0"

@@ -79,7 +79,9 @@ C 앱과 Rust 앱은 겉으로 쓰는 모양이 다르지만, 둘 다 `libilibx.
  │    ilibx_datefmt_new(...)                    │   │    DateFmt::new(...)?.format(ms)?                │
  │    ilibx_datefmt_format(f, ms, buf, len, …)  │   │ ──────────────────────────────────────────────── │
  │                                              │   │ ② ilibx-rust (앱에 같이 컴파일되는 얇은 래퍼)     │
- │    #include <ilibx.h>   ← 함수 선언만         │   │    extern "C" { fn ilibx_datefmt_format(...) }   │
+ │    #include <ilibx.h>   ← 함수 선언만         │   │    unsafe extern "C" {                           │
+ │                                              │   │        fn ilibx_datefmt_format(...);             │
+ │                                              │   │    }                                             │
  └──────────────────────┬───────────────────────┘   └────────────────────────┬─────────────────────────┘
                         │ ③ C ABI 호출 (같은 함수, 같은 인자)                  │
                         ▼                                                     ▼
@@ -105,7 +107,7 @@ let text = fmt.format(now_ms)?;
 **② ilibx-rust**: C 앱 개발자가 손으로 하는 일(버퍼 준비, 오류 코드 확인, 해제)을 대신 한다.
 
 ```rust
-extern "C" {
+unsafe extern "C" {
     fn ilibx_datefmt_format(f: *const RawDateFmt, ms: i64,
                             buf: *mut c_char, len: usize, out_len: *mut usize) -> i32;
     fn ilibx_datefmt_free(f: *mut RawDateFmt);
@@ -131,7 +133,7 @@ impl Drop for DateFmt {
 }
 ```
 
-**③ C ABI 경계**: `ilibx.h`의 선언과 ②의 `extern "C"` 선언은 같은 함수를 가리킨다.
+**③ C ABI 경계**: `ilibx.h`의 선언과 ②의 `unsafe extern "C"` 선언은 같은 함수를 가리킨다.
 
 ```c
 int  ilibx_datefmt_format(const ilibx_datefmt *f, int64_t ms,
@@ -142,7 +144,7 @@ void ilibx_datefmt_free(ilibx_datefmt *f);
 **④ ilibx-ffi**: `libilibx.so`의 입구. C 값을 Rust 값으로 바꾸고 결과를 D3 규칙대로 버퍼에 쓴다.
 
 ```rust
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn ilibx_datefmt_format(f: *const DateFmtHandle, ms: i64,
                                        buf: *mut c_char, buf_len: usize,
                                        out_len: *mut usize) -> i32 {
@@ -763,13 +765,13 @@ A는 할당이 없고 D3의 버퍼 규칙을 그대로 쓴다. ilibx-rust는 이
 
 | 항목 | 제안 |
 |---|---|
-| 링크 | `extern "C"` 선언 + `#[link(name = "ilibx")]` 동적 링크. ilibx-core·ilibx-ffi에 의존하지 않음(TC04) |
+| 링크 | `unsafe extern "C"` 선언 + `#[link(name = "ilibx")]` 동적 링크. ilibx-core·ilibx-ffi에 의존하지 않음(TC04) |
 | 선언 | 손으로 쓴다 / `bindgen` 결과를 저장소에 넣는다 중 TBD. 빌드 때 bindgen을 돌리지 않음(TC08) (P6) |
 | 타입 | `DateFmt`, `LocaleInfo`. `Drop`에서 `free` |
 | 옵션 | `#[derive(Default)]`인 `DateFmtOpts`. 모든 필드가 `Option`이고 `None`은 C의 0·`NULL`로 바뀐다. 실제 기본값은 갖지 않는다 |
 | 결과 | `Result<String, ilibx::Error>`. 스택 버퍼로 먼저 부르고, 부족하면 필요한 크기로 다시 부른다 |
 | LocaleInfo 값 | 시계는 `Clock` 열거형, †표 getter는 `Option<String>`. 객체가 유효하면 실패하지 않는 정수 조회는 `Result` 없이 돌려준다 |
-| 오류 | `ilibx::Error` 열거형, 오류 코드와 1:1. `std::error::Error` 구현(`core::error::Error`는 1.81이라 쓰지 않음, TC06) |
+| 오류 | `ilibx::Error` 열거형, 오류 코드와 1:1. `std::error::Error` 구현 |
 | 스레드 | D7이 A이면 `unsafe impl Send + Sync` |
 
 ```rust

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/API_proposal_ilibx.ko.md blob 5048f381cf85 -->
+<!-- translated-from: docs/API_proposal_ilibx.ko.md blob 7240ee7fa1a0 -->
 # (Proposal) ilibx API usage: LocaleInfo, DateFmt
 
 > **Korean version**: [API_proposal_ilibx.ko.md](API_proposal_ilibx.ko.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -80,7 +80,9 @@ C apps and Rust apps look different on the surface, but both call **the same C f
  │    ilibx_datefmt_new(...)                    │   │    DateFmt::new(...)?.format(ms)?                │
  │    ilibx_datefmt_format(f, ms, buf, len, …)  │   │──────────────────────────────────────────────────│
  │                                              │   │ ② ilibx-rust (thin wrapper compiled into app)    │
- │    #include <ilibx.h>   ← declarations only  │   │    extern "C" { fn ilibx_datefmt_format(...) }   │
+ │    #include <ilibx.h>   ← declarations only  │   │    unsafe extern "C" {                           │
+ │                                              │   │        fn ilibx_datefmt_format(...);             │
+ │                                              │   │    }                                             │
  └──────────────────────┬───────────────────────┘   └────────────────────────┬─────────────────────────┘
                         │ ③ C ABI call (same function, same arguments)       │
                         ▼                                                    ▼
@@ -106,7 +108,7 @@ let text = fmt.format(now_ms)?;
 **② ilibx-rust**: does the work a C app developer does by hand (preparing the buffer, checking the error code, freeing).
 
 ```rust
-extern "C" {
+unsafe extern "C" {
     fn ilibx_datefmt_format(f: *const RawDateFmt, ms: i64,
                             buf: *mut c_char, len: usize, out_len: *mut usize) -> i32;
     fn ilibx_datefmt_free(f: *mut RawDateFmt);
@@ -132,7 +134,7 @@ impl Drop for DateFmt {
 }
 ```
 
-**③ C ABI boundary**: the declarations in `ilibx.h` and the `extern "C"` declarations in ② refer to the same functions.
+**③ C ABI boundary**: the declarations in `ilibx.h` and the `unsafe extern "C"` declarations in ② refer to the same functions.
 
 ```c
 int  ilibx_datefmt_format(const ilibx_datefmt *f, int64_t ms,
@@ -143,7 +145,7 @@ void ilibx_datefmt_free(ilibx_datefmt *f);
 **④ ilibx-ffi**: the entry point of `libilibx.so`. It converts C values to Rust values and writes the result to the buffer following the D3 rules.
 
 ```rust
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn ilibx_datefmt_format(f: *const DateFmtHandle, ms: i64,
                                        buf: *mut c_char, buf_len: usize,
                                        out_len: *mut usize) -> i32 {
@@ -764,13 +766,13 @@ A needs no allocation and uses the D3 buffer rules as they are. ilibx-rust wraps
 
 | Item | Proposal |
 |---|---|
-| Linking | `extern "C"` declarations + `#[link(name = "ilibx")]` dynamic linking. Does not depend on ilibx-core or ilibx-ffi (TC04) |
+| Linking | `unsafe extern "C"` declarations + `#[link(name = "ilibx")]` dynamic linking. Does not depend on ilibx-core or ilibx-ffi (TC04) |
 | Declarations | TBD: write them by hand, or commit `bindgen` output to the repository. bindgen is not run at build time (TC08) (P6) |
 | Types | `DateFmt`, `LocaleInfo`. `free` in `Drop` |
 | Options | `DateFmtOpts` with `#[derive(Default)]`. Every field is an `Option`, and `None` becomes 0 or `NULL` in C. It holds no actual default values |
 | Results | `Result<String, ilibx::Error>`. Calls first with a stack buffer, and if that is too short, calls again with the required size |
 | LocaleInfo values | The clock is a `Clock` enum, and the † getters return `Option<String>`. Integer lookups that cannot fail on a valid object are returned without `Result` |
-| Errors | An `ilibx::Error` enum, one to one with the error codes. Implements `std::error::Error` (`core::error::Error` is from 1.81, so it is not used, TC06) |
+| Errors | An `ilibx::Error` enum, one to one with the error codes. Implements `std::error::Error` |
 | Threads | If D7 is A, `unsafe impl Send + Sync` |
 
 ```rust

@@ -28,6 +28,9 @@ On a device there is exactly one copy of the library and one copy of the data:
 | `data/` | Locale data input (flutter_ilib assembled data) | |
 | `tests/` | Compatibility tests against flutter_ilib expected values | |
 | `scripts/` | `check-no-icu.sh` | |
+| `docs/` | Design documents: LLD and review proposals (Korean source `*.ko.md` + English edition while under review) | |
+| `tools/check_doc_sync.py` | Checks that each English doc matches its Korean source | |
+| `CLAUDE.md` | Rules for every code change and for editing the docs | |
 
 ## Prerequisites
 
@@ -55,6 +58,13 @@ cargo deny check                 # licenses + banned crates (deny.toml)
 # ilibx-core must stay no_std: build it for a target with no OS.
 rustup target add thumbv7em-none-eabi
 cargo build --locked -p ilibx-core --target thumbv7em-none-eabi
+```
+
+When you edit a document in `docs/`, CI (`.github/workflows/docs-sync.yml`)
+also checks each English edition against its Korean source:
+
+```sh
+python3 tools/check_doc_sync.py docs/LLD_ilibx.md docs/LLD_ilibx.ko.md
 ```
 
 ## C ABI conventions

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/LLD_ilibx.ko.md blob 82feb5c8e186 -->
+<!-- translated-from: docs/LLD_ilibx.ko.md blob f9e50b281a24 -->
 # (LLD) ilibx
 
 > **Korean version**: [LLD_ilibx.ko.md](LLD_ilibx.ko.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -120,7 +120,7 @@ The structure that follows from these goals is **one shared `.so` + C ABI + one 
 | TC03 | Shared library + one copy of shared data | One `libilibx.so` (cdylib) and one `/usr/share/ilibx/locale.bin` per device. Both are shipped in the same release and the same package |
 | TC04 | Single version | Apps do not statically include the core logic. ilibx-rust does not depend on ilibx-core or ilibx-ffi |
 | TC05 | Core is `no_std` + alloc | ilibx-core uses no OS features. It receives data only as `&[u8]`; files, mmap and time lookups are handled by the entry packages |
-| TC06 | Minimum Rust version | Follow the rustc version of webOS Yocto. As of 2026-11-27, the rustc of webOS appears to be 1.75 (to be confirmed). The minimum supported version (`rust-version`) is therefore 1.75 and the edition is 2021 (edition 2024 needs rustc 1.85 or later). Features stabilized after 1.75 are not used, and CI builds with 1.75 to check this |
+| TC06 | Minimum Rust version | Follow the rustc version of webOS Yocto. As of 2026-11-27, the rustc of webOS appears to be 1.75 (to be confirmed), but that version is from December 2023 and is expected to be upgraded, so the minimum supported version (`rust-version`) is 1.85 and the edition is 2024 (provisional). 1.85 is the earliest version with edition 2024 and the MSRV-aware resolver (v3), and it includes FFI-related features such as `c"..."` literals, `offset_of!`, `&raw` pointers and `unsafe extern`. Features stabilized after 1.85 are not used, and CI builds with 1.85 to check this. The rationale is on the Collab page "Rust 최소 지원 버전 1.75 → 1.85 변경 근거" |
 | TC07 | Target platform | webOS Linux (armv7). Development and testing on x86_64 Linux. MCUs are only considered as a possibility |
 | TC08 | Minimal dependencies | Keep external crates to a minimum (libm and similar). Before adding one, check `no_std` support and zero ICU dependency first, and pin `Cargo.lock` |
 | TC09 | No JSON parser on the device | JSON is read only by the generator on the build machine. The `.so` on the device reads only `locale.bin` |
@@ -375,7 +375,7 @@ TBD. Left empty because it is not implemented yet. To be filled in during implem
 | 11 | Scope of thread-safety guarantees for handles (`Send`/`Sync`) | §5.2.1 |
 | 12 | List of C functions, error codes, handling of small buffers | §5.4 |
 | 13 | Whether to have a global chain cache | §5.2.4 (TBD) |
-| 14 | Confirm the rustc version of webOS Yocto (appears to be 1.75 as of 2026-11-27). Once confirmed, finalize 1.75 and edition 2021 in TC06 | TC06 |
+| 14 | Confirm that webOS Yocto provides rustc 1.85 or later (appears to be 1.75 as of 2026-11-27). If it does, finalize 1.85 and edition 2024 in TC06; if not, decide TC06 again | TC06 |
 | 15 | Quality attribute targets, the criteria for setting them, and the benchmark procedure | §3.3 |
 | 16 | How to bring the data source and expectations into the repository | §5.1.3 |
 | 17 | **How to handle locale data: the flutter_ilib form (one file per locale holding every kind of data) / the iLib JS form (one file per kind of data under each locale directory).** Needs review and further investigation. Criterion: pass the flutter_ilib expectations (BC02). If the iLib JS form is chosen, use data from the same iLib version as flutter_ilib v2.0 (v15.0.0) | §1.2, BC02, BC04, FR1-4, §4, §5.1.2, §5.2.5, §5.2.8, §5.5 |
