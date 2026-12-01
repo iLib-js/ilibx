@@ -2,5 +2,5 @@
 # Keep in sync with `rust-version` in Cargo.toml.
 [toolchain]
 channel = "1.75.0"
-components = ["rustfmt", "clippy"]
+components = ["rustfmt", "clippy", "rust-analyzer", "rust-src"]
 profile = "minimal"
