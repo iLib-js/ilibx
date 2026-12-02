@@ -8,7 +8,7 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
-# Every job uses Rust 1.85.0, pinned in rust-toolchain.toml (LLD TC06).
+# Every job uses Rust 1.85.0, pinned in rust-toolchain.toml (HLD TC06).
 
 jobs:
   check:

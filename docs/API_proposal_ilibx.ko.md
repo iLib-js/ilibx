@@ -13,7 +13,7 @@
 | 2026-11-30 | §2.3 데이터 로딩 시점 추가(로딩 흐름, 동작 표, 다른 시점을 택하지 않는 이유, 실행 중 데이터 갱신). 기존 §2.3은 §2.4로 이동 |
 | 2026-11-30 | §2.3에 로케일 체인 병합은 별도 제안서에서 다룬다는 참조 추가, P13 추가 |
 
-> **이 문서의 성격**: 확정 명세가 아니라 **검토용 제안서**다. 결정 항목마다 선택지와 추천안을 적고, 관련 LLD 미결 사항 번호(§6 #n)를 표시한다. 리뷰에서 합의한 내용만 [LLD](LLD_ilibx.ko.md) §5.4(인터페이스 명세)와 §3.2(FR)로 옮기고, 이 문서에서 정한 것만으로 LLD 미결 사항을 닫지 않는다.
+> **이 문서의 성격**: 확정 명세가 아니라 **검토용 제안서**다. 결정 항목마다 선택지와 추천안을 적고, 관련 미결 사항 번호(LLD §6 #n, HLD §7 #n)를 표시한다. 리뷰에서 합의한 내용만 [LLD](LLD_ilibx.ko.md) §5.4(인터페이스 명세)와 [HLD](HLD_ilibx.ko.md) §3.2(FR)로 옮기고, 이 문서에서 정한 것만으로 미결 사항을 닫지 않는다.
 >
 > ilibx 쪽 함수·타입·상수 이름은 모두 **가칭**이다. flutter_ilib 쪽 이름과 동작은 flutter_ilib 2.0.0(`de16084`)의 `lib/ilib_localeinfo.dart`, `lib/ilib_datefmt.dart`, `lib/ilib_date.dart`, `lib/ilib_calendar.dart`, `lib/ilib_timezone.dart`에서 확인했다.
 
@@ -31,41 +31,41 @@ LocaleInfo(로케일 정보)와 DateFmt(날짜 포맷)는 ilibx에서 **가장 �
 | DateFmt | FR4-1~4 | 날짜·시간 포맷, 달력별 포맷, 이름과 숫자 현지화, 포맷 메타데이터 |
 | 공통 | FR1-1, FR1-3, FR13-1, FR14-1~3, FR15-1 | 데이터 로딩, 기본 로케일, 버전, 객체 수명, 결과·오류 전달, ilibx-rust |
 
-### 1.3 다루는 LLD 미결 사항
+### 1.3 다루는 미결 사항
 
-| LLD 항목 | 이 문서 |
+| 미결 사항 | 이 문서 |
 |---|---|
-| §6 #6 `locale.bin`이 없거나 깨졌을 때 | D8 |
-| §6 #10 기본 로케일 처리 방식 | D5 |
-| §6 #11 핸들의 스레드 안전성 | D7 |
-| §6 #12 C 함수 목록, 오류 코드, 버퍼 부족 처리 | D3, D4, §5 |
-| §6 #20 C 심볼 접두어 `ilibx_` 충돌 | D10 |
+| LLD §6 #6 `locale.bin`이 없거나 깨졌을 때 | D8 |
+| LLD §6 #10 기본 로케일 처리 방식 | D5 |
+| LLD §6 #11 핸들의 스레드 안전성 | D7 |
+| LLD §6 #12 C 함수 목록, 오류 코드, 버퍼 부족 처리 | D3, D4, §5 |
+| HLD §7 #20 C 심볼 접두어 `ilibx_` 충돌 | D10 |
 
 ### 1.4 이번 범위에서 빼는 것
 
-숫자·통화·기간 포맷, 국가, 스크립트 정보 객체, 대소문자 변환, 시간대 오프셋·목록 API, 사용 가능한 로케일 목록. Native API 전체 범위는 LLD §6 #1에서 정한다.
+숫자·통화·기간 포맷, 국가, 스크립트 정보 객체, 대소문자 변환, 시간대 오프셋·목록 API, 사용 가능한 로케일 목록. Native API 전체 범위는 HLD §7 #1에서 정한다.
 
 ## 2. 설계 원칙과 호출 구조
 
 ### 2.1 설계 원칙
 
-이 문서의 모든 제안은 아래 원칙 안에서만 선택지를 둔다. 출처가 LLD가 아닌 항목(†)은 이 문서가 새로 제안하는 원칙이며, 합의되면 LLD에 반영한다.
+이 문서의 모든 제안은 아래 원칙 안에서만 선택지를 둔다. 출처가 HLD·LLD가 아닌 항목(†)은 이 문서가 새로 제안하는 원칙이며, 합의되면 HLD에 반영한다.
 
 | 묶음 | 원칙 | 출처 |
 |---|---|---|
 | 공개 범위 | 공개 인터페이스는 C ABI 하나다 | TC02 |
-| | ilibx-rust는 C ABI 위의 얇은 래퍼다. ilibx-core·ilibx-ffi에 의존하지 않고 `libilibx.so`에 동적 링크한다 | TC04, FR15-1 |
-| 호출 규칙 | 객체는 만들기(`_new`)와 해제(`_free`) 한 쌍으로 다루고, 그 사이에 사용 함수를 부른다. 상태가 필요 없는 기능(`ilibx_version` 등)은 객체 없이 부른다 | FR14-1 (LLD 문구 수정 필요) |
+| | ilibx-rust는 C ABI 위의 얇은 래퍼다. ilibx-core·ilibx-ffi를 Cargo 의존성으로 두지 않고 `libilibx.so`에 동적 링크한다 | TC04, FR15-1 |
+| 호출 규칙 | 객체는 만들기(`_new`)와 해제(`_free`) 한 쌍으로 다루고, 그 사이에 사용 함수를 부른다. 상태가 필요 없는 기능(`ilibx_version` 등)은 객체 없이 부른다 | FR14-1 (HLD 문구 수정 필요) |
 | | 문자열은 입력과 출력 모두 NUL로 끝나는 UTF-8이다. 출력은 호출한 쪽 버퍼에 쓴다 | FR14-2 |
 | | 오류는 숫자 코드로 알린다. panic은 경계를 넘지 않는다 | FR14-3, QA05 |
-| | 콜백이 없다 | LLD §5.4 |
+| | 콜백이 없다 | HLD §5.4 |
 | 상태 | 라이브러리는 현재 로케일을 기억하지 않는다. 로케일이 바뀌면 앱이 객체를 새로 만든다 | FR1-2 |
 | | 초기화 함수가 없다. 첫 호출 때 동기로 `locale.bin`을 매핑하고 "준비 완료" 상태를 두지 않는다 | FR1-1 |
 | 결과와 모양 | 같은 로케일·같은 입력에 flutter_ilib과 같은 결과를 낸다 | BC02 |
 | | **무엇을 제공하고 어떻게 부르는지는 iLib·flutter_ilib을 따른다.** 객체·기능 구성, 함수·옵션 이름(대소문자 표기만 언어에 맞춤), 옵션 값, 기본값과 대체 동작, 결과 값의 표현이 해당된다 | † |
 | | **다루는 방식은 C·Rust 관례를 따른다.** 메모리 관리, 오류 전달, 문자열 전달, "값 없음" 표현이 해당된다 | † |
 | | iLib과 다르게 만드는 것은 언어 때문에 피할 수 없거나 위 원칙에 따른 경우만이다. 다른 곳은 모두 §2.4에 남긴다 | † |
-| 호환성 | 공개한 C 함수, 구조체 배치, 상수 값은 바꾸거나 지우지 않는다. 필요하면 새 함수·필드·값을 더한다 | † (D10) |
+| 호환성 | 같은 soname 안에서는 공개한 C 함수, 구조체 배치, 상수 값을 바꾸거나 지우지 않는다. 필요하면 새 함수·필드·값을 더한다 | HLD §5.4, D10 |
 
 ### 2.2 호출 구조
 
@@ -185,7 +185,7 @@ impl DateFmt {
 
 ### 2.3 데이터 로딩 시점
 
-LLD FR1-1(첫 호출 때 동기 로딩)과 FR1-5(해제하지 않음)를 API 호출 흐름으로 풀면 다음과 같다. 앱은 로딩을 직접 부르지 않는다.
+HLD FR1-1(첫 호출 때 동기 로딩)과 FR1-5(해제하지 않음)를 API 호출 흐름으로 풀면 다음과 같다. 앱은 로딩을 직접 부르지 않는다.
 
 > 여기서 다루는 것은 `locale.bin` 파일 하나를 **매핑**하는 시점이다. 한 로케일의 값을 여러 문서(root → 언어 → … → 언어-지역)에서 찾아 flutter_ilib의 병합과 같은 결과를 내는 방법은 [로케일 데이터 조회 제안서](locale_data_lookup_proposal.ko.md)에서 다룬다(P13). 어느 방법이든 앱이 부르는 함수는 같다.
 
@@ -382,7 +382,7 @@ flutter_ilib이 지원하는 달력은 `gregorian`, `thaisolar`, `julian`, `isla
 
 ```c
 opts.timezone = NULL;                 /* 로케일 기본 시간대 (ko-KR → Asia/Seoul). flutter_ilib과 같음 */
-opts.timezone = "local";              /* 시스템 시간대. ilibx-ffi가 libc 또는 /etc/localtime으로 읽음 (FR6-2) */
+opts.timezone = "local";              /* 시스템 시간대. ilibx-ffi가 libc 또는 /etc/localtime으로 읽음 (FR6-2, LLD §5.2.1) */
 opts.timezone = "Europe/Berlin";      /* 지정 */
 opts.timezone = "Mars/Olympus";       /* 모르는 ID: 오류 없이 Etc/UTC로 대체 (flutter_ilib과 같음, D12) */
 ```
@@ -554,7 +554,7 @@ void ilibx_<obj>_free(ilibx_<obj> *obj);
 | 함수 | 내용 |
 |---|---|
 | `ilibx_version(buf, len, out_len)` | 라이브러리 버전 (FR13-1) |
-| `ilibx_data_info(key, buf, len, out_len)` | `locale.bin` 헤더 정보: flutter_ilib 커밋, CLDR 버전, 생성기 버전 (FR13-1) |
+| `ilibx_data_info(key, buf, len, out_len)` | `locale.bin` 헤더 정보: 데이터 원본 버전(예: flutter_ilib 커밋), CLDR 버전, 생성기 버전 (FR13-1, LLD §5.5) |
 | `ilibx_strerror(code)` | 오류 코드의 영어 설명. 정적 문자열이라 해제하지 않음 |
 
 ## 6. 결정 항목
@@ -759,13 +759,13 @@ A는 할당이 없고 D3의 버퍼 규칙을 그대로 쓴다. ilibx-rust는 이
 - 입력 구조체는 D2의 `struct_size`로 확장한다.
 - 열거 상수는 값을 고정하고 새 값만 더한다. 모르는 값은 `ILIBX_ERR_INVALID_ARG`.
 - `ilibx.h`에 `ILIBX_VERSION_MAJOR/MINOR/PATCH`를 두고 `ilibx_version()`과 비교할 수 있게 한다.
-- 버전 스크립트로 `ilibx_*` 심볼만 내보낸다. 접두어 충돌은 LLD §6 #20에서 확인한다.
+- 버전 스크립트로 `ilibx_*` 심볼만 내보낸다. 접두어 충돌은 HLD §7 #20에서 확인한다.
 
 ### D11. ilibx-rust 형태
 
 | 항목 | 제안 |
 |---|---|
-| 링크 | `unsafe extern "C"` 선언 + `#[link(name = "ilibx")]` 동적 링크. ilibx-core·ilibx-ffi에 의존하지 않음(TC04) |
+| 링크 | `unsafe extern "C"` 선언 + `#[link(name = "ilibx")]` 동적 링크. ilibx-core·ilibx-ffi를 Cargo 의존성으로 두지 않음(TC04) |
 | 선언 | 손으로 쓴다 / `bindgen` 결과를 저장소에 넣는다 중 TBD. 빌드 때 bindgen을 돌리지 않음(TC08) (P6) |
 | 타입 | `DateFmt`, `LocaleInfo`. `Drop`에서 `free` |
 | 옵션 | `#[derive(Default)]`인 `DateFmtOpts`. 모든 필드가 `Option`이고 `None`은 C의 0·`NULL`로 바뀐다. 실제 기본값은 갖지 않는다 |
@@ -846,7 +846,7 @@ flutter_ilib 2.0.0(`de16084`) 기준. BC02 검증 때 flutter_ilib 테스트의 
 | P7 | 잘못된 로케일 문자열과 데이터가 없는 로케일에서 flutter_ilib DateFmt의 실제 출력, `ILIBX_ERR_INVALID_LOCALE`을 둘지 (D4, D12) | BC02 |
 | P8 | 데이터 경로를 바꾸는 개발·테스트용 수단 (D8) | LLD §6 #6 |
 | P9 | ~~오전·오후 구간의 시작·끝 형식~~ flutter_ilib과 같은 `"HH:MM"` 문자열로 정함 (2026-11-30, §2.1 "결과와 모양") | FR4-4 |
-| P11 | §2.1의 † 원칙(결과와 모양, 호환성)과 FR14-1 문구 수정을 LLD에 반영 | LLD §3.2, §5.4 |
-| P12 | 실행 중 `locale.bin` 갱신: 설치 때 rename 방식 교체를 배포 규칙으로 LLD 미결 사항에 추가 (§2.3) | LLD §5.3, §6 #6, TC03 |
+| P11 | §2.1의 † 원칙(결과와 모양)과 FR14-1 문구 수정을 HLD에 반영. 호환성은 HLD §5.4에 이미 있음 | HLD §3.2, §5.4 |
+| P12 | 실행 중 `locale.bin` 갱신: 설치 때 rename 방식 교체를 배포 규칙으로 LLD 미결 사항에 추가 (§2.3) | LLD §5.3, §6 #6, HLD TC03 |
 | P10 | 공개 헤더(`ilibx.h`)와 상수 정의의 기준을 어디에 둘지 (ilibx-ffi에서 생성 / 손으로 작성). 구현 시작 때 정함 | D10, TC04 |
-| P13 | 로케일 체인 병합 방식: [로케일 데이터 조회 제안서](locale_data_lookup_proposal.ko.md)에서 검토 (API 형태에는 영향 없음) | LLD FR1-4, §5.2.5, §6 #17 |
+| P13 | 로케일 체인 병합 방식: [로케일 데이터 조회 제안서](locale_data_lookup_proposal.ko.md)에서 검토 (API 형태에는 영향 없음) | HLD FR1-4, §7 #17, LLD §5.2.5 |

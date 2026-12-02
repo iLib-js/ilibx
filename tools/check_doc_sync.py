@@ -25,7 +25,7 @@ import re
 import subprocess
 import sys
 
-ID_RE = re.compile(r"^(?:BC\d{2}|TC\d{2}|QA\d{2}|FR\d+-\d+|\d+(?:\.\d+)?)$")
+ID_RE = re.compile(r"^(?:BC\d{2}|TC\d{2}|QA\d{2}|AD\d{2}|FR\d+-\d+|\d+(?:\.\d+)?)$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(\d+(?:\.\d+)*)?")
 ANCHOR_RE = re.compile(r'<a id="([^"]+)"></a>')
 CODE_SPAN_RE = re.compile(r"`([^`]+)`")
