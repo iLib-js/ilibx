@@ -1,5 +1,6 @@
-# Pin the toolchain to the minimum supported Rust version (provisional; see LLD TC06).
-# webOS Yocto currently ships rustc 1.75, which is expected to be upgraded;
+# Pin the toolchain to the minimum supported Rust version (provisional; see HLD TC06).
+# webOS Yocto appears to ship rustc 1.75 (to be confirmed), which is expected
+# to be upgraded;
 # 1.85 is the minimum we target (edition 2024, MSRV-aware resolver).
 # Keep in sync with `rust-version` in Cargo.toml.
 [toolchain]

@@ -1,0 +1,37 @@
+name: docs-sync
+
+# Each language has its own directory with the same file names (docs/ko/,
+# docs/en/). While a document is under review, the Korean edition is the
+# authoring source and the English edition is translated from it. Fail if
+# their structure differs, a link is broken, or the English one is behind.
+# If a Korean file is deleted, that document drops out of this check.
+on:
+  pull_request:
+    paths:
+      - "docs/**.md"
+      - "tools/check_doc_sync.py"
+  push:
+    branches: [develop, main]
+    paths:
+      - "docs/**.md"
+      - "tools/check_doc_sync.py"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare each English edition with its Korean source
+        run: |
+          status=0
+          for ko in docs/ko/*.md; do
+            [ -e "$ko" ] || continue
+            en="docs/en/${ko#docs/ko/}"
+            if [ ! -f "$en" ]; then
+              echo "::error::$ko has no English edition ($en)"
+              status=1
+              continue
+            fi
+            python3 tools/check_doc_sync.py "$en" "$ko" || status=1
+          done
+          exit $status

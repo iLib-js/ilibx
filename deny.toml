@@ -1,5 +1,5 @@
 # cargo-deny configuration.
-# Main purpose: enforce "ICU dependency 0" (ICU4C, ICU4X and every crate from
+# Main purpose: make sure nothing depends on ICU (ICU4C, ICU4X and every crate from
 # the ICU4X project, ICU bindings). scripts/check-no-icu.sh adds a prefix
 # check for crate names not listed here.
 
