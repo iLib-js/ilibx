@@ -1,18 +1,11 @@
-<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 182ef1506ae6 -->
+<!-- translated-from: docs/ko/API_proposal_ilibx.md blob e63aa39be4e0 -->
 # (Proposal) ilibx API usage: LocaleInfo, DateFmt
 
 > **Korean version**: [ko/API_proposal_ilibx.md](../ko/API_proposal_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
 
 | Date | Changes |
 |---|---|
-| 2026-11-30 | First draft. Usage of the C ABI and ilibx-rust, with options and a recommendation for each decision item |
-| 2026-11-30 | Narrowed the scope to LocaleInfo and DateFmt. Added usability scenarios (§3) and the lookup items of the two objects (§4). Removed number and duration formatting and the first-release scope proposal |
-| 2026-11-30 | Added §2.2 call structure: code at each layer from the app code down to ilibx-core, and what is the same and what differs between C and Rust |
-| 2026-11-30 | Checked names, fields and defaults against the flutter_ilib 2.0.0 (`de16084`) source (P2 done). Replaced §4 with the actual API, corrected the time zone default (the locale's default time zone), added the `meridiems` option, added component input (`ilibx_date`) (D6), and unknown time zones fall back to UTC (D12). Rust options express "not specified" with `Option`, and C options are arranged so that 0 is the default. Added a comparison of buffer argument styles to D3 |
-| 2026-11-30 | Added "rules that keep unchecked errors safe" and out-of-memory handling to D4. Changed S2 to the style that skips error checks |
-| 2026-11-30 | Grouped the §2.1 design principles, and added the principle "names and values follow iLib, handling follows language conventions" and the compatibility principle. Added the §2.3 list of differences from flutter_ilib. Changed the start and end of AM/PM ranges back to `"HH:MM"` strings (P9) |
-| 2026-11-30 | Added §2.3 data loading time (loading flow, behavior table, why other times are not chosen, data updates while running). The former §2.3 moved to §2.4 |
-| 2026-11-30 | Added to §2.3 a reference saying that locale chain merging is covered in a separate proposal, and added P13 |
+| 2026-11-30 | First draft (in progress) |
 
 > **About this document**: This is **a proposal for review**, not a final specification. Each decision item lists options and a recommendation, and marks the related open issue number (LLD §6 #n, HLD §7 #n). Only what is agreed in review moves to [LLD](LLD_ilibx.md) §5.4 (interface specification) and [HLD](HLD_ilibx.md) §3.2 (FR). An open issue is not closed only by what this document decides.
 >
