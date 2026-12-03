@@ -1,7 +1,7 @@
-<!-- translated-from: docs/locale_data_lookup_proposal.ko.md blob a3646a36dd3d -->
+<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob faa544468677 -->
 # (Proposal) Locale Data Lookup: Locale Chain and Merge
 
-> **Korean version**: [locale_data_lookup_proposal.ko.md](locale_data_lookup_proposal.ko.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
+> **Korean version**: [ko/locale_data_lookup_proposal.md](../ko/locale_data_lookup_proposal.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
 
 | Date | Changes |
 |---|---|
@@ -9,11 +9,11 @@
 | 2026-11-30 | Added §1.3 premises: the `locale.bin` format may differ from flutter_ilib as long as the results are the same, and `locale.bin` ships in the distribution package together with the `.so`. Added "pre-merge every combination" (option A2) and a size estimate to §3. Aligned §5 and §7 with these premises |
 | 2026-11-30 | Added §4.6 caching (why no merged copy is built, values looked up in advance when an object is created, cache levels) and §4.7 placement inside ilibx-core (a common lookup layer). Added mmap and merged view to the terms |
 
-> **About this document**: This is **a proposal for review**, not a final specification. It is a draft to fill [HLD](HLD_ilibx.ko.md) FR1-4 (locale data lookup) and [LLD](LLD_ilibx.ko.md) §5.2.5 (currently TBD), and it is tied to HLD §7 #17 (how locale data is handled). Only what is agreed in review moves into the LLD. This document alone does not close any open issue.
+> **About this document**: This is **a proposal for review**, not a final specification. It is a draft to fill [HLD](HLD_ilibx.md) FR1-4 (locale data lookup) and [LLD](LLD_ilibx.md) §5.2.5 (currently TBD), and it is tied to HLD §7 #17 (how locale data is handled). Only what is agreed in review moves into the LLD. This document alone does not close any open issue.
 >
 > The flutter_ilib behavior was checked in flutter_ilib 2.0.0 (`de16084`): `lib/ilib_init.dart` (`ILibLoader`), `lib/internal/ilib_utils.dart` (`normalizeLocale`, `getJSONDataPaths`, `isValidLocale`) and `assets/locale/`. The data source is assumed to be in the flutter_ilib form (§7 covers the iLib JS form separately).
 >
-> How the API is used is covered in the [API proposal](API_proposal_ilibx.ko.md). Whichever option in this document is chosen, the functions that apps call do not change.
+> How the API is used is covered in the [API proposal](API_proposal_ilibx.md). Whichever option in this document is chosen, the functions that apps call do not change.
 
 ## 1. Purpose and Scope
 

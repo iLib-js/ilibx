@@ -1,9 +1,10 @@
 name: docs-sync
 
-# While a document is under review, the Korean edition (*.ko.md) is the
+# Each language has its own directory with the same file names (docs/ko/,
+# docs/en/). While a document is under review, the Korean edition is the
 # authoring source and the English edition is translated from it. Fail if
-# their structure differs; warn if the English one is behind. Once a document
-# is settled its Korean file is deleted, so it drops out of this check.
+# their structure differs, a link is broken, or the English one is behind.
+# If a Korean file is deleted, that document drops out of this check.
 on:
   pull_request:
     paths:
@@ -23,9 +24,9 @@ jobs:
       - name: Compare each English edition with its Korean source
         run: |
           status=0
-          for ko in docs/*.ko.md; do
+          for ko in docs/ko/*.md; do
             [ -e "$ko" ] || continue
-            en="${ko%.ko.md}.md"
+            en="docs/en/${ko#docs/ko/}"
             if [ ! -f "$en" ]; then
               echo "::error::$ko has no English edition ($en)"
               status=1

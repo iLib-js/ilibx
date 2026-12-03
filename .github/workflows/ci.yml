@@ -42,7 +42,7 @@ jobs:
       - run: readelf -d target/debug/libilibx.so | grep -q 'SONAME.*\[libilibx\.so\.1\]'
       - run: "! readelf -d target/debug/libilibx.so | grep -i icu"
 
-  # ICU dependency 0.
+  # No ICU dependency (HLD TC01).
   no-icu:
     runs-on: ubuntu-latest
     steps:

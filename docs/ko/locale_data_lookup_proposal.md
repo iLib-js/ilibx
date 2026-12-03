@@ -1,6 +1,6 @@
 # (제안) 로케일 데이터 조회: 로케일 체인과 병합
 
-> **영어판**: [locale_data_lookup_proposal.md](locale_data_lookup_proposal.md). 이 한국어판이 작성 원본이며, 영어판은 이 문서를 번역해 만든다. 내용을 고칠 때는 이 문서를 먼저 고친다.
+> **영어판**: [en/locale_data_lookup_proposal.md](../en/locale_data_lookup_proposal.md). 이 한국어판이 작성 원본이며, 영어판은 이 문서를 번역해 만든다. 내용을 고칠 때는 이 문서를 먼저 고친다.
 
 | 날짜 | 변경 내용 |
 |---|---|
@@ -8,11 +8,11 @@
 | 2026-11-30 | §1.3 전제 추가: `locale.bin` 형식은 flutter_ilib과 달라도 되고 결과만 같으면 된다, `locale.bin`은 `.so`와 함께 배포 패키지에 들어간다. §3에 "모든 조합 미리 병합"(안 A2)과 크기 추정 추가. §5, §7을 이 전제에 맞게 정리 |
 | 2026-11-30 | §4.6 캐시(병합본을 만들지 않는 이유, 객체 생성 때 미리 찾아 두는 값, 캐시 단계), §4.7 ilibx-core 안의 위치(공통 조회 계층) 추가. 용어에 mmap, 병합 뷰 추가 |
 
-> **이 문서의 성격**: 확정 명세가 아니라 **검토용 제안서**다. [HLD](HLD_ilibx.ko.md) FR1-4(로케일 데이터 조회)와 [LLD](LLD_ilibx.ko.md) §5.2.5(현재 TBD)를 채우기 위한 안이며, HLD §7 #17(로케일 데이터 처리 방식)과 맞물린다. 리뷰에서 합의한 내용만 LLD로 옮기고, 이 문서만으로 미결 사항을 닫지 않는다.
+> **이 문서의 성격**: 확정 명세가 아니라 **검토용 제안서**다. [HLD](HLD_ilibx.md) FR1-4(로케일 데이터 조회)와 [LLD](LLD_ilibx.md) §5.2.5(현재 TBD)를 채우기 위한 안이며, HLD §7 #17(로케일 데이터 처리 방식)과 맞물린다. 리뷰에서 합의한 내용만 LLD로 옮기고, 이 문서만으로 미결 사항을 닫지 않는다.
 >
 > flutter_ilib 쪽 동작은 flutter_ilib 2.0.0(`de16084`)의 `lib/ilib_init.dart`(`ILibLoader`), `lib/internal/ilib_utils.dart`(`normalizeLocale`, `getJSONDataPaths`, `isValidLocale`)와 `assets/locale/`에서 확인했다. 데이터 원본은 flutter_ilib 형태를 가정한다(§7에서 iLib JS 형태일 때를 따로 다룬다).
 >
-> API 사용 형태는 [API 제안서](API_proposal_ilibx.ko.md)에서 다룬다. 이 문서의 어느 안을 골라도 앱이 부르는 함수는 바뀌지 않는다.
+> API 사용 형태는 [API 제안서](API_proposal_ilibx.md)에서 다룬다. 이 문서의 어느 안을 골라도 앱이 부르는 함수는 바뀌지 않는다.
 
 ## 1. 목적과 범위
 

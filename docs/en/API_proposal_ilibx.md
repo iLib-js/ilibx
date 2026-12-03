@@ -1,7 +1,7 @@
-<!-- translated-from: docs/API_proposal_ilibx.ko.md blob 684a10fcd7ae -->
+<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 182ef1506ae6 -->
 # (Proposal) ilibx API usage: LocaleInfo, DateFmt
 
-> **Korean version**: [API_proposal_ilibx.ko.md](API_proposal_ilibx.ko.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
+> **Korean version**: [ko/API_proposal_ilibx.md](../ko/API_proposal_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
 
 | Date | Changes |
 |---|---|
@@ -14,7 +14,7 @@
 | 2026-11-30 | Added §2.3 data loading time (loading flow, behavior table, why other times are not chosen, data updates while running). The former §2.3 moved to §2.4 |
 | 2026-11-30 | Added to §2.3 a reference saying that locale chain merging is covered in a separate proposal, and added P13 |
 
-> **About this document**: This is **a proposal for review**, not a final specification. Each decision item lists options and a recommendation, and marks the related open issue number (LLD §6 #n, HLD §7 #n). Only what is agreed in review moves to [LLD](LLD_ilibx.ko.md) §5.4 (interface specification) and [HLD](HLD_ilibx.ko.md) §3.2 (FR). An open issue is not closed only by what this document decides.
+> **About this document**: This is **a proposal for review**, not a final specification. Each decision item lists options and a recommendation, and marks the related open issue number (LLD §6 #n, HLD §7 #n). Only what is agreed in review moves to [LLD](LLD_ilibx.md) §5.4 (interface specification) and [HLD](HLD_ilibx.md) §3.2 (FR). An open issue is not closed only by what this document decides.
 >
 > All ilibx function, type and constant names are **tentative**. flutter_ilib names and behavior were checked in `lib/ilib_localeinfo.dart`, `lib/ilib_datefmt.dart`, `lib/ilib_date.dart`, `lib/ilib_calendar.dart` and `lib/ilib_timezone.dart` of flutter_ilib 2.0.0 (`de16084`).
 
@@ -188,7 +188,7 @@ The following rules keep results from depending on the language.
 
 HLD FR1-1 (synchronous loading on the first call) and FR1-5 (never released) translate into the API call flow below. The app does not call loading itself.
 
-> This section covers when the single `locale.bin` file is **mapped**. How to look up a locale's values across several documents (root → language → … → language-region) and get the same result as the flutter_ilib merge is covered in the [locale data lookup proposal](locale_data_lookup_proposal.ko.md) (P13). Whichever method is chosen, the functions the app calls are the same.
+> This section covers when the single `locale.bin` file is **mapped**. How to look up a locale's values across several documents (root → language → … → language-region) and get the same result as the flutter_ilib merge is covered in the [locale data lookup proposal](locale_data_lookup_proposal.md) (P13). Whichever method is chosen, the functions the app calls are the same.
 
 **[Figure 2-2]** `locale.bin` loading flow
 
@@ -850,4 +850,4 @@ Based on flutter_ilib 2.0.0 (`de16084`). For BC02 verification, the inputs and o
 | P11 | Apply the † principles of §2.1 (results and shape) and the FR14-1 wording revision to the HLD. Compatibility is already in HLD §5.4 | HLD §3.2, §5.4 |
 | P12 | Updating `locale.bin` while running: add rename-based replacement at install time to the LLD open issues as a deployment rule (§2.3) | LLD §5.3, §6 #6, HLD TC03 |
 | P10 | Where the source of truth for the public header (`ilibx.h`) and constant definitions lives (generated from ilibx-ffi / written by hand). Decided when implementation starts | D10, TC04 |
-| P13 | Locale chain merging: reviewed in the [locale data lookup proposal](locale_data_lookup_proposal.ko.md) (does not affect the API shape) | HLD FR1-4, §7 #17, LLD §5.2.5 |
+| P13 | Locale chain merging: reviewed in the [locale data lookup proposal](locale_data_lookup_proposal.md) (does not affect the API shape) | HLD FR1-4, §7 #17, LLD §5.2.5 |

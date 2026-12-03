@@ -1,6 +1,6 @@
 # (제안) ilibx API 사용 형태: LocaleInfo, DateFmt
 
-> **영어판**: [API_proposal_ilibx.md](API_proposal_ilibx.md). 이 한국어판이 작성 원본이며, 영어판은 이 문서를 번역해 만든다. 내용을 고칠 때는 이 문서를 먼저 고친다.
+> **영어판**: [en/API_proposal_ilibx.md](../en/API_proposal_ilibx.md). 이 한국어판이 작성 원본이며, 영어판은 이 문서를 번역해 만든다. 내용을 고칠 때는 이 문서를 먼저 고친다.
 
 | 날짜 | 변경 내용 |
 |---|---|
@@ -13,7 +13,7 @@
 | 2026-11-30 | §2.3 데이터 로딩 시점 추가(로딩 흐름, 동작 표, 다른 시점을 택하지 않는 이유, 실행 중 데이터 갱신). 기존 §2.3은 §2.4로 이동 |
 | 2026-11-30 | §2.3에 로케일 체인 병합은 별도 제안서에서 다룬다는 참조 추가, P13 추가 |
 
-> **이 문서의 성격**: 확정 명세가 아니라 **검토용 제안서**다. 결정 항목마다 선택지와 추천안을 적고, 관련 미결 사항 번호(LLD §6 #n, HLD §7 #n)를 표시한다. 리뷰에서 합의한 내용만 [LLD](LLD_ilibx.ko.md) §5.4(인터페이스 명세)와 [HLD](HLD_ilibx.ko.md) §3.2(FR)로 옮기고, 이 문서에서 정한 것만으로 미결 사항을 닫지 않는다.
+> **이 문서의 성격**: 확정 명세가 아니라 **검토용 제안서**다. 결정 항목마다 선택지와 추천안을 적고, 관련 미결 사항 번호(LLD §6 #n, HLD §7 #n)를 표시한다. 리뷰에서 합의한 내용만 [LLD](LLD_ilibx.md) §5.4(인터페이스 명세)와 [HLD](HLD_ilibx.md) §3.2(FR)로 옮기고, 이 문서에서 정한 것만으로 미결 사항을 닫지 않는다.
 >
 > ilibx 쪽 함수·타입·상수 이름은 모두 **가칭**이다. flutter_ilib 쪽 이름과 동작은 flutter_ilib 2.0.0(`de16084`)의 `lib/ilib_localeinfo.dart`, `lib/ilib_datefmt.dart`, `lib/ilib_date.dart`, `lib/ilib_calendar.dart`, `lib/ilib_timezone.dart`에서 확인했다.
 
@@ -187,7 +187,7 @@ impl DateFmt {
 
 HLD FR1-1(첫 호출 때 동기 로딩)과 FR1-5(해제하지 않음)를 API 호출 흐름으로 풀면 다음과 같다. 앱은 로딩을 직접 부르지 않는다.
 
-> 여기서 다루는 것은 `locale.bin` 파일 하나를 **매핑**하는 시점이다. 한 로케일의 값을 여러 문서(root → 언어 → … → 언어-지역)에서 찾아 flutter_ilib의 병합과 같은 결과를 내는 방법은 [로케일 데이터 조회 제안서](locale_data_lookup_proposal.ko.md)에서 다룬다(P13). 어느 방법이든 앱이 부르는 함수는 같다.
+> 여기서 다루는 것은 `locale.bin` 파일 하나를 **매핑**하는 시점이다. 한 로케일의 값을 여러 문서(root → 언어 → … → 언어-지역)에서 찾아 flutter_ilib의 병합과 같은 결과를 내는 방법은 [로케일 데이터 조회 제안서](locale_data_lookup_proposal.md)에서 다룬다(P13). 어느 방법이든 앱이 부르는 함수는 같다.
 
 **[그림 2-2]** `locale.bin` 로딩 흐름
 
@@ -849,4 +849,4 @@ flutter_ilib 2.0.0(`de16084`) 기준. BC02 검증 때 flutter_ilib 테스트의 
 | P11 | §2.1의 † 원칙(결과와 모양)과 FR14-1 문구 수정을 HLD에 반영. 호환성은 HLD §5.4에 이미 있음 | HLD §3.2, §5.4 |
 | P12 | 실행 중 `locale.bin` 갱신: 설치 때 rename 방식 교체를 배포 규칙으로 LLD 미결 사항에 추가 (§2.3) | LLD §5.3, §6 #6, HLD TC03 |
 | P10 | 공개 헤더(`ilibx.h`)와 상수 정의의 기준을 어디에 둘지 (ilibx-ffi에서 생성 / 손으로 작성). 구현 시작 때 정함 | D10, TC04 |
-| P13 | 로케일 체인 병합 방식: [로케일 데이터 조회 제안서](locale_data_lookup_proposal.ko.md)에서 검토 (API 형태에는 영향 없음) | HLD FR1-4, §7 #17, LLD §5.2.5 |
+| P13 | 로케일 체인 병합 방식: [로케일 데이터 조회 제안서](locale_data_lookup_proposal.md)에서 검토 (API 형태에는 영향 없음) | HLD FR1-4, §7 #17, LLD §5.2.5 |

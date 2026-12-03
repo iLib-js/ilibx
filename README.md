@@ -28,8 +28,9 @@ On a device there is exactly one copy of the library and one copy of the data:
 | `data/` | Locale data input (flutter_ilib or iLib JS data; TBD, HLD §7 #17) | |
 | `tests/` | Compatibility tests against flutter_ilib expected values | |
 | `scripts/` | `check-no-icu.sh` | |
-| `docs/` | Design documents: HLD, LLD and review proposals (Korean source `*.ko.md` + English edition while under review) | |
-| `tools/check_doc_sync.py` | Checks that each English doc matches its Korean source | |
+| `docs/en/` | Design documents: HLD, LLD and review proposals (English) | |
+| `docs/ko/` | Korean sources of the documents above (whether they are kept after review is undecided) | |
+| `tools/check_doc_sync.py` | Checks that each English doc matches its Korean source and that links stay within one language | |
 | `CLAUDE.md` | Rules for every code change and for editing the docs | |
 
 ## Prerequisites
@@ -64,8 +65,9 @@ When you edit a document in `docs/`, CI (`.github/workflows/docs-sync.yml`)
 also checks each English edition against its Korean source:
 
 ```sh
-python3 tools/check_doc_sync.py docs/HLD_ilibx.md docs/HLD_ilibx.ko.md
-python3 tools/check_doc_sync.py docs/LLD_ilibx.md docs/LLD_ilibx.ko.md
+for ko in docs/ko/*.md; do
+  python3 tools/check_doc_sync.py "docs/en/${ko#docs/ko/}" "$ko"
+done
 ```
 
 ## C ABI conventions

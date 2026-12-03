@@ -1,13 +1,14 @@
-<!-- translated-from: docs/LLD_ilibx.ko.md blob 0e6fed74b385 -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob 1d7053a78868 -->
 # (LLD) ilibx
 
-> **Korean version**: [LLD_ilibx.ko.md](LLD_ilibx.ko.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
+> **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
 
 | Date | Changes |
 |---|---|
 | 2026-12-02 | First draft |
+| 2026-12-03 | Added quality attribute tests and implementation rules for HLD QA06–QA11 |
 
-> **About this document**: This is the low-level design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.ko.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
+> **About this document**: This is the low-level design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
 >
 > **How locale data is handled is undecided (TBD, HLD §7 #17)**. The related sections (§5.2.5, §5.2.8, §5.5) will be filled in after it is decided.
 
@@ -16,7 +17,7 @@
 
 ### 1.1 Purpose
 
-This document describes the low-level design that the implementation, verification and review of ilibx all refer to. What ilibx is and why it has this structure is in [HLD §1–§2](HLD_ilibx.ko.md#project-overview).
+This document describes the low-level design that the implementation, verification and review of ilibx all refer to. What ilibx is and why it has this structure is in [HLD §1–§2](HLD_ilibx.md#project-overview).
 
 ### 1.2 Scope
 
@@ -52,7 +53,7 @@ The perspectives in §5 follow the architecture design chapter of [LLD_flutter_i
 
 ### 1.4 Terms and Definitions
 
-The terms of [HLD §1.4](HLD_ilibx.ko.md#document-descriptions) are used as they are. This document also uses the following terms.
+The terms of [HLD §1.4](HLD_ilibx.md#document-descriptions) are used as they are. This document also uses the following terms.
 
 | Term | Description |
 |---|---|
@@ -82,7 +83,7 @@ If this document disagrees with the HLD, fix the HLD first and then align this d
 
 ### 3.1 Functional Requirements
 
-The functional requirements are defined in [HLD §3.2](HLD_ilibx.ko.md#architectural-drivers). The native API scope is not decided yet (HLD §7 #1), so the test scenarios are TBD.
+The functional requirements are defined in [HLD §3.2](HLD_ilibx.md#architectural-drivers). The native API scope is not decided yet (HLD §7 #1), so the test scenarios are TBD.
 
 **[Table 3-1]** Functional requirement traceability
 
@@ -126,7 +127,7 @@ The functional requirements are defined in [HLD §3.2](HLD_ilibx.ko.md#architect
 
 ### 3.2 Quality Attribute Tests
 
-The quality attribute scenarios are in [HLD §3.3](HLD_ilibx.ko.md#architectural-drivers). Targets and measurement procedures are TBD (HLD §7 #15).
+The quality attribute scenarios are in [HLD §3.3](HLD_ilibx.md#architectural-drivers). Targets and measurement procedures are TBD (HLD §7 #15).
 
 **[Table 3-2]** Quality attribute test cases
 
@@ -137,6 +138,12 @@ The quality attribute scenarios are in [HLD §3.3](HLD_ilibx.ko.md#architectural
 | QA03 | TC-QA03 | TBD |
 | QA04 | TC-QA04 | TBD |
 | QA05 | TC-QA05 | §4 |
+| QA06 | TC-QA06 | §4. Measurement tool TBD |
+| QA07 | TC-QA07 | TBD (a test that calls from several threads at the same time) |
+| QA08 | TC-QA08 | TBD (run the same test vectors as a C test and as an ilibx-rust test; how the test vectors are brought in is §6 #16) |
+| QA09 | TC-QA09 | Review (no OS-specific code outside ilibx-ffi) |
+| QA10 | TC-QA10 | TBD (check datagen output with an exclusion list and overlays) |
+| QA11 | TC-QA11 | §4 |
 
 #### 3.2.1 Benchmark Test Cases
 
@@ -145,7 +152,7 @@ TBD.
 <a id="implementation-rules"></a>
 ## 4. Implementation Rules
 
-How the technical constraints of the HLD are kept in the code and in CI. The constraints themselves are in [HLD §3.1](HLD_ilibx.ko.md#architectural-drivers); this table lists only the additional rules not in the HLD and how each constraint is checked. The CI configuration is in `.github/workflows/ci.yml`.
+How the technical constraints of the HLD are kept in the code and in CI. The constraints themselves are in [HLD §3.1](HLD_ilibx.md#architectural-drivers); this table lists only the additional rules not in the HLD and how each constraint is checked. The CI configuration is in `.github/workflows/ci.yml`.
 
 **[Table 4-1]** Implementation rules
 
@@ -160,6 +167,9 @@ How the technical constraints of the HLD are kept in the code and in CI. The con
 | TC08 | — | In CI: build and test with `--locked` |
 | TC09 | — | Review |
 | QA05 | — | Review. Automatic check TBD |
+| QA06 | — | In CI: measure coverage. Tool and threshold TBD (HLD §7 #15) |
+| QA07 | The only global mutable state is the one-time data mapping initialization and, if one is adopted, a global chain cache (§6 #13); both are synchronized. The system time zone is read with re-entrant functions (`localtime_r` and so on) | Review |
+| QA11 | Within a soname, existing C functions are not changed or removed (HLD §5.4) | The SONAME check of TC03. An automatic check that compares the list of public symbols with the previous release is TBD |
 
 <a id="detailed-design"></a>
 ## 5. Detailed Design
@@ -168,7 +178,7 @@ How the technical constraints of the HLD are kept in the code and in CI. The con
 
 #### 5.1.1 First-Level Decomposition
 
-The first-level decomposition (three packages and two tools), the responsibilities of each element and the dependency rules are in [HLD §5.1](HLD_ilibx.ko.md#architecture-overview). Package details (crate-type, tools and test layout) are TBD.
+The first-level decomposition (three packages and two tools), the responsibilities of each element and the dependency rules are in [HLD §5.1](HLD_ilibx.md#architecture-overview). Package details (crate-type, tools and test layout) are TBD.
 
 #### 5.1.2 Second-Level Decomposition (inside ilibx-core)
 
@@ -184,7 +194,7 @@ TBD. Nothing is decided beyond keeping the three packages in one repository.
 
 #### 5.2.1 Runtime Components
 
-The call flow and connection responsibilities are in [HLD §5.2](HLD_ilibx.ko.md#architecture-overview). Detailed behavior such as data loading, value conversion, error handling and thread safety is TBD.
+The call flow and connection responsibilities are in [HLD §5.2](HLD_ilibx.md#architecture-overview). Detailed behavior such as data loading, value conversion, error handling and thread safety is TBD.
 
 Option considered: ilibx-ffi gets the system time zone (`local`) from libc `localtime_r` or reads `/etc/localtime` (TZif) directly (FR6-2).
 
@@ -222,13 +232,13 @@ Option considered: process in the order data selection (exclusion list), dedupli
 
 ### 5.3 Physical Perspectives
 
-TBD. Left empty because it is not implemented yet. The deployment direction (one copy of the library and data per device, shared by all apps) is in [HLD §5.3](HLD_ilibx.ko.md#architecture-overview); distribution and packaging details are not decided.
+TBD. Left empty because it is not implemented yet. The deployment direction (one copy of the library and data per device, shared by all apps) is in [HLD §5.3](HLD_ilibx.md#architecture-overview); distribution and packaging details are not decided.
 
 How to check sharing: confirm that `libilibx.so.1` is in the app's dynamic dependencies (NEEDED), that the app has no core symbols, and that several apps map the same `.so` and `locale.bin` (HLD §7 #19).
 
 ### 5.4 Interface Specification (C ABI)
 
-TBD. Left empty because it is not implemented yet. The C function design principles (create, use and free; UTF-8; caller-supplied buffers; numeric error codes; no callbacks) and the compatibility rule are in [HLD §5.4](HLD_ilibx.ko.md#architecture-overview).
+TBD. Left empty because it is not implemented yet. The C function design principles (create, use and free; UTF-8; caller-supplied buffers; numeric error codes; no callbacks) and the compatibility rule are in [HLD §5.4](HLD_ilibx.md#architecture-overview).
 
 ### 5.5 Data Format (`locale.bin`)
 
@@ -239,7 +249,7 @@ Option considered: the header holds source information (data source version, CLD
 <a id="open-issues"></a>
 ## 6. Open Issues
 
-The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.ko.md#open-issues). This table lists only the detailed-level items; #1, #14, #15 and #17–#20 are in the HLD.
+The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#open-issues). This table lists only the detailed-level items; #1, #14, #15 and #17–#20 are in the HLD.
 
 | # | Issue | Related sections |
 |---|---|---|
@@ -262,7 +272,7 @@ The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.ko.md
 
 | Resource | Link |
 |---|---|
-| HLD ilibx | [HLD_ilibx.ko.md](HLD_ilibx.ko.md) |
+| HLD ilibx | [HLD_ilibx.md](HLD_ilibx.md) |
 | flutter_ilib | https://github.com/iLib-js/flutter_ilib |
 | LLD flutter_ilib | https://github.com/iLib-js/flutter_ilib/blob/develop/doc/design/LLD_flutter_ilib.md |
 | iLib | https://github.com/iLib-js/iLib |

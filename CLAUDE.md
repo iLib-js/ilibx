@@ -2,7 +2,7 @@
 
 ## Project
 
-ilibx is an i18n library for native apps (Rust, C/LVGL). It ports the logic of flutter_ilib v2.0 (Dart) to Rust so that native apps get the same locale-specific results (dates, numbers, time zones, …) as iLib and flutter_ilib. The design is in two documents: the HLD `docs/HLD_ilibx.ko.md` (goals, constraints BC/TC, requirements FR, quality attributes QA, components, design decisions AD) and the LLD `docs/LLD_ilibx.ko.md` (component internals, sequences, C ABI and `locale.bin` details, implementation rules). If this file and the design documents disagree, the design documents win; if the LLD and the HLD disagree, the HLD wins. IDs below are defined in the HLD.
+ilibx is an i18n library for native apps (Rust, C/LVGL). It ports the logic of flutter_ilib v2.0 (Dart) to Rust so that native apps get the same locale-specific results (dates, numbers, time zones, …) as iLib and flutter_ilib. The design is in two documents: the HLD `docs/ko/HLD_ilibx.md` (goals, constraints BC/TC, requirements FR, quality attributes QA, components, design decisions AD) and the LLD `docs/ko/LLD_ilibx.md` (component internals, sequences, C ABI and `locale.bin` details, implementation rules). If this file and the design documents disagree, the design documents win; if the LLD and the HLD disagree, the HLD wins. IDs below are defined in the HLD.
 
 Packages: `ilibx-core` (logic), `ilibx-ffi` (C ABI, built as the shared `libilibx.so`), `ilibx-rust` (safe wrapper for Rust apps), plus build tools `datagen` (locale JSON → `locale.bin`) and `ilibx-dump`.
 
@@ -21,19 +21,21 @@ Undecided items are listed in HLD §7 and LLD §6 (open issues; the numbers are 
 
 ## Design documents
 
-`docs/HLD_ilibx.ko.md` and `docs/LLD_ilibx.ko.md` (Korean) are the sources; `docs/HLD_ilibx.md` and `docs/LLD_ilibx.md` (English) are translated from them. Put each change at the right level: goals, constraints, requirements, component boundaries and design decisions go in the HLD; anything inside a component goes in the LLD.
+Each language has its own directory with the same file names: `docs/ko/` (Korean) and `docs/en/` (English). `docs/ko/HLD_ilibx.md` and `docs/ko/LLD_ilibx.md` are the sources; `docs/en/HLD_ilibx.md` and `docs/en/LLD_ilibx.md` are translated from them. Put each change at the right level: goals, constraints, requirements, component boundaries and design decisions go in the HLD; anything inside a component goes in the LLD.
 
-Review proposals (`docs/API_proposal_ilibx.ko.md`, `docs/locale_data_lookup_proposal.ko.md`) are drafts: they never override the HLD or the LLD, and only agreed items move into them. They follow the same Korean-source, English-translation pairing as the HLD and the LLD.
+Review proposals (`docs/ko/API_proposal_ilibx.md`, `docs/ko/locale_data_lookup_proposal.md`) are drafts: they never override the HLD or the LLD, and only agreed items move into them. They follow the same Korean-source, English-translation pairing as the HLD and the LLD.
 
-The Korean editions are temporary. While a document is under review, both editions are kept, with the Korean file as the source. Once a document (the HLD, the LLD or a proposal) is settled, only the English edition is kept: delete the Korean file, drop the `translated-from` marker, and edit the English file directly from then on.
+Links between documents use the bare file name (`LLD_ilibx.md#detailed-design`), so they read the same in both editions and stay inside the same language. Only the note at the top of each file links to its other edition (`../en/...`, `../ko/...`). The sync check fails on a link into the other language's directory or a broken link.
+
+While a document is under review, both editions are kept, with the Korean file as the source. Whether the Korean editions are kept after review, and which language is the source if they are, is undecided; do not settle it on your own. If a Korean edition is dropped: delete `docs/ko/<name>.md`, and in `docs/en/<name>.md` drop the `translated-from` marker and the note linking to the Korean edition; edit the English file directly from then on. `docs/en/` stays where it is even if `docs/ko/` becomes empty; do not move the English files back to `docs/`.
 
 Never edit an English edition alone while its Korean source exists: apply any change, including English review feedback, to the Korean source first. Each English file's first line records the source version: `<!-- translated-from: <ko path> blob <id> -->`. Keep inline code ASCII-only (e.g. `<item>`, not `<항목>`); the sync check compares inline code verbatim.
 
-### Whenever you edit a `docs/*.ko.md` that has an English edition
+### Whenever you edit a `docs/ko/*.md` that has an English edition
 
-Update the English edition (same name without `.ko`) in the same turn, unasked (also if it is already behind):
+Update the English edition (the same file name under `docs/en/`) in the same turn, unasked (also if it is already behind):
 
-1. Translate only what changed since the recorded blob (`git diff <blob> $(git hash-object <ko path>)`), keeping headings, anchors, table IDs, code and links identical.
+1. Translate only what changed since the recorded blob (`git diff <blob> $(git hash-object -w <ko path>)`; `-w` stores the current file as a blob so that `git diff` can read it), keeping headings, anchors, table IDs, code and links identical.
 2. Set the marker to the new blob id (first 12 characters).
 3. Run `python3 tools/check_doc_sync.py <en path> <ko path>`; check numbers in prose by eye.
 4. Summarize the English changes in Korean.

@@ -1,12 +1,13 @@
 # (LLD) ilibx
 
-> **영어판**: [LLD_ilibx.md](LLD_ilibx.md). 이 한국어판이 작성 원본이며, 영어판은 이 문서를 번역해 만든다. 내용을 고칠 때는 이 문서를 먼저 고친다.
+> **영어판**: [en/LLD_ilibx.md](../en/LLD_ilibx.md). 이 한국어판이 작성 원본이며, 영어판은 이 문서를 번역해 만든다. 내용을 고칠 때는 이 문서를 먼저 고친다.
 
 | 날짜 | 변경 내용 |
 |---|---|
 | 2026-12-02 | 초안 |
+| 2026-12-03 | HLD QA06~QA11 추가에 맞춰 품질 속성 테스트와 구현 규칙 추가 |
 
-> **이 문서에 대해**: ilibx의 저수준 설계(LLD)다. 목표, 제약, 요구사항, 구성 요소와 그 경계는 [HLD](HLD_ilibx.ko.md)에서 정하고, 이 문서는 그 범위 안에서 구성 요소 내부, 시퀀스, 인터페이스와 데이터 형식, 구현 규칙을 정한다. ilibx는 아직 구현 전이라 측정값, 테스트 링크, 일부 설계 항목은 **TBD**로 둔다.
+> **이 문서에 대해**: ilibx의 저수준 설계(LLD)다. 목표, 제약, 요구사항, 구성 요소와 그 경계는 [HLD](HLD_ilibx.md)에서 정하고, 이 문서는 그 범위 안에서 구성 요소 내부, 시퀀스, 인터페이스와 데이터 형식, 구현 규칙을 정한다. ilibx는 아직 구현 전이라 측정값, 테스트 링크, 일부 설계 항목은 **TBD**로 둔다.
 >
 > **로케일 데이터 처리 방식은 미정이다(TBD, HLD §7 #17)**. 관련 절(§5.2.5, §5.2.8, §5.5)은 이것이 정해진 뒤 채운다.
 
@@ -15,7 +16,7 @@
 
 ### 1.1 문서의 목적
 
-이 문서는 ilibx의 구현·검증·리뷰에서 공통으로 참조하는 저수준 설계를 정리한다. ilibx가 무엇이고 왜 이 구성인지는 [HLD §1~§2](HLD_ilibx.ko.md#project-overview)에 있다.
+이 문서는 ilibx의 구현·검증·리뷰에서 공통으로 참조하는 저수준 설계를 정리한다. ilibx가 무엇이고 왜 이 구성인지는 [HLD §1~§2](HLD_ilibx.md#project-overview)에 있다.
 
 ### 1.2 문서의 범위
 
@@ -51,7 +52,7 @@
 
 ### 1.4 용어와 정의
 
-[HLD §1.4](HLD_ilibx.ko.md#document-descriptions)의 용어를 그대로 쓰고, 이 문서에서 추가로 쓰는 용어는 다음과 같다.
+[HLD §1.4](HLD_ilibx.md#document-descriptions)의 용어를 그대로 쓰고, 이 문서에서 추가로 쓰는 용어는 다음과 같다.
 
 | 용어 | 설명 |
 |---|---|
@@ -81,7 +82,7 @@
 
 ### 3.1 기능 요구사항
 
-기능 요구사항의 정의는 [HLD §3.2](HLD_ilibx.ko.md#architectural-drivers)에 있다. Native API 범위가 확정되지 않아(HLD §7 #1) 테스트 시나리오는 TBD다.
+기능 요구사항의 정의는 [HLD §3.2](HLD_ilibx.md#architectural-drivers)에 있다. Native API 범위가 확정되지 않아(HLD §7 #1) 테스트 시나리오는 TBD다.
 
 **[표 3-1]** 기능 요구사항 추적
 
@@ -125,7 +126,7 @@
 
 ### 3.2 품질 속성 테스트
 
-품질 속성의 시나리오는 [HLD §3.3](HLD_ilibx.ko.md#architectural-drivers)에 있다. 목표값과 측정 절차는 TBD다(HLD §7 #15).
+품질 속성의 시나리오는 [HLD §3.3](HLD_ilibx.md#architectural-drivers)에 있다. 목표값과 측정 절차는 TBD다(HLD §7 #15).
 
 **[표 3-2]** 품질 속성 테스트 케이스
 
@@ -136,6 +137,12 @@
 | QA03 | TC-QA03 | TBD |
 | QA04 | TC-QA04 | TBD |
 | QA05 | TC-QA05 | §4 |
+| QA06 | TC-QA06 | §4. 측정 도구 TBD |
+| QA07 | TC-QA07 | TBD (여러 스레드에서 동시 호출하는 테스트) |
+| QA08 | TC-QA08 | TBD (같은 테스트 벡터를 C 테스트와 ilibx-rust 테스트로 실행. 테스트 벡터를 가져오는 방식은 §6 #16) |
+| QA09 | TC-QA09 | 리뷰 (OS별 코드가 ilibx-ffi 밖에 없는지) |
+| QA10 | TC-QA10 | TBD (제외 목록·오버레이를 준 datagen 출력 확인) |
+| QA11 | TC-QA11 | §4 |
 
 #### 3.2.1 벤치마크 테스트 케이스
 
@@ -144,7 +151,7 @@ TBD.
 <a id="implementation-rules"></a>
 ## 4. 구현 규칙 (Implementation Rules)
 
-HLD의 기술 제약을 코드와 CI에서 지키는 방법이다. 제약 자체는 [HLD §3.1](HLD_ilibx.ko.md#architectural-drivers)에 있고, 이 표에는 HLD에 없는 추가 규칙과 확인 방법만 적는다. CI 설정은 `.github/workflows/ci.yml`에 있다.
+HLD의 기술 제약을 코드와 CI에서 지키는 방법이다. 제약 자체는 [HLD §3.1](HLD_ilibx.md#architectural-drivers)에 있고, 이 표에는 HLD에 없는 추가 규칙과 확인 방법만 적는다. CI 설정은 `.github/workflows/ci.yml`에 있다.
 
 **[표 4-1]** 구현 규칙
 
@@ -159,6 +166,9 @@ HLD의 기술 제약을 코드와 CI에서 지키는 방법이다. 제약 자체
 | TC08 | — | CI에서 `--locked`로 빌드·테스트 |
 | TC09 | — | 리뷰 |
 | QA05 | — | 리뷰. 자동 검사 TBD |
+| QA06 | — | CI에서 커버리지 측정. 도구와 기준값 TBD (HLD §7 #15) |
+| QA07 | 전역 가변 상태는 한 번만 하는 데이터 매핑 초기화와, 두기로 한다면 체인 전역 캐시(§6 #13)만 두고, 둘 다 동기화한다. 시스템 시간대는 재진입 가능한 함수(`localtime_r` 등)로 읽는다 | 리뷰 |
+| QA11 | 같은 soname 안에서 기존 C 함수를 바꾸거나 지우지 않는다(HLD §5.4) | TC03의 SONAME 확인. 공개 심볼 목록을 이전 릴리스와 비교하는 자동 검사 TBD |
 
 <a id="detailed-design"></a>
 ## 5. 상세 설계 (Detailed Design)
@@ -167,7 +177,7 @@ HLD의 기술 제약을 코드와 CI에서 지키는 방법이다. 제약 자체
 
 #### 5.1.1 1차 분해 다이어그램
 
-1차 분해(패키지 세 개와 도구 두 개), 요소별 책임, 의존 규칙은 [HLD §5.1](HLD_ilibx.ko.md#architecture-overview)에 있다. 패키지별 세부(crate-type, 도구·테스트 구성)는 TBD다.
+1차 분해(패키지 세 개와 도구 두 개), 요소별 책임, 의존 규칙은 [HLD §5.1](HLD_ilibx.md#architecture-overview)에 있다. 패키지별 세부(crate-type, 도구·테스트 구성)는 TBD다.
 
 #### 5.1.2 2차 분해 다이어그램 (ilibx-core 내부)
 
@@ -183,7 +193,7 @@ TBD. 패키지 세 개를 한 저장소에 두는 것 외에는 정하지 않았
 
 #### 5.2.1 런타임 구성 요소
 
-호출 흐름과 연결 책임은 [HLD §5.2](HLD_ilibx.ko.md#architecture-overview)에 있다. 데이터 로딩, 값 변환, 오류 처리, 스레드 안전성 등 세부 동작은 TBD.
+호출 흐름과 연결 책임은 [HLD §5.2](HLD_ilibx.md#architecture-overview)에 있다. 데이터 로딩, 값 변환, 오류 처리, 스레드 안전성 등 세부 동작은 TBD.
 
 검토된 안: 시스템 시간대(`local`)는 ilibx-ffi가 libc `localtime_r`로 얻거나 `/etc/localtime`(TZif)을 직접 읽는다(FR6-2).
 
@@ -221,13 +231,13 @@ TBD. 구현하면서 채운다.
 
 ### 5.3 물리 관점 (Physical Perspectives)
 
-TBD. 아직 구현하지 않아 비워 둔다. 기기에 라이브러리와 데이터를 한 벌씩 두고 공유한다는 배치 방향은 [HLD §5.3](HLD_ilibx.ko.md#architecture-overview)에 있고, 배포·패키징 세부는 정하지 않았다.
+TBD. 아직 구현하지 않아 비워 둔다. 기기에 라이브러리와 데이터를 한 벌씩 두고 공유한다는 배치 방향은 [HLD §5.3](HLD_ilibx.md#architecture-overview)에 있고, 배포·패키징 세부는 정하지 않았다.
 
 공유 확인 방법: 앱의 동적 의존(NEEDED)에 `libilibx.so.1`이 있는지, 앱에 코어 심볼이 없는지, 여러 앱이 같은 `.so`와 `locale.bin`을 매핑하는지 본다(HLD §7 #19).
 
 ### 5.4 인터페이스 명세 (C ABI)
 
-TBD. 아직 구현하지 않아 비워 둔다. C 함수 설계 원칙(만들기·쓰기·해제, UTF-8, 호출자 버퍼, 숫자 오류 코드, 콜백 없음)과 호환성 규칙은 [HLD §5.4](HLD_ilibx.ko.md#architecture-overview)에 있다.
+TBD. 아직 구현하지 않아 비워 둔다. C 함수 설계 원칙(만들기·쓰기·해제, UTF-8, 호출자 버퍼, 숫자 오류 코드, 콜백 없음)과 호환성 규칙은 [HLD §5.4](HLD_ilibx.md#architecture-overview)에 있다.
 
 ### 5.5 데이터 형식 (`locale.bin`)
 
@@ -238,7 +248,7 @@ TBD. 구현하면서 채운다.
 <a id="open-issues"></a>
 ## 6. 미결 사항 (Open Issues)
 
-미결 사항 번호는 이 문서와 [HLD §7](HLD_ilibx.ko.md#open-issues)이 함께 쓴다. 이 표에는 세부 수준 항목만 두고, #1, #14, #15, #17~#20은 HLD에 있다.
+미결 사항 번호는 이 문서와 [HLD §7](HLD_ilibx.md#open-issues)이 함께 쓴다. 이 표에는 세부 수준 항목만 두고, #1, #14, #15, #17~#20은 HLD에 있다.
 
 | # | 내용 | 관련 절 |
 |---|---|---|
@@ -261,7 +271,7 @@ TBD. 구현하면서 채운다.
 
 | 자료 | 링크 |
 |---|---|
-| HLD ilibx | [HLD_ilibx.ko.md](HLD_ilibx.ko.md) |
+| HLD ilibx | [HLD_ilibx.md](HLD_ilibx.md) |
 | flutter_ilib | https://github.com/iLib-js/flutter_ilib |
 | LLD flutter_ilib | https://github.com/iLib-js/flutter_ilib/blob/develop/doc/design/LLD_flutter_ilib.md |
 | iLib | https://github.com/iLib-js/iLib |
