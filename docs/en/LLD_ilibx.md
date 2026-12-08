@@ -1,12 +1,11 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob 1d7053a78868 -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob f6a714cbadf6 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
 
 | Date | Changes |
 |---|---|
-| 2026-12-02 | First draft |
-| 2026-12-03 | Added quality attribute tests and implementation rules for HLD QA06–QA11 |
+| 2026-12-02 | First draft (in progress) |
 
 > **About this document**: This is the low-level design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
 >
@@ -166,7 +165,7 @@ How the technical constraints of the HLD are kept in the code and in CI. The con
 | TC06 | Follow the edition 2024 unsafe rules (`#[unsafe(no_mangle)]`, `unsafe extern "C"`, `unsafe {}` inside `unsafe fn`). For reference, 1.85 is the earliest version with edition 2024 and the MSRV-aware resolver (v3), and it includes FFI-related features such as `c"..."` literals, `offset_of!`, `&raw` pointers and `unsafe extern` | `rust-toolchain.toml` pins 1.85.0, and every CI job runs with 1.85.0 |
 | TC08 | — | In CI: build and test with `--locked` |
 | TC09 | — | Review |
-| QA05 | — | Review. Automatic check TBD |
+| QA05 | `unsafe` appears only at the C ABI boundary and in the mmap loader | Review. Automatic check TBD |
 | QA06 | — | In CI: measure coverage. Tool and threshold TBD (HLD §7 #15) |
 | QA07 | The only global mutable state is the one-time data mapping initialization and, if one is adopted, a global chain cache (§6 #13); both are synchronized. The system time zone is read with re-entrant functions (`localtime_r` and so on) | Review |
 | QA11 | Within a soname, existing C functions are not changed or removed (HLD §5.4) | The SONAME check of TC03. An automatic check that compares the list of public symbols with the previous release is TBD |
@@ -216,6 +215,8 @@ TBD. Left empty because it is not implemented yet. The sequence diagram and step
 
 TBD. Left empty because it is not implemented yet and the way locale data is handled (HLD §7 #17) is not decided.
 
+Option considered: follow the locale chain and look up the most specific data first (FR1-4).
+
 #### 5.2.6 Number and Duration Formatting
 
 TBD. Left empty because it is not implemented yet. The sequence diagram and step table will be filled in during implementation.
@@ -224,15 +225,19 @@ TBD. Left empty because it is not implemented yet. The sequence diagram and step
 
 TBD. Left empty because it is not implemented yet. To be filled in during implementation.
 
+Option considered: the mapping is kept until the process ends and is never released (FR1-5).
+
 #### 5.2.8 Data Generation Pipeline (Build Time)
 
 TBD. To be filled in during implementation.
 
-Option considered: process in the order data selection (exclusion list), deduplication, encoding (FR16-1).
+Option considered: process in the order data selection (exclusion list), deduplication, encoding, and report the size of each kind of data (FR16-1).
 
 ### 5.3 Physical Perspectives
 
 TBD. Left empty because it is not implemented yet. The deployment direction (one copy of the library and data per device, shared by all apps) is in [HLD §5.3](HLD_ilibx.md#architecture-overview); distribution and packaging details are not decided.
+
+Location of `locale.bin`: on Linux, it is `/usr/share/ilibx/locale.bin` (HLD TC03).
 
 How to check sharing: confirm that `libilibx.so.1` is in the app's dynamic dependencies (NEEDED), that the app has no core symbols, and that several apps map the same `.so` and `locale.bin` (HLD §7 #19).
 
