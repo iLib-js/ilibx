@@ -13,7 +13,7 @@ Packages: `ilibx-core` (logic), `ilibx-ffi` (C ABI, built as the shared `libilib
 - **`ilibx-core` is `no_std` + `alloc`** (TC05). No files, mmap, time or threads there; it takes data only as `&[u8]`. OS work belongs in `ilibx-ffi`.
 - **`ilibx-rust` must not have `ilibx-core` or `ilibx-ffi` as Cargo dependencies** (TC04). It still uses ilibx, but only at runtime: it declares the C functions and links to `libilibx.so` dynamically, so apps never contain the core logic.
 - **The C ABI is the only public interface** (TC02, FR14): create/use/free functions, UTF-8 into caller-supplied buffers, numeric error codes, no callbacks, no panic across the boundary. Within a soname, do not change or remove existing C functions; add new ones. Changing or removing one requires a major soname bump (`libilibx.so.1` → `libilibx.so.2`) (HLD §5.4).
-- **Minimum Rust 1.85, edition 2024** (TC06, provisional). Do not use features stabilized after 1.85. Follow the edition 2024 unsafe rules: `#[unsafe(no_mangle)]`, `unsafe extern "C" { ... }`, and `unsafe {}` blocks inside `unsafe fn`. New dependencies must support this version and `no_std` where needed (TC08); keep `Cargo.lock` pinned.
+- **Minimum Rust 1.85, edition 2024** (TC06). Do not use features stabilized after 1.85. Follow the edition 2024 unsafe rules: `#[unsafe(no_mangle)]`, `unsafe extern "C" { ... }`, and `unsafe {}` blocks inside `unsafe fn`. New dependencies must support this version and `no_std` where needed (TC08); keep `Cargo.lock` pinned.
 - **No JSON parsing on the device** (TC09). Only `datagen` reads JSON.
 - Keep `unsafe` to the C ABI boundary and the mmap loader (QA05).
 

@@ -130,7 +130,7 @@ ilibx는 다음 여섯 조건을 모두 만족하는 Native i18n 라이브러리
 | TC03 | 공유 라이브러리 + 공용 데이터 한 벌 | 공유 라이브러리(`libilibx.so`, cdylib)와 `locale.bin`을 기기에 한 벌씩 둔다. 둘은 같은 릴리스·같은 패키지로 배포한다. `locale.bin`의 위치는 ilibx-ffi가 OS별로 정한다(LLD §5.3) |
 | TC04 | 단일 버전 | 앱이 코어 로직을 정적으로 포함하지 않는다. ilibx-rust는 ilibx-core·ilibx-ffi를 Cargo 의존성으로 두지 않고, C 함수 선언만 가진 채 실행 때 `libilibx.so`에 동적 링크해 쓴다 |
 | TC05 | 코어는 `no_std` + alloc | ilibx-core는 OS에 직접 요청하지 않는다(파일, mmap, 시각, 시간대, 환경 변수, 스레드). 이런 값은 입구 패키지가 얻어 인자로 넘기며, 데이터는 `&[u8]`로만 받는다. Rust 표준 라이브러리 중 `core`와 `alloc`만 쓴다 |
-| TC06 | 최소 Rust 버전 | 초기 대상 플랫폼(TC07)인 webOS의 Yocto rustc 버전에 맞춘다. 최소 지원 버전(`rust-version`)은 1.85, edition은 2024로 둔다(잠정, §7 #14). 근거는 §8의 Collab 페이지에 있다 |
+| TC06 | 최소 Rust 버전 | 최소 지원 버전(`rust-version`)은 1.85, edition은 2024로 둔다. 근거는 §8의 Collab 페이지에 있다 |
 | TC07 | 대상 플랫폼 | 초기 대상은 webOS Linux (armv7). 개발·테스트는 x86_64 Linux. 그 밖의 Native 플랫폼(다른 Linux 배포판, macOS, Windows 등)은 구조상 지원할 수 있게 두되 초기 범위 밖이다(§7 #21). MCU는 가능성만 고려 |
 | TC08 | 최소 의존 | 외부 crate는 최소로 둔다. 추가 시 `no_std`를 지원하는지, ICU에 의존하지 않는지를 먼저 확인하고 `Cargo.lock`을 고정한다 |
 | TC09 | 기기에 JSON 파서 없음 | JSON은 빌드 머신의 생성기에서만 읽는다. 기기의 `.so`는 `locale.bin`만 읽는다 |
@@ -468,7 +468,6 @@ Rust 코어를 C ABI로 내보낸 뒤 다시 Rust로 감싸는 구조지만, 조
 | # | 내용 | 관련 절 |
 |---|---|---|
 | 1 | Native API 범위 확정 (FR 목록) | §3.2 |
-| 14 | webOS Yocto가 rustc 1.85 이상을 제공하는지 확인(2026-11-27 기준 1.75로 보임). 제공되면 TC06의 1.85·edition 2024를 확정하고, 제공되지 않으면 TC06을 다시 정한다 | TC06 |
 | 15 | 품질 속성 목표값, 목표값을 정하는 기준, 벤치마크 절차 | §3.3, LLD §3.2 |
 | 17 | **로케일 데이터 처리 방식: flutter_ilib 형태(로케일별 파일 하나에 모든 데이터 종류) / iLib JS 형태(로케일 디렉터리 아래 데이터 종류별 파일).** 검토와 추가 조사 필요. 판단 기준: flutter_ilib 기대값(BC02) 통과. iLib JS 형태를 고르면 BC04의 현재 기준 버전과 같은 iLib JS 데이터를 쓴다 | BC02, BC04, FR1-4, §4, §6.5, LLD §5.1.2, §5.2.5, §5.2.8, §5.5 |
 | 18 | MCU 지원 여부와, 지원한다면 제공할 기능 범위 | §2.1, TC07, §6.4 |

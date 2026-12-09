@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob f6a714cbadf6 -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob f20acbf22df9 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -254,7 +254,7 @@ Option considered: the header holds source information (data source version, CLD
 <a id="open-issues"></a>
 ## 6. Open Issues
 
-The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#open-issues). This table lists only the detailed-level items; #1, #14, #15 and #17–#20 are in the HLD.
+The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#open-issues). This table lists only the detailed-level items; #1, #15 and #17–#21 are in the HLD.
 
 | # | Issue | Related sections |
 |---|---|---|
