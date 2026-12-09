@@ -10,3 +10,10 @@
 #![forbid(unsafe_code)]
 
 extern crate alloc;
+
+/// Version of the ilibx library (the workspace package version).
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Version of iLib JS that the ported logic and data are in sync with
+/// (HLD BC04). Update it whenever ilibx is synced to a new iLib release.
+pub const ILIB_VERSION: &str = "15.0.0";
