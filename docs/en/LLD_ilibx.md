@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob f20acbf22df9 -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob c3faccadd13f -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -177,7 +177,7 @@ How the technical constraints of the HLD are kept in the code and in CI. The con
 
 #### 5.1.1 First-Level Decomposition
 
-The first-level decomposition (three packages and two tools), the responsibilities of each element and the dependency rules are in [HLD §5.1](HLD_ilibx.md#architecture-overview). Package details (crate-type, tools and test layout) are TBD.
+The first-level decomposition (three packages and two tools), the responsibilities of each element and the dependency rules are in [HLD §5.1](HLD_ilibx.md#architecture-design). Package details (crate-type, tools and test layout) are TBD.
 
 #### 5.1.2 Second-Level Decomposition (inside ilibx-core)
 
@@ -193,7 +193,7 @@ TBD. Nothing is decided beyond keeping the three packages in one repository.
 
 #### 5.2.1 Runtime Components
 
-The call flow and connection responsibilities are in [HLD §5.2](HLD_ilibx.md#architecture-overview). Detailed behavior such as data loading, value conversion, error handling and thread safety is TBD.
+The call flow and connection responsibilities are in [HLD §5.2](HLD_ilibx.md#architecture-design). Detailed behavior such as data loading, value conversion, error handling and thread safety is TBD.
 
 Option considered: ilibx-ffi gets the system time zone (`local`) from libc `localtime_r` or reads `/etc/localtime` (TZif) directly (FR6-2).
 
@@ -235,7 +235,7 @@ Option considered: process in the order data selection (exclusion list), dedupli
 
 ### 5.3 Physical Perspectives
 
-TBD. Left empty because it is not implemented yet. The deployment direction (one copy of the library and data per device, shared by all apps) is in [HLD §5.3](HLD_ilibx.md#architecture-overview); distribution and packaging details are not decided.
+TBD. Left empty because it is not implemented yet. The deployment direction (one copy of the library and data per device, shared by all apps) is in [HLD §5.3](HLD_ilibx.md#architecture-design); distribution and packaging details are not decided.
 
 Location of `locale.bin`: on Linux, it is `/usr/share/ilibx/locale.bin` (HLD TC03).
 
@@ -243,7 +243,7 @@ How to check sharing: confirm that `libilibx.so.1` is in the app's dynamic depen
 
 ### 5.4 Interface Specification (C ABI)
 
-TBD. Left empty because it is not implemented yet. The C function design principles (create, use and free; UTF-8; caller-supplied buffers; numeric error codes; no callbacks) and the compatibility rule are in [HLD §5.4](HLD_ilibx.md#architecture-overview).
+TBD. Left empty because it is not implemented yet. The C function design principles (create, use and free; UTF-8; caller-supplied buffers; numeric error codes; no callbacks) and the compatibility rule are in [HLD §5.4](HLD_ilibx.md#architecture-design).
 
 ### 5.5 Data Format (`locale.bin`)
 

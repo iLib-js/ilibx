@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/API_proposal_ilibx.md blob e63aa39be4e0 -->
+<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 6241a14f8986 -->
 # (Proposal) ilibx API usage: LocaleInfo, DateFmt
 
 > **Korean version**: [ko/API_proposal_ilibx.md](../ko/API_proposal_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -15,7 +15,7 @@
 
 ### 1.1 Purpose
 
-LocaleInfo (locale information) and DateFmt (date formatting) are **the first features to complete and settle** in ilibx. This document sketches the actual usage flow of C/LVGL apps and Rust apps with these two objects, and checks whether the API is easy to use. The shape decided for these two objects (object lifetime, options, buffers, errors) is then applied to other features in the same way.
+LocaleInfo (locale information) and DateFmt (date formatting) are **the first features to complete and settle** in ilibx. This document sketches the actual usage flow of C/LVGL apps and Rust apps with these two objects, and checks whether the API is easy to use. The shape decided for these two objects (object lifecycle, options, buffers, errors) is then applied to other features in the same way.
 
 ### 1.2 Target Features
 
@@ -23,7 +23,7 @@ LocaleInfo (locale information) and DateFmt (date formatting) are **the first fe
 |---|---|---|
 | LocaleInfo | FR3-1 | Locale conventions such as clock, calendar, time zone, separators, digits and first day of the week |
 | DateFmt | FR4-1~4 | Date and time formatting, calendar-specific formatting, localized names and digits, format metadata |
-| Common | FR1-1, FR1-3, FR13-1, FR14-1~3, FR15-1 | Data loading, default locale, version, object lifetime, passing results and errors, ilibx-rust |
+| Common | FR1-1, FR1-3, FR13-1, FR14-1~3, FR15-1 | Data loading, default locale, version, object lifecycle, passing results and errors, ilibx-rust |
 
 ### 1.3 Open Issues Covered
 
@@ -150,7 +150,7 @@ pub extern "C" fn ilibx_datefmt_format(f: *const DateFmtHandle, ms: i64,
 }
 ```
 
-**⑤ ilibx-core**: does the actual work. It knows neither C types nor OS features.
+**⑤ ilibx-core**: does the actual work. It does not depend on C types or OS features.
 
 ```rust
 impl DateFmt {
@@ -555,7 +555,7 @@ void ilibx_<obj>_free(ilibx_<obj> *obj);
 
 The **recommendation** for each item is a proposal, and every item has the status "under review".
 
-### D1. Object Lifetime and Ownership
+### D1. Object Lifecycle and Ownership
 
 | Option | Contents |
 |---|---|
@@ -666,7 +666,7 @@ flutter_ilib keeps a global "current locale" and uses it when the locale is omit
 | B | If `NULL`, ilibx-ffi reads the system locale (`LANG`/`LC_ALL` and so on) |
 | C | A function that sets a global current locale, as in flutter_ilib (`ilibx_set_current_locale`). **Conflicts with the §2.1 "State" principle** |
 
-A fits the stateless principle (FR1-2), and ilibx does not have to decide where to get the system locale on webOS. When the locale is specified, results are the same as flutter_ilib, so BC02 verification is not affected. With B, the source of the locale for webOS apps may not be an environment variable. C creates global state and threading problems.
+A fits the stateless principle (FR1-2), and ilibx does not have to decide where to get the system locale on webOS. When the locale is specified, results are the same as flutter_ilib, so BC02 verification is not affected. With B, webOS apps may not be able to get the locale from an environment variable. C creates global state and threading problems.
 
 ### D6. Input Form of the Time to Format
 
@@ -806,7 +806,7 @@ B is clearer for the app, but conflicts with BC02 (matching results). Under A th
 | Option | Contents | Pros | Cons |
 |---|---|---|---|
 | **A (recommended)** | One function per item (`ilibx_localeinfo_get_clock` and so on) | Clear types, one to one with flutter_ilib getters | As many functions as items (about 35 based on §4.1) |
-| B | Fill all values into one struct (`ilibx_localeinfo_get(locale, &info)`) | One function, no object lifetime to manage | The struct grows as items are added; buffer handling for string values is hard |
+| B | Fill all values into one struct (`ilibx_localeinfo_get(locale, &info)`) | One function, no object lifecycle to manage | The struct grows as items are added; buffer handling for string values is hard |
 | C | Lookup by key (`ilibx_localeinfo_get_str(li, "decimal", …)`) | Fewest functions | No type checking; key names also become ABI |
 
 Under A, LocaleInfo uses the same `new`/`free` pattern as DateFmt. Integer items take an `int` error code + `int32_t *out`, and do not fail on a valid object.

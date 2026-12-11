@@ -176,7 +176,7 @@ HLD의 기술 제약을 코드와 CI에서 지키는 방법이다. 제약 자체
 
 #### 5.1.1 1차 분해 다이어그램
 
-1차 분해(패키지 세 개와 도구 두 개), 요소별 책임, 의존 규칙은 [HLD §5.1](HLD_ilibx.md#architecture-overview)에 있다. 패키지별 세부(crate-type, 도구·테스트 구성)는 TBD다.
+1차 분해(패키지 세 개와 도구 두 개), 요소별 책임, 의존 규칙은 [HLD §5.1](HLD_ilibx.md#architecture-design)에 있다. 패키지별 세부(crate-type, 도구·테스트 구성)는 TBD다.
 
 #### 5.1.2 2차 분해 다이어그램 (ilibx-core 내부)
 
@@ -192,7 +192,7 @@ TBD. 패키지 세 개를 한 저장소에 두는 것 외에는 정하지 않았
 
 #### 5.2.1 런타임 구성 요소
 
-호출 흐름과 연결 책임은 [HLD §5.2](HLD_ilibx.md#architecture-overview)에 있다. 데이터 로딩, 값 변환, 오류 처리, 스레드 안전성 등 세부 동작은 TBD.
+호출 흐름과 연결 책임은 [HLD §5.2](HLD_ilibx.md#architecture-design)에 있다. 데이터 로딩, 값 변환, 오류 처리, 스레드 안전성 등 세부 동작은 TBD.
 
 검토된 안: 시스템 시간대(`local`)는 ilibx-ffi가 libc `localtime_r`로 얻거나 `/etc/localtime`(TZif)을 직접 읽는다(FR6-2).
 
@@ -234,7 +234,7 @@ TBD. 구현하면서 채운다.
 
 ### 5.3 물리 관점 (Physical Perspectives)
 
-TBD. 아직 구현하지 않아 비워 둔다. 기기에 라이브러리와 데이터를 한 벌씩 두고 공유한다는 배치 방향은 [HLD §5.3](HLD_ilibx.md#architecture-overview)에 있고, 배포·패키징 세부는 정하지 않았다.
+TBD. 아직 구현하지 않아 비워 둔다. 기기에 라이브러리와 데이터를 한 벌씩 두고 공유한다는 배치 방향은 [HLD §5.3](HLD_ilibx.md#architecture-design)에 있고, 배포·패키징 세부는 정하지 않았다.
 
 `locale.bin`의 위치: Linux에서는 `/usr/share/ilibx/locale.bin`이다(HLD TC03).
 
@@ -242,7 +242,7 @@ TBD. 아직 구현하지 않아 비워 둔다. 기기에 라이브러리와 데�
 
 ### 5.4 인터페이스 명세 (C ABI)
 
-TBD. 아직 구현하지 않아 비워 둔다. C 함수 설계 원칙(만들기·쓰기·해제, UTF-8, 호출자 버퍼, 숫자 오류 코드, 콜백 없음)과 호환성 규칙은 [HLD §5.4](HLD_ilibx.md#architecture-overview)에 있다.
+TBD. 아직 구현하지 않아 비워 둔다. C 함수 설계 원칙(만들기·쓰기·해제, UTF-8, 호출자 버퍼, 숫자 오류 코드, 콜백 없음)과 호환성 규칙은 [HLD §5.4](HLD_ilibx.md#architecture-design)에 있다.
 
 ### 5.5 데이터 형식 (`locale.bin`)
 

@@ -14,7 +14,7 @@
 
 ### 1.1 목적
 
-LocaleInfo(로케일 정보)와 DateFmt(날짜 포맷)는 ilibx에서 **가장 먼저 완성하고 정리할 기능**이다. 이 문서는 두 객체로 C/LVGL 앱과 Rust 앱의 실제 사용 흐름을 그려 보고, API 형태가 쓰기 편한지 확인한다. 두 객체로 정한 형태(객체 수명, 옵션, 버퍼, 오류)는 이후 다른 기능에도 같은 틀로 적용한다.
+LocaleInfo(로케일 정보)와 DateFmt(날짜 포맷)는 ilibx에서 **가장 먼저 완성하고 정리할 기능**이다. 이 문서는 두 객체로 C/LVGL 앱과 Rust 앱의 실제 사용 흐름을 그려 보고, API 형태가 쓰기 편한지 확인한다. 두 객체에서 정한 형태(객체 생명주기, 옵션, 버퍼, 오류)는 이후 다른 기능에도 같은 틀로 적용한다.
 
 ### 1.2 대상 기능
 
@@ -22,7 +22,7 @@ LocaleInfo(로케일 정보)와 DateFmt(날짜 포맷)는 ilibx에서 **가장 �
 |---|---|---|
 | LocaleInfo | FR3-1 | 시계, 달력, 시간대, 구분 기호, 숫자, 주의 시작 요일 등 로케일 관례 |
 | DateFmt | FR4-1~4 | 날짜·시간 포맷, 달력별 포맷, 이름과 숫자 현지화, 포맷 메타데이터 |
-| 공통 | FR1-1, FR1-3, FR13-1, FR14-1~3, FR15-1 | 데이터 로딩, 기본 로케일, 버전, 객체 수명, 결과·오류 전달, ilibx-rust |
+| 공통 | FR1-1, FR1-3, FR13-1, FR14-1~3, FR15-1 | 데이터 로딩, 기본 로케일, 버전, 객체 생명주기, 결과·오류 전달, ilibx-rust |
 
 ### 1.3 다루는 미결 사항
 
@@ -34,7 +34,7 @@ LocaleInfo(로케일 정보)와 DateFmt(날짜 포맷)는 ilibx에서 **가장 �
 | LLD §6 #12 C 함수 목록, 오류 코드, 버퍼 부족 처리 | D3, D4, §5 |
 | HLD §7 #20 C 심볼 접두어 `ilibx_` 충돌 | D10 |
 
-### 1.4 이번 범위에서 빼는 것
+### 1.4 이번 범위에서 제외하는 것
 
 숫자·통화·기간 포맷, 국가, 스크립트 정보 객체, 대소문자 변환, 시간대 오프셋·목록 API, 사용 가능한 로케일 목록. Native API 전체 범위는 HLD §7 #1에서 정한다.
 
@@ -48,23 +48,23 @@ LocaleInfo(로케일 정보)와 DateFmt(날짜 포맷)는 ilibx에서 **가장 �
 |---|---|---|
 | 공개 범위 | 공개 인터페이스는 C ABI 하나다 | TC02 |
 | | ilibx-rust는 C ABI 위의 얇은 래퍼다. ilibx-core·ilibx-ffi를 Cargo 의존성으로 두지 않고 `libilibx.so`에 동적 링크한다 | TC04, FR15-1 |
-| 호출 규칙 | 객체는 만들기(`_new`)와 해제(`_free`) 한 쌍으로 다루고, 그 사이에 사용 함수를 부른다. 상태가 필요 없는 기능(`ilibx_version` 등)은 객체 없이 부른다 | FR14-1 (HLD 문구 수정 필요) |
-| | 문자열은 입력과 출력 모두 NUL로 끝나는 UTF-8이다. 출력은 호출한 쪽 버퍼에 쓴다 | FR14-2 |
+| 호출 규칙 | 객체는 생성(`_new`)과 해제(`_free`)를 한 쌍으로 다루고, 그 사이에 사용 함수를 호출한다. 상태가 필요 없는 기능(`ilibx_version` 등)은 객체 없이 호출한다 | FR14-1 (HLD 문구 수정 필요) |
+| | 문자열은 입력과 출력 모두 NUL로 끝나는 UTF-8이다. 출력은 호출자 버퍼에 쓴다 | FR14-2 |
 | | 오류는 숫자 코드로 알린다. panic은 경계를 넘지 않는다 | FR14-3, QA05 |
-| | 콜백이 없다 | HLD §5.4 |
+| | 콜백을 두지 않는다 | HLD §5.4 |
 | 상태 | 라이브러리는 현재 로케일을 기억하지 않는다. 로케일이 바뀌면 앱이 객체를 새로 만든다 | FR1-2 |
 | | 초기화 함수가 없다. 첫 호출 때 동기로 `locale.bin`을 매핑하고 "준비 완료" 상태를 두지 않는다 | FR1-1 |
-| 결과와 모양 | 같은 로케일·같은 입력에 flutter_ilib과 같은 결과를 낸다 | BC02 |
-| | **무엇을 제공하고 어떻게 부르는지는 iLib·flutter_ilib을 따른다.** 객체·기능 구성, 함수·옵션 이름(대소문자 표기만 언어에 맞춤), 옵션 값, 기본값과 대체 동작, 결과 값의 표현이 해당된다 | † |
+| 결과와 형태 | 같은 로케일과 입력에 대해 flutter_ilib과 같은 결과를 낸다 | BC02 |
+| | **무엇을 제공하고 어떻게 호출하는지는 iLib·flutter_ilib을 따른다.** 객체·기능 구성, 함수·옵션 이름(대소문자 표기만 언어에 맞춤), 옵션 값, 기본값과 대체 동작, 결과 값의 표현이 해당된다 | † |
 | | **다루는 방식은 C·Rust 관례를 따른다.** 메모리 관리, 오류 전달, 문자열 전달, "값 없음" 표현이 해당된다 | † |
-| | iLib과 다르게 만드는 것은 언어 때문에 피할 수 없거나 위 원칙에 따른 경우만이다. 다른 곳은 모두 §2.4에 남긴다 | † |
-| 호환성 | 같은 soname 안에서는 공개한 C 함수, 구조체 배치, 상수 값을 바꾸거나 지우지 않는다. 필요하면 새 함수·필드·값을 더한다 | HLD §5.4, D10 |
+| | iLib과 다르게 만드는 것은 언어 특성상 피할 수 없거나 위 원칙에 따른 경우로 한정한다. 다른 점은 모두 §2.4에 기록한다 | † |
+| 호환성 | 같은 soname 안에서는 공개한 C 함수, 구조체 배치, 상수 값을 바꾸거나 지우지 않는다. 필요하면 새 함수·필드·값을 추가한다 | HLD §5.4, D10 |
 
 ### 2.2 호출 구조
 
-C 앱과 Rust 앱은 겉으로 쓰는 모양이 다르지만, 둘 다 `libilibx.so`의 **같은 C 함수**를 부른다. Rust 앱은 그 사이에 얇은 변환 층(ilibx-rust)이 하나 더 있을 뿐이다.
+C 앱과 Rust 앱은 코드 형태가 다르지만, 둘 다 `libilibx.so`의 **같은 C 함수**를 호출한다. Rust 앱에는 그 사이에 얇은 변환 계층(ilibx-rust)이 하나 더 있을 뿐이다.
 
-**[그림 2-1]** 앱 코드에서 라이브러리까지의 층
+**[그림 2-1]** 앱 코드에서 라이브러리까지의 계층
 
 ```
  ┌──────────── C / LVGL 앱 바이너리 ────────────┐   ┌──────────────── Rust 앱 바이너리 ────────────────┐
@@ -84,11 +84,11 @@ C 앱과 Rust 앱은 겉으로 쓰는 모양이 다르지만, 둘 다 `libilibx.
  └──────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-C 앱은 ①에서 ③을 바로 부르고, Rust 앱은 ①과 ③ 사이에 ②가 있다. ③ 아래는 두 앱이 똑같다. ②는 Rust 앱 바이너리에 들어가지만 포맷 로직은 없으므로 단일 버전 조건(TC04)을 깨지 않는다.
+C 앱은 ①에서 ③을 직접 호출하고, Rust 앱은 ①과 ③ 사이에 ②가 있다. ③ 아래는 두 앱이 같다. ②는 Rust 앱 바이너리에 들어가지만 포맷 로직은 없으므로 단일 버전 조건(TC04)을 깨지 않는다.
 
-#### 층별 코드 (날짜 포맷 한 번)
+#### 계층별 코드 (날짜 포맷 한 번)
 
-아래 코드는 층의 역할을 보이기 위한 스케치다. 이름과 세부는 §6의 결정 항목에 따라 바뀐다.
+아래 코드는 계층의 역할을 보여 주기 위한 예시 코드다. 이름과 세부는 §6의 결정 항목에 따라 바뀐다.
 
 **① Rust 앱 코드**
 
@@ -97,7 +97,7 @@ let fmt = DateFmt::new("ko-KR", DateFmtOpts { length: Some(Length::Full), ..Defa
 let text = fmt.format(now_ms)?;
 ```
 
-**② ilibx-rust**: C 앱 개발자가 손으로 하는 일(버퍼 준비, 오류 코드 확인, 해제)을 대신 한다.
+**② ilibx-rust**: C 앱 개발자가 직접 하는 일(버퍼 준비, 오류 코드 확인, 해제)을 대신 처리한다.
 
 ```rust
 unsafe extern "C" {
@@ -134,7 +134,7 @@ int  ilibx_datefmt_format(const ilibx_datefmt *f, int64_t ms,
 void ilibx_datefmt_free(ilibx_datefmt *f);
 ```
 
-**④ ilibx-ffi**: `libilibx.so`의 입구. C 값을 Rust 값으로 바꾸고 결과를 D3 규칙대로 버퍼에 쓴다.
+**④ ilibx-ffi**: `libilibx.so`의 진입점. C 값을 Rust 값으로 바꾸고 결과를 D3 규칙대로 버퍼에 쓴다.
 
 ```rust
 #[unsafe(no_mangle)]
@@ -149,7 +149,7 @@ pub extern "C" fn ilibx_datefmt_format(f: *const DateFmtHandle, ms: i64,
 }
 ```
 
-**⑤ ilibx-core**: 실제 일을 한다. C 타입도 OS 기능도 모른다.
+**⑤ ilibx-core**: 실제 처리를 맡는다. C 타입과 OS 기능에 의존하지 않는다.
 
 ```rust
 impl DateFmt {
@@ -165,7 +165,7 @@ impl DateFmt {
 
 | 같은 것 (보장해야 함) | 다른 것 (언어 관례를 따른 것) |
 |---|---|
-| 객체 종류, 옵션 항목, 기본값 | 버퍼를 누가 준비하나 (C: 앱 / Rust: ②) |
+| 객체 종류, 옵션 항목, 기본값 | 버퍼 준비 주체 (C: 앱 / Rust: ②) |
 | 포맷·조회 결과 | 오류 표현 (C: `int` 오류 코드 / Rust: `Result`) |
 | 오류의 종류 | 해제 (C: `_free` 호출 / Rust: `Drop`) |
 | 로케일 데이터, 라이브러리 버전 | "지정하지 않음" 표기 (C: 0 또는 `NULL` / Rust: `None`) |
@@ -178,9 +178,9 @@ impl DateFmt {
 
 ### 2.3 데이터 로딩 시점
 
-HLD FR1-1(첫 호출 때 동기 로딩)과 FR1-5(해제하지 않음)를 API 호출 흐름으로 풀면 다음과 같다. 앱은 로딩을 직접 부르지 않는다.
+HLD FR1-1(첫 호출 때 동기 로딩)과 FR1-5(해제하지 않음)를 API 호출 흐름으로 나타내면 다음과 같다. 앱은 로딩을 직접 호출하지 않는다.
 
-> 여기서 다루는 것은 `locale.bin` 파일 하나를 **매핑**하는 시점이다. 한 로케일의 값을 여러 문서(root → 언어 → … → 언어-지역)에서 찾아 flutter_ilib의 병합과 같은 결과를 내는 방법은 [로케일 데이터 조회 제안서](locale_data_lookup_proposal.md)에서 다룬다(P13). 어느 방법이든 앱이 부르는 함수는 같다.
+> 여기서 다루는 것은 `locale.bin` 파일 하나를 **매핑**하는 시점이다. 한 로케일의 값을 여러 문서(root → 언어 → … → 언어-지역)에서 찾아 flutter_ilib의 병합과 같은 결과를 내는 방법은 [로케일 데이터 조회 제안서](locale_data_lookup_proposal.md)에서 다룬다(P13). 어느 방법이든 앱이 호출하는 함수는 같다.
 
 **[그림 2-2]** `locale.bin` 로딩 흐름
 
@@ -204,40 +204,40 @@ HLD FR1-1(첫 호출 때 동기 로딩)과 FR1-5(해제하지 않음)를 API 호
 
 | 항목 | 내용 | 근거 |
 |---|---|---|
-| 시점 | 데이터가 필요한 첫 함수(`_new`, `ilibx_data_info`)를 부를 때. `ilibx_version`, `ilibx_strerror`는 매핑하지 않는다 | FR1-1 |
-| 방식 | 동기. 호출한 스레드가 그 자리에서 매핑하고, 끝나야 호출이 돌아온다 | FR1-1 |
-| 횟수 | 프로세스당 한 번. 여러 스레드가 동시에 처음 불러도 `OnceLock`이 한 스레드만 매핑하게 하고 나머지는 기다리게 한다 | D7 |
+| 시점 | 데이터가 필요한 첫 함수(`_new`, `ilibx_data_info`)를 호출할 때. `ilibx_version`, `ilibx_strerror`는 매핑하지 않는다 | FR1-1 |
+| 방식 | 동기. 호출한 스레드에서 바로 매핑하고, 매핑이 끝난 뒤 반환한다 | FR1-1 |
+| 횟수 | 프로세스당 한 번. 여러 스레드가 동시에 처음 호출해도 `OnceLock`이 한 스레드만 매핑하게 하고 나머지는 기다리게 한다 | D7 |
 | 해제 | 하지 않는다. 앱이 만든 객체는 매핑된 데이터를 가리키기만 한다 | FR1-5 |
 | 비용 | 파일 전체를 읽지 않는다. 매핑과 헤더 검사만 하고, 실제 페이지는 처음 접근할 때 OS가 읽는다. 다른 프로세스가 이미 읽은 페이지는 공유한다 | QA01, QA02 |
-| 실패 | `ILIBX_ERR_DATA`. D4의 규칙에 따라 앱이 확인을 생략해도 죽지 않는다. 다음 호출에서 다시 시도할지는 미정 | LLD §6 #6 |
+| 실패 | `ILIBX_ERR_DATA`. D4의 규칙에 따라 앱이 확인을 생략해도 비정상 종료되지 않는다. 다음 호출에서 다시 시도할지는 미정 | LLD §6 #6 |
 | 경로 | `/usr/share/ilibx/locale.bin` 고정. 개발·테스트용 경로 변경 수단은 D8 | TC03, D8 |
 
 다른 시점을 택하지 않는 이유:
 
 | 대안 | 문제 |
 |---|---|
-| 라이브러리가 로드될 때(앱 시작, `main` 이전) | ilibx를 링크만 하고 쓰지 않는 프로세스도 비용을 낸다. 실패를 앱에 알릴 방법이 없다 |
-| 앱이 부르는 초기화 함수(`ilibx_init`) | "준비 완료" 상태가 생겨 FR1-1과 어긋난다. 부르는 것을 잊으면 모든 호출이 실패한다 |
+| 라이브러리가 로드될 때(앱 시작, `main` 이전) | ilibx를 링크만 하고 쓰지 않는 프로세스도 비용을 부담한다. 실패를 앱에 알릴 방법이 없다 |
+| 앱이 호출하는 초기화 함수(`ilibx_init`) | "준비 완료" 상태가 생겨 FR1-1과 어긋난다. 호출을 빠뜨리면 모든 호출이 실패한다 |
 | 객체를 만들 때마다 매핑 | 매핑이 반복되고, 객체마다 데이터 버전이 달라질 수 있다 |
 
 **실행 중 데이터 갱신.** 프로세스가 실행 중일 때 패키지 업데이트로 `locale.bin`이 바뀌는 경우의 동작은 교체 방식에 따라 다르다.
 
 | 교체 방식 | 실행 중인 프로세스 |
 |---|---|
-| 새 파일을 만든 뒤 rename으로 교체 | 안전하다. 옛 파일을 계속 매핑하므로 재시작 전까지 옛 데이터를 쓴다. `.so`도 옛 것을 쓰므로 라이브러리와 데이터의 버전은 서로 맞다(TC03) |
+| 새 파일을 만든 뒤 rename으로 교체 | 안전하다. 이전 파일을 계속 매핑하므로 재시작 전까지 이전 데이터를 쓴다. `.so`도 이전 버전을 쓰므로 라이브러리와 데이터의 버전이 일치한다(TC03) |
 | 같은 파일에 덮어쓰기 | 매핑된 내용이 바뀌어 잘못된 결과가 나오거나, 파일 크기가 줄면 프로세스가 SIGBUS로 비정상 종료될 수 있다 |
 
 따라서 설치 때 `locale.bin`은 rename 방식으로 교체해야 한다. 이는 API가 아니라 배포 규칙이므로 LLD에서 다룰 항목으로 제안한다(P12).
 
 ### 2.4 iLib·flutter_ilib과 다른 점
 
-§2.1 "결과와 모양"에 따라 다르게 만든 곳의 전체 목록이다. 결과 값의 뜻은 모두 flutter_ilib과 같다. 새로 다르게 만드는 곳이 생기면 이 표에 더한다.
+§2.1 "결과와 형태"에 따라 다르게 만든 곳의 전체 목록이다. 결과 값의 뜻은 모두 flutter_ilib과 같다. 새로 다르게 만드는 곳이 생기면 이 표에 추가한다.
 
 **[표 2-3]** flutter_ilib과 다른 점
 
 | flutter_ilib | ilibx | 이유 |
 |---|---|---|
-| 이름 붙은 선택 인자 (`ILibDateFmtOptions(length: 'full')`) | 옵션 구조체 + `_INIT` 매크로 (C) / `Default` 구조체 (Rust) | 언어: C에 이름 붙은 인자가 없음 (D2) |
+| 이름 있는 선택 인자 (`ILibDateFmtOptions(length: 'full')`) | 옵션 구조체 + `_INIT` 매크로 (C) / `Default` 구조체 (Rust) | 언어: C에는 이름 있는 인자가 없음 (D2) |
 | `null`로 "지정하지 않음" | 0·`NULL` (C) / `None` (Rust) | 언어: C 정수에 `null`이 없음 (D2) |
 | `ILibDateOptions`의 필드별 `null`로 입력 방식 구분 | `ilibx_date.kind`로 명시 | 언어: 같은 이유 (D6) |
 | 예외 (`ArgumentError`, `UnimplementedError`) | 오류 코드 (C) / `Result` (Rust) | 언어 (D4) |
@@ -253,7 +253,7 @@ HLD FR1-1(첫 호출 때 동기 로딩)과 FR1-5(해제하지 않음)를 API 호
 
 ## 3. 사용성 확인 시나리오
 
-각 시나리오는 flutter_ilib(비교 기준) → C → Rust 순서로 적는다. 리뷰에서는 §3.7의 확인 항목으로 본다.
+각 시나리오는 flutter_ilib(비교 기준) → C → Rust 순서로 적는다. 리뷰에서는 §3.7의 확인 항목을 기준으로 검토한다.
 
 ### 3.1 S1: 오늘 날짜 표시 (기본 흐름)
 
@@ -369,7 +369,7 @@ opts.calendar = "foo";
 rc = ilibx_datefmt_new("ko-KR", &opts, &fmt3);          /* ILIBX_ERR_INVALID_ARG  (flutter_ilib: ArgumentError) */
 ```
 
-flutter_ilib이 지원하는 달력은 `gregorian`, `thaisolar`, `julian`, `islamic`, `persian`, `persian-algo`, `ethiopic`, `coptic`, `hebrew`다. 달력 오류는 flutter_ilib에서 포맷터를 만들 때 나므로 ilibx에서도 `new`가 오류를 돌려준다.
+flutter_ilib이 지원하는 달력은 `gregorian`, `thaisolar`, `julian`, `islamic`, `persian`, `persian-algo`, `ethiopic`, `coptic`, `hebrew`다. 달력 오류는 flutter_ilib에서 포맷터를 만들 때 발생하므로 ilibx에서도 `new`가 오류를 돌려준다.
 
 ### 3.5 S5: 시간대
 
@@ -377,10 +377,10 @@ flutter_ilib이 지원하는 달력은 `gregorian`, `thaisolar`, `julian`, `isla
 opts.timezone = NULL;                 /* 로케일 기본 시간대 (ko-KR → Asia/Seoul). flutter_ilib과 같음 */
 opts.timezone = "local";              /* 시스템 시간대. ilibx-ffi가 libc 또는 /etc/localtime으로 읽음 (FR6-2, LLD §5.2.1) */
 opts.timezone = "Europe/Berlin";      /* 지정 */
-opts.timezone = "Mars/Olympus";       /* 모르는 ID: 오류 없이 Etc/UTC로 대체 (flutter_ilib과 같음, D12) */
+opts.timezone = "Mars/Olympus";       /* 알 수 없는 ID: 오류 없이 Etc/UTC로 대체 (flutter_ilib과 같음, D12) */
 ```
 
-`NULL`(지정하지 않음)은 시스템 시간대가 아니라 **로케일의 기본 시간대**다. 기기 시계를 표시하는 앱은 `"local"`을 명시해야 한다. 이 차이는 앱 개발자가 틀리기 쉬우므로 헤더 주석과 가이드에 강조한다(U9).
+`NULL`(지정하지 않음)은 시스템 시간대가 아니라 **로케일의 기본 시간대**다. 기기 시계를 표시하는 앱은 `"local"`을 명시해야 한다. 이 차이는 앱 개발자가 혼동하기 쉬우므로 헤더 주석과 가이드에 강조한다(U9).
 
 ### 3.6 S6: 날짜 선택기(picker) UI
 
@@ -430,7 +430,7 @@ let first = LocaleInfo::new("ko-KR")?.first_day_of_week();
 | U4 | 로케일 변경 때 앱이 할 일이 "새로 만들고 이전 것 해제" 하나뿐인가 | S3, D1 |
 | U5 | 실패했을 때 앱이 무엇을 표시할지 판단할 수 있는가 (오류 코드만으로 충분한가) | D4, D12 |
 | U6 | 권장 크기의 스택 버퍼로 대부분 끝나고, 부족한 경우를 쉽게 처리할 수 있는가 | D3 |
-| U7 | 시계처럼 자주 부르는 경우 할당 없이 포맷되는가 | D3, QA03 |
+| U7 | 시계처럼 자주 호출하는 경우 할당 없이 포맷되는가 | D3, QA03 |
 | U8 | LVGL UI 스레드와 다른 스레드에서 같은 포맷터를 써도 되는가 | D7 |
 | U9 | 시간대 `NULL`(로케일 기본)과 `"local"`(시스템)의 차이를 앱 개발자가 헷갈리지 않는가 | S5 |
 
@@ -440,7 +440,7 @@ let first = LocaleInfo::new("ko-KR")?.first_day_of_week();
 
 flutter_ilib `ILibLocaleInfo`의 getter와 1:1로 맞춘다. C 함수 이름은 `ilibx_localeinfo_get_<item>`, Rust 메서드는 `<item>()`이다.
 
-결과 형태는 정수(`int32_t *out`)와 문자열(D3의 버퍼 규칙) 두 가지다. flutter_ilib에서 `null`을 돌려줄 수 있는 getter(†)는 빈 문자열로 돌려주고, ilibx-rust는 빈 문자열을 `None`으로 바꾼다. flutter_ilib도 이 getter들에서 빈 문자열을 `null`과 같게 다루므로 정보가 사라지지 않는다.
+결과 형태는 정수(`int32_t *out`)와 문자열(D3의 버퍼 규칙) 두 가지다. flutter_ilib에서 `null`을 돌려줄 수 있는 getter(†)는 빈 문자열로 돌려주고, ilibx-rust는 빈 문자열을 `None`으로 바꾼다. flutter_ilib도 이 getter들에서 빈 문자열을 `null`과 같게 다루므로 정보가 손실되지 않는다.
 
 | 분류 | flutter_ilib | C 항목 | 결과 |
 |---|---|---|---|
@@ -525,7 +525,7 @@ C 필드에서 0(`ILIBX_*_DEFAULT`)과 `NULL`은 "지정하지 않음"이다. `t
 | 입력 구조체 | `ilibx_<object>_opts`, `ilibx_date` + `_INIT` 매크로 | `ilibx_datefmt_opts` |
 | 상수·오류 코드 | `ILIBX_` 대문자 | `ILIBX_OK`, `ILIBX_ERR_UNSUPPORTED` |
 
-### 5.2 공통 함수 모양
+### 5.2 공통 함수 형태
 
 ```c
 int  ilibx_datefmt_new   (const char *locale, const ilibx_datefmt_opts *opts, ilibx_datefmt **out);
@@ -554,7 +554,7 @@ void ilibx_<obj>_free(ilibx_<obj> *obj);
 
 각 항목의 **추천**은 제안이며, 상태는 모두 "검토 중"이다.
 
-### D1. 객체 수명과 소유
+### D1. 객체 생명주기와 소유권
 
 | 선택지 | 내용 |
 |---|---|
@@ -567,14 +567,14 @@ A는 C 관례(`fopen`/`fclose`, `sqlite3_open`/`sqlite3_close`, LVGL의 `lv_obj_
 
 | 선택지 | 내용 | 장점 | 단점 |
 |---|---|---|---|
-| **A (추천)** | 옵션 구조체 + 첫 필드 `struct_size` + `_OPTS_INIT` 매크로 | 한 번에 만들기, 타입 검사, 필드를 뒤에 더해도 기존 바이너리가 동작 | 앱이 INIT 매크로로 초기화해야 함 |
-| B | 만들기 후 setter 함수 | ABI 확장이 가장 쉬움 | 함수 수 증가, 객체가 바뀌어 D7(불변)과 충돌 |
+| **A (추천)** | 옵션 구조체 + 첫 필드 `struct_size` + `_OPTS_INIT` 매크로 | 한 번에 생성, 타입 검사, 필드를 뒤에 추가해도 기존 바이너리가 동작 | 앱이 INIT 매크로로 초기화해야 함 |
+| B | 생성 후 setter 함수 | ABI 확장이 가장 쉬움 | 함수 수 증가, 객체가 변경되어 D7(불변)과 충돌 |
 | C | 키-값 문자열 (`"length=full;type=datetime"`) | flutter_ilib 옵션 이름을 그대로 씀 | 타입 검사 없음, 기기에서 문자열 파싱 |
 
 A의 세부:
 
 - 모든 필드는 0과 `NULL`이 "지정하지 않음"이 되도록 값을 정한다. 그래서 INIT 매크로는 `struct_size`만 채우고, `memset(0)` 후 `struct_size`를 넣어도 같다.
-- 필드는 구조체 끝에만 더한다. 라이브러리는 `struct_size`보다 뒤의 필드를 "지정하지 않음"으로 본다.
+- 필드는 구조체 끝에만 추가한다. 라이브러리는 `struct_size`보다 뒤의 필드를 "지정하지 않음"으로 본다.
 - 옵션 안의 문자열은 `new` 안에서 복사한다. 호출 뒤 앱은 그 문자열을 해제해도 된다(S3).
 
 ```c
@@ -603,23 +603,23 @@ typedef struct {
 
 ### D3. 결과 버퍼와 버퍼 부족 처리 (§6 #12)
 
-| 선택지 | 호출 모양 | 내용 |
+| 선택지 | 호출 형태 | 내용 |
 |---|---|---|
 | **A (추천)** | `rc = f(..., buf, sizeof buf, &out_len)` | 오류 코드 + 필요한 길이(out 인자). 부족하면 `ILIBX_ERR_BUFFER_TOO_SMALL` |
-| B | `n = f(..., buf, sizeof buf)` | `snprintf`식. 음수는 오류, `n >= sizeof buf`이면 부족, 그 밖은 길이 |
-| C | `rc = f(..., buf, &size)` | libuv(`uv_os_getenv`)식. `size`가 들어갈 때 버퍼 크기, 나올 때 필요한 크기 |
+| B | `n = f(..., buf, sizeof buf)` | `snprintf`식. 음수는 오류, `n >= sizeof buf`이면 부족, 그 외에는 길이 |
+| C | `rc = f(..., buf, &size)` | libuv(`uv_os_getenv`)식. `size`는 입력 시 버퍼 크기, 출력 시 필요한 크기 |
 | D | `rc = f(..., &str)` + `ilibx_string_free(str)` | 라이브러리가 할당 |
 
-- A: 모든 함수가 "반환값은 오류 코드, 결과는 out 인자"라는 한 규칙을 따른다. 정수 getter(`get_clock(li, &clock)`)와 모양이 같다.
-- B: C 개발자에게 가장 익숙하고 인자가 하나 적다. 반환값 하나에 길이와 오류를 섞어 정수 getter와 모양이 다르다.
-- C: 사례가 있는 방식이고 인자가 하나 적다. 앱이 매번 크기 변수를 따로 만들어야 해서 `sizeof buf`를 바로 넣을 수 없다.
+- A: 모든 함수가 "반환값은 오류 코드, 결과는 out 인자"라는 한 규칙을 따른다. 정수 getter(`get_clock(li, &clock)`)와 형태가 같다.
+- B: C 개발자에게 가장 익숙하고 인자가 하나 적다. 반환값 하나에 길이와 오류를 섞어 정수 getter와 형태가 다르다.
+- C: 실제 사용 사례가 있는 방식이고 인자가 하나 적다. 앱이 매번 크기 변수를 따로 만들어야 해서 `sizeof buf`를 바로 넣을 수 없다.
 - D: 해제 함수가 하나 더 생기고 해제를 잊기 쉬워 FR14-2(호출자 버퍼)와 맞지 않는다.
 
 A의 세부:
 
 - 성공하면 `buf`에 NUL로 끝나는 UTF-8을 쓰고, `*out_len`에 길이(NUL 제외)를 쓴다.
-- 부족하면 `buf_len > 0`일 때 `buf[0] = '\0'`만 쓴다. 잘린 문자열이 화면에 그대로 나가지 않게 한다. `*out_len`에는 필요한 길이를 쓴다.
-- `buf == NULL && buf_len == 0`으로 필요한 길이만 물을 수 있다. `out_len`은 `NULL`을 허용한다.
+- 부족하면 `buf_len > 0`일 때 `buf[0] = '\0'`만 쓴다. 잘린 문자열이 그대로 화면에 출력되지 않게 한다. `*out_len`에는 필요한 길이를 쓴다.
+- `buf == NULL && buf_len == 0`으로 필요한 길이만 조회할 수 있다. `out_len`은 `NULL`을 허용한다.
 - 권장 버퍼 크기 상수(`ILIBX_DATEFMT_BUF_HINT`, `ILIBX_LOCALEINFO_BUF_HINT`)를 `ilibx.h`에 둔다(U6).
 
 ### D4. 오류 코드 (§6 #12)
@@ -632,28 +632,28 @@ A의 세부:
 | 코드 | 값 | 뜻 | flutter_ilib 대응 |
 |---|---|---|---|
 | `ILIBX_OK` | 0 | 성공 | |
-| `ILIBX_ERR_INVALID_ARG` | -1 | NULL 포인터, 잘못된 UTF-8, 범위 밖 옵션, 모르는 달력 이름 | `ArgumentError` |
+| `ILIBX_ERR_INVALID_ARG` | -1 | NULL 포인터, 잘못된 UTF-8, 범위 밖 옵션, 알 수 없는 달력 이름 | `ArgumentError` |
 | `ILIBX_ERR_INVALID_LOCALE` | -2 | 로케일 태그 문법 오류. flutter_ilib은 문자열 로케일에 예외를 내지 않으므로 둘지 P7에서 정한다 | (없음) |
 | `ILIBX_ERR_UNSUPPORTED` | -3 | 구현하지 않은 달력(`han`) | `UnimplementedError` (FR5-3) |
 | `ILIBX_ERR_BUFFER_TOO_SMALL` | -6 | 결과 버퍼 부족 | |
 | `ILIBX_ERR_DATA` | -7 | `locale.bin`이 없거나 깨짐 (D8) | |
 | `ILIBX_ERR_INTERNAL` | -99 | 내부 오류 (panic을 잡은 경우 포함) | |
 
--4와 -5는 비워 둔다(이전 초안의 통화·시간대 오류. 모르는 시간대는 오류가 아니다, D12).
+-4와 -5는 비워 둔다(이전 초안의 통화·시간대 오류. 알 수 없는 시간대는 오류가 아니다, D12).
 
-panic 처리: ilibx-ffi의 모든 공개 함수는 `catch_unwind`로 감싸고 `ILIBX_ERR_INTERNAL`을 돌려준다. 이는 `panic = "unwind"` 빌드가 전제다(P4).
+panic 처리: ilibx-ffi의 모든 공개 함수는 `catch_unwind`로 감싸고 `ILIBX_ERR_INTERNAL`을 돌려준다. `panic = "unwind"` 빌드를 전제로 한다(P4).
 
-**오류를 확인하지 않아도 안전한 규칙.** 앱이 반환값 확인을 생략해도 프로그램이 죽지 않도록 다음을 보장한다.
+**오류를 확인하지 않아도 안전한 규칙.** 앱이 반환값 확인을 생략해도 프로그램이 비정상 종료되지 않도록 다음을 보장한다.
 
 1. `new`가 실패하면 `*out`에 항상 `NULL`을 쓴다.
 2. 모든 함수는 객체 자리에 `NULL`을 받으면 `ILIBX_ERR_INVALID_ARG`를 돌려주고 결과 자리는 건드리지 않는다. 문자열 결과는 `buf_len > 0`일 때 `buf[0] = '\0'`만 쓴다.
 3. `free(NULL)`은 아무것도 하지 않는다.
 
-이 규칙으로 앱은 확인할지를 스스로 고른다. 오류는 여전히 반환값으로 알 수 있으므로 숨겨지지 않는다. 확인을 생략하는 방식은 S2, 확인하는 방식은 S1·S4에 있다.
+이 규칙에 따라 앱은 오류 확인 여부를 스스로 정할 수 있다. 오류는 여전히 반환값으로 알 수 있으므로 숨겨지지 않는다. 확인을 생략하는 방식은 S2, 확인하는 방식은 S1·S4에 있다.
 
 `new`가 아예 실패하지 않게(데이터가 없어도 내장 기본값 객체를 돌려주게) 하는 방식은 택하지 않는다. `locale.bin`이 없다는 사실이 앱에 드러나지 않고, 실패해야 하는 경우가 있는 DateFmt와 규칙이 달라지기 때문이다.
 
-메모리 부족은 오류 코드로 알리지 않는다. Rust는 할당에 실패하면 오류를 돌려주지 않고 프로세스를 끝낸다.
+메모리 부족은 오류 코드로 알리지 않는다. Rust는 할당에 실패하면 오류를 돌려주지 않고 프로세스를 종료한다.
 
 ### D5. 로케일 지정과 기본 로케일 (§6 #10, FR1-3)
 
@@ -665,7 +665,7 @@ flutter_ilib은 전역 "현재 로케일"을 두고, `ILibDateFmtOptions.locale`
 | B | `NULL`이면 ilibx-ffi가 시스템 로케일(`LANG`/`LC_ALL` 등)을 읽는다 |
 | C | flutter_ilib처럼 전역 현재 로케일 설정 함수 (`ilibx_set_current_locale`). **§2.1 "상태" 원칙과 충돌** |
 
-A는 상태를 갖지 않는 원칙(FR1-2)과 맞고, webOS에서 시스템 로케일을 어디서 얻을지를 ilibx가 정하지 않아도 된다. 로케일을 명시하면 결과는 flutter_ilib과 같으므로 BC02 검증에는 영향이 없다. B는 webOS 앱의 로케일 출처가 환경 변수가 아닐 수 있다. C는 전역 상태와 스레드 문제를 만든다.
+A는 상태를 갖지 않는 원칙(FR1-2)과 맞고, webOS에서 시스템 로케일을 어디서 얻을지를 ilibx가 정하지 않아도 된다. 로케일을 명시하면 결과는 flutter_ilib과 같으므로 BC02 검증에는 영향이 없다. B는 webOS 앱의 로케일을 환경 변수에서 얻지 못할 수 있다. C는 전역 상태와 스레드 문제를 만든다.
 
 ### D6. 포맷할 시각의 입력 형태
 
@@ -682,7 +682,7 @@ flutter_ilib 테스트는 대부분 구성 요소로 시각을 준다(`test/date
 | **B (추천)** | epoch 밀리초 함수(`ilibx_datefmt_format`) + 구조체 함수(`ilibx_datefmt_format_date`) 둘 다 1차에 둔다 |
 | C | 구조체 함수 하나만 |
 
-B는 흔한 경우(현재 시각 표시)를 짧게 쓰게 하고, 테스트와 달력 날짜 입력은 구조체로 처리한다.
+B는 흔한 경우(현재 시각 표시)를 간결하게 작성할 수 있게 하고, 테스트와 달력 날짜 입력은 구조체로 처리한다.
 
 ```c
 enum { ILIBX_DATE_COMPONENTS = 0, ILIBX_DATE_UNIXTIME, ILIBX_DATE_JULIANDAY, ILIBX_DATE_RD };
@@ -707,7 +707,7 @@ int ilibx_datefmt_format_date(const ilibx_datefmt *f, const ilibx_date *date,
                               char *buf, size_t buf_len, size_t *out_len);
 ```
 
-flutter_ilib은 필드마다 `null`로 "주지 않음"을 표현하지만 C 구조체는 그럴 수 없어, `kind`로 어느 필드를 쓸지 명시한다. ilibx-rust는 `DateFields::ymd(2026, 11, 30)` 같은 생성자로 년·월·일을 반드시 받게 하고, 나머지는 `..` 문법으로 채운다.
+flutter_ilib은 필드마다 `null`로 "지정하지 않음"을 표현하지만 C 구조체는 그럴 수 없어, `kind`로 어느 필드를 쓸지 명시한다. ilibx-rust는 `DateFields::ymd(2026, 11, 30)` 같은 생성자로 년·월·일을 반드시 받게 하고, 나머지는 `..` 문법으로 채운다.
 
 ```rust
 let text = fmt.format_date(&DateFields { hour: 15, minute: 4, ..DateFields::ymd(2026, 11, 30) })?;
@@ -719,7 +719,7 @@ let text = fmt.format_date(&DateFields { hour: 15, minute: 4, ..DateFields::ymd(
 
 | 선택지 | 내용 |
 |---|---|
-| **A (추천)** | 객체는 만든 뒤 바뀌지 않는다. 같은 객체를 여러 스레드에서 동시에 조회·포맷해도 된다. 해제는 다른 호출과 동시에 하지 않는다. ilibx-rust 타입은 `Send + Sync` |
+| **A (추천)** | 객체는 생성 후 변경되지 않는다. 같은 객체를 여러 스레드에서 동시에 조회·포맷해도 된다. 해제는 다른 호출과 동시에 하지 않는다. ilibx-rust 타입은 `Send + Sync` |
 | B | 한 객체는 한 스레드에서만 쓴다. `Send`만 |
 
 A를 지키려면 객체 안에 변경 가능한 캐시를 두지 않거나 잠금을 써야 한다. `locale.bin` 매핑은 `std::sync::OnceLock`(Rust 1.70 안정화, TC06 범위 안)으로 한 번만 한다.
@@ -748,9 +748,9 @@ A는 할당이 없고 D3의 버퍼 규칙을 그대로 쓴다. ilibx-rust는 이
 
 ### D10. ABI 버전 관리
 
-- soname은 `libilibx.so.1`. 기존 함수의 시그니처나 의미를 바꾸지 않고 새 함수를 더한다.
+- soname은 `libilibx.so.1`. 기존 함수의 시그니처나 의미를 바꾸지 않고 새 함수를 추가한다.
 - 입력 구조체는 D2의 `struct_size`로 확장한다.
-- 열거 상수는 값을 고정하고 새 값만 더한다. 모르는 값은 `ILIBX_ERR_INVALID_ARG`.
+- 열거 상수는 값을 고정하고 새 값만 추가한다. 알 수 없는 값은 `ILIBX_ERR_INVALID_ARG`.
 - `ilibx.h`에 `ILIBX_VERSION_MAJOR/MINOR/PATCH`를 두고 `ilibx_version()`과 비교할 수 있게 한다.
 - 버전 스크립트로 `ilibx_*` 심볼만 내보낸다. 접두어 충돌은 HLD §7 #20에서 확인한다.
 
@@ -759,10 +759,10 @@ A는 할당이 없고 D3의 버퍼 규칙을 그대로 쓴다. ilibx-rust는 이
 | 항목 | 제안 |
 |---|---|
 | 링크 | `unsafe extern "C"` 선언 + `#[link(name = "ilibx")]` 동적 링크. ilibx-core·ilibx-ffi를 Cargo 의존성으로 두지 않음(TC04) |
-| 선언 | 손으로 쓴다 / `bindgen` 결과를 저장소에 넣는다 중 TBD. 빌드 때 bindgen을 돌리지 않음(TC08) (P6) |
+| 선언 | 직접 작성한다 / `bindgen` 결과를 저장소에 넣는다 중 TBD. 빌드 때 bindgen을 돌리지 않음(TC08) (P6) |
 | 타입 | `DateFmt`, `LocaleInfo`. `Drop`에서 `free` |
 | 옵션 | `#[derive(Default)]`인 `DateFmtOpts`. 모든 필드가 `Option`이고 `None`은 C의 0·`NULL`로 바뀐다. 실제 기본값은 갖지 않는다 |
-| 결과 | `Result<String, ilibx::Error>`. 스택 버퍼로 먼저 부르고, 부족하면 필요한 크기로 다시 부른다 |
+| 결과 | `Result<String, ilibx::Error>`. 스택 버퍼로 먼저 호출하고, 부족하면 필요한 크기로 다시 호출한다 |
 | LocaleInfo 값 | 시계는 `Clock` 열거형, †표 getter는 `Option<String>`. 객체가 유효하면 실패하지 않는 정수 조회는 `Result` 없이 돌려준다 |
 | 오류 | `ilibx::Error` 열거형, 오류 코드와 1:1. `std::error::Error` 구현 |
 | 스레드 | D7이 A이면 `unsafe impl Send + Sync` |
@@ -789,7 +789,7 @@ flutter_ilib 2.0.0의 동작:
 
 | 입력 | flutter_ilib |
 |---|---|
-| 모르는 시간대 ID | 오류 없이 `Etc/UTC`로 대체 (`ILibTimeZone`) |
+| 알 수 없는 시간대 ID | 오류 없이 `Etc/UTC`로 대체 (`ILibTimeZone`) |
 | `localeinfo` 데이터가 없는 로케일 | 오류 없이 내장 기본값 사용 (`ILibLocaleInfo`) |
 | 데이터가 없는 로케일의 DateFmt | 예외 없음. 포맷 데이터를 빈 값으로 두고 진행 (실제 출력은 확인 필요, P7) |
 
@@ -798,14 +798,14 @@ flutter_ilib 2.0.0의 동작:
 | **A (추천)** | flutter_ilib과 같게 동작한다. 대체가 일어나도 `ILIBX_OK`와 같은 결과를 낸다. flutter_ilib이 예외를 내는 경우만 오류 코드 |
 | B | 데이터가 없으면 항상 오류 코드 |
 
-B가 앱 입장에서는 더 명확하지만 BC02(결과 일치)와 어긋난다. A를 따르면 앱이 대체되었는지 알 수 없으므로(U5), 필요해지면 대체 여부를 알려 주는 조회 함수를 새로 더한다.
+B가 앱 입장에서는 더 명확하지만 BC02(결과 일치)와 어긋난다. A를 따르면 앱이 대체되었는지 알 수 없으므로(U5), 필요해지면 대체 여부를 알려 주는 조회 함수를 새로 추가한다.
 
 ### D13. LocaleInfo 조회 방식
 
 | 선택지 | 내용 | 장점 | 단점 |
 |---|---|---|---|
-| **A (추천)** | 항목별 함수 (`ilibx_localeinfo_get_clock` 등) | 타입이 분명, flutter_ilib getter와 1:1 | 항목 수만큼 함수 (§4.1 기준 약 35개) |
-| B | 구조체 하나에 모든 값을 채움 (`ilibx_localeinfo_get(locale, &info)`) | 함수 하나, 객체 수명 관리 없음 | 항목을 더하면 구조체가 커짐, 문자열 값의 버퍼 처리가 어려움 |
+| **A (추천)** | 항목별 함수 (`ilibx_localeinfo_get_clock` 등) | 타입이 분명, flutter_ilib getter와 1:1 | 항목 수만큼 함수가 필요 (§4.1 기준 약 35개) |
+| B | 구조체 하나에 모든 값을 채움 (`ilibx_localeinfo_get(locale, &info)`) | 함수 하나, 객체 생명주기 관리 없음 | 항목을 더하면 구조체가 커짐, 문자열 값의 버퍼 처리가 어려움 |
 | C | 키로 조회 (`ilibx_localeinfo_get_str(li, "decimal", …)`) | 함수 수 최소 | 타입 검사 없음, 키 이름도 ABI가 됨 |
 
 A를 따르면 LocaleInfo도 DateFmt와 같은 `new`/`free` 틀을 쓴다. 정수 항목은 `int` 오류 코드 + `int32_t *out`이며, 객체가 유효하면 실패하지 않는다.
@@ -835,11 +835,11 @@ flutter_ilib 2.0.0(`de16084`) 기준. BC02 검증 때 flutter_ilib 테스트의 
 | P3 | 월 이름·요일 이름 목록 조회를 ilibx에만 따로 둘지 (flutter_ilib에 없음, S6) | FR4-4, BC02 |
 | P4 | `panic = "unwind"` / `"abort"` (D4) | QA04, QA05 |
 | P5 | `ILibDateOptions`의 `week` 필드 쓰임, 구성 요소 입력에서 `timezone`이 없을 때의 해석 (D6) | BC02 |
-| P6 | ilibx-rust의 extern 선언을 손으로 쓸지, bindgen 결과를 저장소에 넣을지 (D11) | TC08 |
+| P6 | ilibx-rust의 extern 선언을 직접 작성할지, bindgen 결과를 저장소에 넣을지 (D11) | TC08 |
 | P7 | 잘못된 로케일 문자열과 데이터가 없는 로케일에서 flutter_ilib DateFmt의 실제 출력, `ILIBX_ERR_INVALID_LOCALE`을 둘지 (D4, D12) | BC02 |
 | P8 | 데이터 경로를 바꾸는 개발·테스트용 수단 (D8) | LLD §6 #6 |
-| P9 | ~~오전·오후 구간의 시작·끝 형식~~ flutter_ilib과 같은 `"HH:MM"` 문자열로 정함 (2026-11-30, §2.1 "결과와 모양") | FR4-4 |
-| P11 | §2.1의 † 원칙(결과와 모양)과 FR14-1 문구 수정을 HLD에 반영. 호환성은 HLD §5.4에 이미 있음 | HLD §3.2, §5.4 |
+| P9 | ~~오전·오후 구간의 시작·끝 형식~~ flutter_ilib과 같은 `"HH:MM"` 문자열로 정함 (2026-11-30, §2.1 "결과와 형태") | FR4-4 |
+| P11 | §2.1의 † 원칙(결과와 형태)과 FR14-1 문구 수정을 HLD에 반영. 호환성은 HLD §5.4에 이미 있음 | HLD §3.2, §5.4 |
 | P12 | 실행 중 `locale.bin` 갱신: 설치 때 rename 방식 교체를 배포 규칙으로 LLD 미결 사항에 추가 (§2.3) | LLD §5.3, §6 #6, HLD TC03 |
-| P10 | 공개 헤더(`ilibx.h`)와 상수 정의의 기준을 어디에 둘지 (ilibx-ffi에서 생성 / 손으로 작성). 구현 시작 때 정함 | D10, TC04 |
+| P10 | 공개 헤더(`ilibx.h`)와 상수 정의의 기준을 어디에 둘지 (ilibx-ffi에서 생성 / 직접 작성). 구현 시작 때 정함 | D10, TC04 |
 | P13 | 로케일 체인 병합 방식: [로케일 데이터 조회 제안서](locale_data_lookup_proposal.md)에서 검토 (API 형태에는 영향 없음) | HLD FR1-4, §7 #17, LLD §5.2.5 |

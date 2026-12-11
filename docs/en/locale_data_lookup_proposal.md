@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob d6dbdfd499ea -->
+<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob 66255f0ecf6f -->
 # (Proposal) Locale Data Lookup: Locale Chain and Merge
 
 > **Korean version**: [ko/locale_data_lookup_proposal.md](../ko/locale_data_lookup_proposal.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -34,7 +34,7 @@ Mapping `locale.bin` (API proposal §2.3) and finding a value for a locale are s
 | Premise | Effect on this document |
 |---|---|
 | **The `locale.bin` format does not need to have the same shape as the flutter_ilib data. Only the resulting values must be the same** (BC02) | We are free to choose how to split files and what to pre-merge. The criterion is passing the comparison test in §6 |
-| **`locale.bin` is built by datagen before distribution, and is installed on webOS in the same package as `libilibx.so`** (TC03). It is not built on the device or during the app build | One installed file must handle **every locale string** an app can pass. So combinations with no file (`en-KR` in §2.2) must also be answered from within that file |
+| **`locale.bin` is built by datagen before distribution, and is installed on webOS in the same package as `libilibx.so`** (TC03). It is not built on the device or during the app build | One installed file must handle **every locale string** an app can pass. So combinations with no file (`en-KR` in §2.2) must also get their results from that file alone |
 
 In this document, "at generation time" means the datagen run before distribution. At which stage (build / release) datagen runs is decided in LLD §6 #3.
 
@@ -302,7 +302,7 @@ The defaults used when a path is not found are not in the data but in the **flut
 | ② Process-wide cache of the chain per locale | Optional. Meaningful only when objects are created often | LLD §6 #13, Q2 |
 | ③ Global cache of merged values | **Do not keep.** If measurement shows a specific path is a problem, add only references to that subtree to ① | HLD QA01, Q3 |
 
-Every level changes only performance, not results (unrelated to BC02).
+Every level affects only performance, not results (no effect on BC02).
 
 ### 4.7 Placement Inside ilibx-core
 
