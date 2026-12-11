@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob c3faccadd13f -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob 027ec6fde86b -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -7,7 +7,7 @@
 |---|---|
 | 2026-12-02 | First draft (in progress) |
 
-> **About this document**: This is the low-level design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
+> **About this document**: This is the detailed design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
 >
 > **How locale data is handled is undecided (TBD, HLD §7 #17)**. The related sections (§5.2.5, §5.2.8, §5.5) will be filled in after it is decided.
 
@@ -16,7 +16,7 @@
 
 ### 1.1 Purpose
 
-This document describes the low-level design that the implementation, verification and review of ilibx all refer to. What ilibx is and why it has this structure is in [HLD §1–§2](HLD_ilibx.md#project-overview).
+This document describes the detailed design that the implementation, verification and review of ilibx all refer to. What ilibx is and why it has this structure is in [HLD §1–§2](HLD_ilibx.md#project-overview).
 
 ### 1.2 Scope
 
@@ -44,7 +44,7 @@ Target: the first version of ilibx (planned as v0.1.0). The source form of local
 | 2 | Relation to the HLD | Where this document covers the details of each HLD item |
 | 3 | Requirements Traceability | LLD sections, test scenarios and benchmarks per FR and QA |
 | 4 | Implementation Rules | How the HLD constraints are kept in the code and in CI |
-| 5 | Detailed Design | Static (module), dynamic (C&C) and physical (deployment) perspectives, interface and data format |
+| 5 | Detailed Design | Static (module), dynamic (C&C: Component & Connector) and physical (deployment) perspectives, interface and data format |
 | 6 | Open Issues | Items not yet decided at the detailed level |
 | 7 | References | Reference documents |
 
@@ -183,7 +183,7 @@ The first-level decomposition (three packages and two tools), the responsibiliti
 
 TBD. To be filled in during implementation.
 
-Option considered: as in flutter_ilib, conversion between calendars goes through Rata Die / Julian Day (FR5-2).
+Option under review: as in flutter_ilib, conversion between calendars goes through Rata Die / Julian Day (FR5-2).
 
 #### 5.1.3 Repository Structure
 
@@ -195,13 +195,13 @@ TBD. Nothing is decided beyond keeping the three packages in one repository.
 
 The call flow and connection responsibilities are in [HLD §5.2](HLD_ilibx.md#architecture-design). Detailed behavior such as data loading, value conversion, error handling and thread safety is TBD.
 
-Option considered: ilibx-ffi gets the system time zone (`local`) from libc `localtime_r` or reads `/etc/localtime` (TZif) directly (FR6-2).
+Option under review: ilibx-ffi gets the system time zone (`local`) from libc `localtime_r` or reads `/etc/localtime` (TZif) directly (FR6-2).
 
 #### 5.2.2 Initialization Sequence
 
 TBD. To be filled in during implementation.
 
-Option considered: on the first API call, map `locale.bin` and check its header (magic number, format version) (FR1-1). Whether to check CRC is §6 #5.
+Option under review: on the first API call, map `locale.bin` and check its header (magic number, format version) (FR1-1). Whether to check CRC is §6 #5.
 
 #### 5.2.3 Locale Change Sequence
 
@@ -215,7 +215,7 @@ TBD. Left empty because it is not implemented yet. The sequence diagram and step
 
 TBD. Left empty because it is not implemented yet and the way locale data is handled (HLD §7 #17) is not decided.
 
-Option considered: follow the locale chain and look up the most specific data first (FR1-4).
+Option under review: follow the locale chain and look up the most specific data first (FR1-4).
 
 #### 5.2.6 Number and Duration Formatting
 
@@ -225,13 +225,13 @@ TBD. Left empty because it is not implemented yet. The sequence diagram and step
 
 TBD. Left empty because it is not implemented yet. To be filled in during implementation.
 
-Option considered: the mapping is kept until the process ends and is never released (FR1-5).
+Option under review: the mapping is kept until the process ends and is never released (FR1-5).
 
 #### 5.2.8 Data Generation Pipeline (Build Time)
 
 TBD. To be filled in during implementation.
 
-Option considered: process in the order data selection (exclusion list), deduplication, encoding, and report the size of each kind of data (FR16-1).
+Option under review: process in the order data selection (exclusion list), deduplication, encoding, and report the size of each kind of data (FR16-1).
 
 ### 5.3 Physical Perspectives
 
@@ -249,7 +249,7 @@ TBD. Left empty because it is not implemented yet. The C function design princip
 
 TBD. To be filled in during implementation.
 
-Option considered: the header holds source information (data source version, CLDR version, generator version) (FR13-1).
+Option under review: the header holds source information (data source version, CLDR version, generator version) (FR13-1).
 
 <a id="open-issues"></a>
 ## 6. Open Issues

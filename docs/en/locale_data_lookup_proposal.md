@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob 66255f0ecf6f -->
+<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob 2f29d9ff1fc4 -->
 # (Proposal) Locale Data Lookup: Locale Chain and Merge
 
 > **Korean version**: [ko/locale_data_lookup_proposal.md](../ko/locale_data_lookup_proposal.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -349,7 +349,7 @@ The byte-level format is decided in LLD §5.5 (TBD). This section lists only wha
 | Fast lookup of a value by key in a map (sorted key numbers and binary search, etc.) | Path lookup (§4.2) |
 | Preserve the original key order of maps | Key listing (§4.4). How to keep both a sorted search index and the original order is decided by the format |
 | Distinguish for each value whether it is a map or not | Stop rule (§4.2). Can be expressed with the value reference of LLD §1.4 (low 3 bits for the kind) |
-| Share strings and subtrees with the same content (deduplication) | Size (QA04). Source documents share many values. Same as LLD §5.2.8 (option considered: deduplication) |
+| Share strings and subtrees with the same content (deduplication) | Size (QA04). Source documents share many values. Same as LLD §5.2.8 (option under review: deduplication) |
 
 ## 6. Verification
 

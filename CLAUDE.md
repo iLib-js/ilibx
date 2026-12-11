@@ -21,6 +21,8 @@ Undecided items are listed in HLD §7 and LLD §6 (open issues; the numbers are 
 
 ## Design documents
 
+Korean documents follow the writing rules in `docs/writing_guide_ko.md` (style, terms, expressions). When a review settles a new wording rule, add it there. That file is Korean-only and sits outside `docs/ko/`, so it has no English edition.
+
 Each language has its own directory with the same file names: `docs/ko/` (Korean) and `docs/en/` (English). `docs/ko/HLD_ilibx.md` and `docs/ko/LLD_ilibx.md` are the sources; `docs/en/HLD_ilibx.md` and `docs/en/LLD_ilibx.md` are translated from them. Put each change at the right level: goals, constraints, requirements, component boundaries and design decisions go in the HLD; anything inside a component goes in the LLD.
 
 Review proposals (`docs/ko/API_proposal_ilibx.md`, `docs/ko/locale_data_lookup_proposal.md`) are drafts: they never override the HLD or the LLD, and only agreed items move into them. They follow the same Korean-source, English-translation pairing as the HLD and the LLD.

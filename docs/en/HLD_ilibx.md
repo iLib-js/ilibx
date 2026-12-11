@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob ace16c72881c -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob 192f57432d2b -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -16,11 +16,13 @@
 
 ### 1.1 The Purpose of Document
 
-ilibx is an i18n library for native apps (Rust, C/LVGL and others). It lets native apps get the same locale-specific results for dates, numbers, time zones and so on that iLib-family libraries (iLib JS, flutter_ilib) provide, to the same specification. It ports the logic of flutter_ilib v2.0 (pure Dart) to Rust, and all apps share one common library and one data file. It is structured so that custom data for a platform or product can be merged on top of the base locale data at build time.
+ilibx is an i18n library used by native apps written in Rust, C/LVGL and other languages. JS apps and Flutter apps get locale-appropriate date, number and time zone formatting from iLib JS and flutter_ilib respectively. ilibx exists so that native apps can get the same results.
 
-The long-term goal is a next-generation iLib that replaces iLib in every language and on every platform. The scope of the first version covered by this document is native apps; other languages and platforms (JS/TS, browsers and so on) are out of scope. Even so, the core, the C ABI and the `locale.bin` format contain no assumptions tied to a particular platform (webOS or any other), so that the structure does not have to change when the scope widens.
+It is implemented by porting the logic of flutter_ilib v2.0 (pure Dart) to Rust. A device holds only one library and one data file, and all apps share them. Custom data needed for a platform or product is merged into the base locale data at build time.
 
-This document describes the goals of ilibx, its architectural drivers (constraints, functional requirements, quality attributes), the system boundary, the components and their relationships, and the main design decisions with their rationale. The LLD and the review proposals decide the details within the scope set here.
+In the long term, the goal is a next-generation iLib that replaces iLib regardless of language or platform. The first version covered by this document, however, targets only native apps and does not include other environments such as JS/TS or browsers. In return, the core, the C ABI and the `locale.bin` format contain no assumptions that presuppose a particular platform such as webOS. This is so that the structure does not have to be redesigned when the targets widen later.
+
+This document describes the goals of ilibx and its architectural drivers (constraints, functional requirements, quality attributes), the system boundary, the relationships between components, and the main design decisions with their rationale. Detailed design is covered in the LLD and the review proposals, and none of them goes beyond the scope set by the HLD.
 
 ### 1.2 The Scope of Document
 
@@ -206,7 +208,7 @@ The quality attributes are grouped under seven values (Transparency, Consistency
 | QA07 | Portability | Thread safety and re-entrancy | The C functions of `libilibx.so` are safe to call at the same time from different threads, and return the same result for the same input. No hidden global mutable state is kept. The exception is the one-time memory mapping of `locale.bin` (FR1-1), which is synchronized and does not affect results. Results for the `local` time zone (FR6-2) may change with the OS time zone setting and the current time; this is not treated as a violation of this attribute. Whether one handle may be shared across threads is decided in LLD §6 #11. Async-signal safety is not guaranteed | TBD | TBD |
 | QA08 | Consistency | Matching results across bindings | Calling C directly and going through ilibx-rust (and other bindings later) give the same results for the same test vectors (flutter_ilib expected values). The binding layer (string and buffer conversion) does not change results | TBD | TBD |
 | QA09 | Portability | Portability | Supporting a new native OS changes only the OS-specific parts of ilibx-ffi (file mapping, system time zone, location of `locale.bin`), not ilibx-core or the C functions | TBD | TBD |
-| QA10 | Flexibility | Data customization | A reduced `locale.bin` or a custom `locale.bin` is built from datagen input alone (exclusion list, overlays, FR16-1), without code changes | TBD | TBD |
+| QA10 | Flexibility | Custom data | A reduced `locale.bin` or a custom `locale.bin` is built from datagen input alone (exclusion list, overlays, FR16-1), without code changes | TBD | TBD |
 | QA11 | Compatibility | C ABI compatibility | An app built against an older `.so` runs on a newer `.so` with the same soname without being rebuilt (§5.4) | TBD | TBD |
 
 <a id="system-context"></a>
