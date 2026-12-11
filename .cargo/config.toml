@@ -1,0 +1,7 @@
+# Shortcuts for this workspace: `cargo <alias>`.
+[alias]
+# Build libilibx.so (ilibx-core is built with it).
+ffi = "build -p ilibx-ffi"
+# Build the example apps of ilibx-rust. Run `cargo ffi` first: ilibx-rust
+# links to libilibx.so but has no Cargo dependency on ilibx-ffi (TC04).
+apps = "build -p ilibx-rust --examples"
