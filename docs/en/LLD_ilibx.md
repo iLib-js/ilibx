@@ -1,0 +1,284 @@
+<!-- translated-from: docs/ko/LLD_ilibx.md blob 027ec6fde86b -->
+# (LLD) ilibx
+
+> **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
+
+| Date | Changes |
+|---|---|
+| 2026-12-02 | First draft (in progress) |
+
+> **About this document**: This is the detailed design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
+>
+> **How locale data is handled is undecided (TBD, HLD §7 #17)**. The related sections (§5.2.5, §5.2.8, §5.5) will be filled in after it is decided.
+
+<a id="document-descriptions"></a>
+## 1. Document Descriptions
+
+### 1.1 Purpose
+
+This document describes the detailed design that the implementation, verification and review of ilibx all refer to. What ilibx is and why it has this structure is in [HLD §1–§2](HLD_ilibx.md#project-overview).
+
+### 1.2 Scope
+
+Target: the first version of ilibx (planned as v0.1.0). The source form of locale data (flutter_ilib `assets/locale/` / iLib JS `js/data/locale/`) is TBD (HLD §7 #17). Earlier analysis was based on flutter_ilib `assets/locale/` (2.0.0 `de16084`).
+
+**In scope**
+
+- Details of the public interface: the list of C functions, error codes and buffer handling (`ilibx.h`), and the ilibx-rust API
+- Internal structure of the core logic (ilibx-core): formatting, calendars, time zones, plurals, locale data lookup
+- The format of the data file `locale.bin`, its generator (datagen) and its dump tool (ilibx-dump)
+- Sequences of runtime behavior (mmap loading, locale chain lookup)
+- Repository and package structure, distribution and packaging details, test and CI structure
+- Traceability and testing of functional requirements and quality attributes, and the implementation rules that keep the HLD constraints
+
+**Out of scope**
+
+- Goals, constraints, requirement definitions, the system boundary and the main design decisions (covered in the HLD)
+- Items that HLD §1.2 places outside this project
+
+### 1.3 Document Structure
+
+| Chapter | Title | Contents |
+|---|---|---|
+| 1 | Document Descriptions | Purpose, scope, structure, terms |
+| 2 | Relation to the HLD | Where this document covers the details of each HLD item |
+| 3 | Requirements Traceability | LLD sections, test scenarios and benchmarks per FR and QA |
+| 4 | Implementation Rules | How the HLD constraints are kept in the code and in CI |
+| 5 | Detailed Design | Static (module), dynamic (C&C: Component & Connector) and physical (deployment) perspectives, interface and data format |
+| 6 | Open Issues | Items not yet decided at the detailed level |
+| 7 | References | Reference documents |
+
+The perspectives in §5 follow the architecture design chapter of [LLD_flutter_ilib](https://github.com/iLib-js/flutter_ilib/blob/develop/doc/design/LLD_flutter_ilib.md). Because for ilibx the C ABI is the contract with apps and ilibx defines its own data file format, §5.4 (interface specification) and §5.5 (data format) are added. The FMEA review and product-line considerations chapters of the flutter_ilib LLD are not included.
+
+### 1.4 Terms and Definitions
+
+The terms of [HLD §1.4](HLD_ilibx.md#document-descriptions) are used as they are. This document also uses the following terms.
+
+| Term | Description |
+|---|---|
+| document | The value tree in `locale.bin` that corresponds to one source JSON file (`root`, `ko`, `und-KR` and so on) |
+| locale chain | The list of documents visited when looking up data for a locale (root → lang → … → lang-script-region) |
+| value reference | A 32-bit integer in `locale.bin` that points to one value (low 3 bits for the kind + 29 bits for the value or position) |
+| exclusion list | The list of data sections the generator leaves out of `locale.bin`. Optional; by default every section is included |
+
+<a id="hld-relation"></a>
+## 2. Relation to the HLD
+
+| HLD item | This document |
+|---|---|
+| §3.1 Constraints (BC, TC) | §4 Implementation rules |
+| §3.2 Functional requirements (FR) | §3.1 Requirements traceability |
+| §3.3 Quality attributes (QA) | §3.2 Quality attribute tests |
+| §5.1 Components | §5.1 Static perspectives |
+| §5.2 Execution flow | §5.2 Dynamic perspectives |
+| §5.3 Deployment | §5.3 Physical perspectives |
+| §5.4 External interface principles | §5.4 Interface specification, §5.5 Data format |
+| §7 Open issues | §6 Open issues (numbers are shared) |
+
+If this document disagrees with the HLD, fix the HLD first and then align this document.
+
+<a id="requirements-traceability"></a>
+## 3. Requirements Traceability
+
+### 3.1 Functional Requirements
+
+The functional requirements are defined in [HLD §3.2](HLD_ilibx.md#architectural-drivers). The native API scope is not decided yet (HLD §7 #1), so the test scenarios are TBD.
+
+**[Table 3-1]** Functional requirement traceability
+
+| Group | ID | LLD section | Test scenario |
+|---|---|---|---|
+| Data loading | FR1-1 | §5.2.2, §5.2.7 | TBD |
+| | FR1-2 | §5.2.3 | TBD |
+| | FR1-3 | §5.4 (§6 #10) | TBD |
+| | FR1-4 | §5.2.5 | TBD |
+| | FR1-5 | §5.2.7 | — |
+| Locale | FR2-1 | §5.1.2 | TBD |
+| | FR2-2 | §5.1.2, §5.5 | TBD |
+| Locale info | FR3-1 | §5.1.2 | TBD |
+| Date format | FR4-1 | §5.2.4 | TBD |
+| | FR4-2 | §5.2.4 | TBD |
+| | FR4-3 | §5.2.4 | TBD |
+| | FR4-4 | §5.2.4 | TBD |
+| Calendar | FR5-1 | §5.1.2 | TBD |
+| | FR5-2 | §5.1.2 | TBD |
+| | FR5-3 | §5.1.2, §5.4 | TBD |
+| Time zone | FR6-1 | §5.1.2 | TBD |
+| | FR6-2 | §5.2.1 | TBD |
+| | FR6-3 | §5.1.2 | TBD |
+| Number format | FR7-1 | §5.2.6 | TBD |
+| | FR7-2 | §5.2.6 | TBD |
+| | FR7-3 | §5.2.6 | TBD |
+| Currency | FR8-1 | §5.1.2 | TBD |
+| Duration format | FR9-1 | §5.2.6 | TBD |
+| | FR9-2 | §5.2.6 | TBD |
+| | FR9-3 | §5.2.6 | TBD |
+| Country | FR10-1 | §5.1.2 | TBD |
+| Script | FR11-1 | §5.1.2 | TBD |
+| Case | FR12-1 | §5.1.2 (§6 #8) | TBD |
+| Version | FR13-1 | §5.4, §5.5 | TBD |
+| C ABI | FR14-1 | §5.4 | TBD |
+| | FR14-2 | §5.4 | TBD |
+| | FR14-3 | §5.4 | TBD |
+| Rust apps | FR15-1 | §5.4 | TBD |
+| Data tools | FR16-1 | §5.2.8 | TBD |
+| | FR16-2 | §5.2.8, §5.5 | TBD |
+
+### 3.2 Quality Attribute Tests
+
+The quality attribute scenarios are in [HLD §3.3](HLD_ilibx.md#architectural-drivers). Targets and measurement procedures are TBD (HLD §7 #15).
+
+**[Table 3-2]** Quality attribute test cases
+
+| ID | Test case | Measurement |
+|---|---|---|
+| QA01 | TC-QA01 | TBD |
+| QA02 | TC-QA02 | TBD |
+| QA03 | TC-QA03 | TBD |
+| QA04 | TC-QA04 | TBD |
+| QA05 | TC-QA05 | §4 |
+| QA06 | TC-QA06 | §4. Measurement tool TBD |
+| QA07 | TC-QA07 | TBD (a test that calls from several threads at the same time) |
+| QA08 | TC-QA08 | TBD (run the same test vectors as a C test and as an ilibx-rust test; how the test vectors are brought in is §6 #16) |
+| QA09 | TC-QA09 | Review (no OS-specific code outside ilibx-ffi) |
+| QA10 | TC-QA10 | TBD (check datagen output with an exclusion list and overlays) |
+| QA11 | TC-QA11 | §4 |
+
+#### 3.2.1 Benchmark Test Cases
+
+TBD.
+
+<a id="implementation-rules"></a>
+## 4. Implementation Rules
+
+How the technical constraints of the HLD are kept in the code and in CI. The constraints themselves are in [HLD §3.1](HLD_ilibx.md#architectural-drivers); this table lists only the additional rules not in the HLD and how each constraint is checked. The CI configuration is in `.github/workflows/ci.yml`.
+
+**[Table 4-1]** Implementation rules
+
+| Basis | Additional rule | How it is checked |
+|---|---|---|
+| TC01 | — | In CI: `cargo deny check` (the ban list in `deny.toml`), `scripts/check-no-icu.sh` (name prefix check), and `readelf -d` to confirm that `libilibx.so` does not reference `libicu*` |
+| TC03 | `libilibx.so` has the soname `libilibx.so.1` | In CI: check SONAME with `readelf -d` |
+| TC04 | ilibx-core and ilibx-ffi must not appear in the dependency graph of ilibx-rust. This covers not only listing them directly in `Cargo.toml` but also pulling them in indirectly through another crate | Review. Automatic check TBD (e.g. check the whole graph with `cargo tree -p ilibx-rust`) |
+| TC05 | — | In CI: build ilibx-core for a target with no OS (`thumbv7em-none-eabi`) |
+| TC05 | So that removing alloc later stays inside the core, follow three rules: results are written into a buffer supplied by the caller, data is borrowed from `locale.bin` rather than copied, and alloc is used only for intermediate computation (HLD AD04) | Review |
+| TC06 | Follow the edition 2024 unsafe rules (`#[unsafe(no_mangle)]`, `unsafe extern "C"`, `unsafe {}` inside `unsafe fn`). For reference, 1.85 is the earliest version with edition 2024 and the MSRV-aware resolver (v3), and it includes FFI-related features such as `c"..."` literals, `offset_of!`, `&raw` pointers and `unsafe extern` | `rust-toolchain.toml` pins 1.85.0, and every CI job runs with 1.85.0 |
+| TC08 | — | In CI: build and test with `--locked` |
+| TC09 | — | Review |
+| QA05 | `unsafe` appears only at the C ABI boundary and in the mmap loader | Review. Automatic check TBD |
+| QA06 | — | In CI: measure coverage. Tool and threshold TBD (HLD §7 #15) |
+| QA07 | The only global mutable state is the one-time data mapping initialization and, if one is adopted, a global chain cache (§6 #13); both are synchronized. The system time zone is read with re-entrant functions (`localtime_r` and so on) | Review |
+| QA11 | Within a soname, existing C functions are not changed or removed (HLD §5.4) | The SONAME check of TC03. An automatic check that compares the list of public symbols with the previous release is TBD |
+
+<a id="detailed-design"></a>
+## 5. Detailed Design
+
+### 5.1 Static Perspectives
+
+#### 5.1.1 First-Level Decomposition
+
+The first-level decomposition (three packages and two tools), the responsibilities of each element and the dependency rules are in [HLD §5.1](HLD_ilibx.md#architecture-design). Package details (crate-type, tools and test layout) are TBD.
+
+#### 5.1.2 Second-Level Decomposition (inside ilibx-core)
+
+TBD. To be filled in during implementation.
+
+Option under review: as in flutter_ilib, conversion between calendars goes through Rata Die / Julian Day (FR5-2).
+
+#### 5.1.3 Repository Structure
+
+TBD. Nothing is decided beyond keeping the three packages in one repository.
+
+### 5.2 Dynamic Perspectives
+
+#### 5.2.1 Runtime Components
+
+The call flow and connection responsibilities are in [HLD §5.2](HLD_ilibx.md#architecture-design). Detailed behavior such as data loading, value conversion, error handling and thread safety is TBD.
+
+Option under review: ilibx-ffi gets the system time zone (`local`) from libc `localtime_r` or reads `/etc/localtime` (TZif) directly (FR6-2).
+
+#### 5.2.2 Initialization Sequence
+
+TBD. To be filled in during implementation.
+
+Option under review: on the first API call, map `locale.bin` and check its header (magic number, format version) (FR1-1). Whether to check CRC is §6 #5.
+
+#### 5.2.3 Locale Change Sequence
+
+TBD. Left empty because it is not implemented yet. To be filled in during implementation.
+
+#### 5.2.4 Date Formatting Sequence
+
+TBD. Left empty because it is not implemented yet. The sequence diagram and step table will be filled in during implementation.
+
+#### 5.2.5 Locale Data Lookup
+
+TBD. Left empty because it is not implemented yet and the way locale data is handled (HLD §7 #17) is not decided.
+
+Option under review: follow the locale chain and look up the most specific data first (FR1-4).
+
+#### 5.2.6 Number and Duration Formatting
+
+TBD. Left empty because it is not implemented yet. The sequence diagram and step table will be filled in during implementation.
+
+#### 5.2.7 Mapping State
+
+TBD. Left empty because it is not implemented yet. To be filled in during implementation.
+
+Option under review: the mapping is kept until the process ends and is never released (FR1-5).
+
+#### 5.2.8 Data Generation Pipeline (Build Time)
+
+TBD. To be filled in during implementation.
+
+Option under review: process in the order data selection (exclusion list), deduplication, encoding, and report the size of each kind of data (FR16-1).
+
+### 5.3 Physical Perspectives
+
+TBD. Left empty because it is not implemented yet. The deployment direction (one copy of the library and data per device, shared by all apps) is in [HLD §5.3](HLD_ilibx.md#architecture-design); distribution and packaging details are not decided.
+
+Location of `locale.bin`: on Linux, it is `/usr/share/ilibx/locale.bin` (HLD TC03).
+
+How to check sharing: confirm that `libilibx.so.1` is in the app's dynamic dependencies (NEEDED), that the app has no core symbols, and that several apps map the same `.so` and `locale.bin` (HLD §7 #19).
+
+### 5.4 Interface Specification (C ABI)
+
+TBD. Left empty because it is not implemented yet. The C function design principles (create, use and free; UTF-8; caller-supplied buffers; numeric error codes; no callbacks) and the compatibility rule are in [HLD §5.4](HLD_ilibx.md#architecture-design).
+
+### 5.5 Data Format (`locale.bin`)
+
+TBD. To be filled in during implementation.
+
+Option under review: the header holds source information (data source version, CLDR version, generator version) (FR13-1).
+
+<a id="open-issues"></a>
+## 6. Open Issues
+
+The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#open-issues). This table lists only the detailed-level items; #1, #15 and #17–#21 are in the HLD.
+
+| # | Issue | Related sections |
+|---|---|---|
+| 2 | Implementation language of the generator (Rust / Python) | §5.2.8 |
+| 3 | When to generate (at build time / at release time) | §5.2.8 |
+| 4 | Width of key numbers (u16 / u32) | §5.5 |
+| 5 | Whether to check CRC32 when mapping | §5.2.2 |
+| 6 | Handling when `locale.bin` is missing or corrupted | §5.2.2, §5.2.7 |
+| 7 | Decide which sections to exclude (features left out of the native API scope, MCU profile) | FR16-1, HLD §7 #1, #18 |
+| 8 | Whether to leave basic case conversion to Rust `core` or build a table from iLib data | FR12-1 |
+| 9 | Whether libm trigonometric results match Dart | FR4-2 |
+| 10 | How to handle the default locale | FR1-3 |
+| 11 | Scope of thread-safety guarantees for handles (`Send`/`Sync`) | §5.2.1 |
+| 12 | List of C functions, error codes, handling of small buffers | §5.4 |
+| 13 | Whether to have a global chain cache | §5.2.4 (TBD) |
+| 16 | How to bring the data source and expectations into the repository | §5.1.3 |
+
+<a id="references"></a>
+## 7. References
+
+| Resource | Link |
+|---|---|
+| HLD ilibx | [HLD_ilibx.md](HLD_ilibx.md) |
+| flutter_ilib | https://github.com/iLib-js/flutter_ilib |
+| LLD flutter_ilib | https://github.com/iLib-js/flutter_ilib/blob/develop/doc/design/LLD_flutter_ilib.md |
+| iLib | https://github.com/iLib-js/iLib |
+| CLDR | https://cldr.unicode.org/ |
