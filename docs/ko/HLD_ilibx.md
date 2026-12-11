@@ -100,7 +100,7 @@ ilibx는 다음 여섯 조건을 모두 만족하는 Native i18n 라이브러리
 
 ### 2.2 구성
 
-이 조건들로부터 도출한 구성은 **공용 `.so` 하나 + C ABI + 공용 데이터 파일 한 벌 + 빌드 때 커스텀을 합친 데이터**이고, 구현 언어는 Rust다(11-19 결정). 구성은 언어보다 먼저 정해지며, 조건별 근거는 [§6 AD01](#design-decisions), 언어 선택 근거는 AD02에 있다.
+이 조건들로부터 도출한 구성은 **공용 `.so` 하나 + C ABI + 공용 데이터 파일 한 벌 + 빌드 때 커스텀을 합친 데이터**이고, 구현 언어는 Rust다. 구성은 언어보다 먼저 정해지며, 조건별 근거는 [§6 AD01](#design-decisions), 언어 선택 근거는 AD02에 있다.
 
 <a id="architectural-drivers"></a>
 ## 3. Architectural Drivers
@@ -133,7 +133,7 @@ ilibx는 다음 여섯 조건을 모두 만족하는 Native i18n 라이브러리
 | TC03 | 공유 라이브러리 + 공용 데이터 한 벌 | 공유 라이브러리(`libilibx.so`, cdylib)와 `locale.bin`을 기기에 한 벌씩 둔다. 둘은 같은 릴리스·같은 패키지로 배포한다. `locale.bin`의 위치는 ilibx-ffi가 OS별로 정한다(LLD §5.3) |
 | TC04 | 단일 버전 | 앱이 코어 로직을 정적으로 포함하지 않는다. ilibx-rust는 ilibx-core·ilibx-ffi를 Cargo 의존성으로 두지 않고, C 함수 선언만 갖고 실행 시점에 `libilibx.so`를 동적 링크해 쓴다 |
 | TC05 | 코어는 `no_std` + alloc | ilibx-core는 OS 기능(파일, mmap, 시각, 시간대, 환경 변수, 스레드)을 직접 쓰지 않는다. 이런 값은 플랫폼 계층이 얻어 인자로 넘기며, 데이터는 `&[u8]`로만 받는다. Rust 표준 라이브러리 중 `core`와 `alloc`만 쓴다 |
-| TC06 | 최소 Rust 버전 | 최소 지원 버전(`rust-version`)은 1.85, edition은 2024로 둔다. 근거는 §8의 Collab 페이지에 있다 |
+| TC06 | 최소 Rust 버전 | 최소 지원 버전(`rust-version`)은 1.85, edition은 2024로 둔다 |
 | TC07 | 대상 플랫폼 | 초기 대상은 webOS Linux (armv7). 개발·테스트는 x86_64 Linux. 그 밖의 Native 플랫폼(다른 Linux 배포판, macOS, Windows 등)은 구조상 지원할 수 있게 하되 초기 범위에는 넣지 않는다(§7 #21). MCU는 가능성만 고려 |
 | TC08 | 최소 의존 | 외부 crate는 최소로 둔다. 추가할 때는 `no_std`를 지원하는지, ICU에 의존하지 않는지를 먼저 확인하고 `Cargo.lock`을 고정한다 |
 | TC09 | 기기에 JSON 파서 없음 | JSON은 빌드 머신의 생성기에서만 읽는다. 기기의 `.so`는 `locale.bin`만 읽는다 |
@@ -374,18 +374,18 @@ ilibx의 계약은 두 가지다.
 <a id="design-decisions"></a>
 ## 6. 주요 설계 결정 (Design Decisions)
 
-기존 설계 검토(11-11 구성 방향, 11-13~11-19 초기 설계)에서 정한 결정과 근거를 정리한다.
+기존 설계 검토에서 정한 결정과 근거를 정리한다.
 
 **[표 6-1]** 설계 결정 목록
 
 | ID | 결정 | 관련 |
 |---|---|---|
 | AD01 | 구성: 공용 `.so` 하나 + C ABI + 공용 데이터 한 벌 + 빌드 때 커스텀을 합친 데이터 | §2, TC02, TC03 |
-| AD02 | 구현 언어: Rust (11-19) | TC01 |
+| AD02 | 구현 언어: Rust | TC01 |
 | AD03 | Rust 앱도 C ABI를 거친다 (ilibx-rust) | TC02, TC04 |
-| AD04 | 코어는 `no_std` + alloc (11-17) | TC05 |
+| AD04 | 코어는 `no_std` + alloc | TC05 |
 | AD05 | 로케일 데이터는 빌드 때 `locale.bin`으로 변환하고 기기에서는 mmap만 한다 | TC09, FR1-1 |
-| AD06 | 이름: ilibx (11-17), Rust 앱용 패키지는 ilibx-rust (11-19) | — |
+| AD06 | 이름: ilibx, Rust 앱용 패키지는 ilibx-rust | — |
 
 \*AD: Architecture Decision
 
@@ -438,8 +438,8 @@ C ABI로 공개한 시스템 라이브러리 + 언어 바인딩의 2계층 구�
 
 ### 6.4 AD04 코어는 `no_std` + alloc
 
-- MCU는 현재 제품 계획(webOS 기반의 Rust, LVGL, C 앱)에 없지만 가능성이 있어(11-16) 코어를 처음부터 `no_std`로 둔다. MCU를 지원할지는 §7 #18에서 정한다. 코어 안에서 `std`를 쓰면 컴파일 오류가 나므로 규칙이 컴파일 단계에서 강제되고, MCU가 필요해지면 MCU용 플랫폼 계층만 추가하면 된다.
-- 힙 할당(alloc)은 허용한다(11-17). `String`, `Vec`을 쓸 수 있어 Dart 코드 구조를 거의 그대로 옮길 수 있다. 힙이 없는 MCU를 지원해야 하면 그때 alloc 의존을 걷어내며, 이를 위해 지킬 규칙은 LLD §4에 있다.
+- MCU는 현재 제품 계획(webOS 기반의 Rust, LVGL, C 앱)에 없지만 가능성이 있어 코어를 처음부터 `no_std`로 둔다. MCU를 지원할지는 §7 #18에서 정한다. 코어 안에서 `std`를 쓰면 컴파일 오류가 나므로 규칙이 컴파일 단계에서 강제되고, MCU가 필요해지면 MCU용 플랫폼 계층만 추가하면 된다.
+- 힙 할당(alloc)은 허용한다. `String`, `Vec`을 쓸 수 있어 Dart 코드 구조를 거의 그대로 옮길 수 있다. 힙이 없는 MCU를 지원해야 하면 그때 alloc 의존을 걷어내며, 이를 위해 지킬 규칙은 LLD §4에 있다.
 
 ### 6.5 AD05 빌드 때 변환, 기기에서는 mmap
 
@@ -449,9 +449,9 @@ C ABI로 공개한 시스템 라이브러리 + 언어 바인딩의 2계층 구�
 
 ### 6.6 AD06 이름
 
-- 라이브러리 이름은 ilibx로 한다(11-17). iLib 계열이면서 플랫폼(webOS)·언어(Rust)에 묶이지 않는 이름이다.
+- 라이브러리 이름은 ilibx로 한다. iLib 계열이면서 플랫폼(webOS)·언어(Rust)에 묶이지 않는 이름이다.
 - 식별자는 모두 소문자 `ilibx`로 쓴다. 문서에서 사람이 읽는 표기로는 iLibX를 써도 된다.
-- Rust 앱용 패키지는 ilibx-rust로 한다(11-19). 다른 언어용 바인딩이 늘어나도 같은 방식으로 언어 이름을 붙여 일관되게 관리할 수 있다.
+- Rust 앱용 패키지는 ilibx-rust로 한다. 다른 언어용 바인딩이 늘어나도 같은 방식으로 언어 이름을 붙여 일관되게 관리할 수 있다.
 
 | 대상 | 이름 |
 |---|---|
@@ -490,4 +490,3 @@ C ABI로 공개한 시스템 라이브러리 + 언어 바인딩의 2계층 구�
 | LLD flutter_ilib | https://github.com/iLib-js/flutter_ilib/blob/develop/doc/design/LLD_flutter_ilib.md |
 | iLib | https://github.com/iLib-js/iLib |
 | CLDR | https://cldr.unicode.org/ |
-| Rust 최소 지원 버전 근거 (TC06) | Collab 페이지 "Rust 최소 지원 버전 1.75 → 1.85 변경 근거" |

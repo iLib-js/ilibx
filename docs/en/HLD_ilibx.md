@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob 192f57432d2b -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob 536c6a18ef9a -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -101,7 +101,7 @@ ilibx aims to be a native i18n library that meets all of the following six goals
 
 ### 2.2 Structure
 
-The structure that follows from these goals is **one shared `.so` + C ABI + one shared data file + data merged with custom data at build time**, and the implementation language is Rust (decided on 11-19). The structure is decided before the language; the rationale per goal is in [§6 AD01](#design-decisions), and the rationale for the language in AD02.
+The structure that follows from these goals is **one shared `.so` + C ABI + one shared data file + data merged with custom data at build time**, and the implementation language is Rust. The structure is decided before the language; the rationale per goal is in [§6 AD01](#design-decisions), and the rationale for the language in AD02.
 
 <a id="architectural-drivers"></a>
 ## 3. Architectural Drivers
@@ -134,7 +134,7 @@ How each constraint is kept and checked in the code and in CI is in [LLD §4](LL
 | TC03 | Shared library + one copy of shared data | One shared library (`libilibx.so`, cdylib) and one `locale.bin` per device. Both are shipped in the same release and the same package. ilibx-ffi sets the location of `locale.bin` per OS (LLD §5.3) |
 | TC04 | Single version | Apps do not statically include the core logic. ilibx-rust does not have ilibx-core or ilibx-ffi as Cargo dependencies; it holds only the C function declarations and links to `libilibx.so` dynamically at runtime |
 | TC05 | Core is `no_std` + alloc | ilibx-core does not use OS features (files, mmap, clock, time zone, environment variables, threads) directly. The platform layer obtains such values and pass them in as arguments, and data comes in only as `&[u8]`. Of the Rust standard library, only `core` and `alloc` are used |
-| TC06 | Minimum Rust version | The minimum supported version (`rust-version`) is 1.85 and the edition is 2024. The rationale is on the Collab page in §8 |
+| TC06 | Minimum Rust version | The minimum supported version (`rust-version`) is 1.85 and the edition is 2024 |
 | TC07 | Target platform | The initial target is webOS Linux (armv7). Development and testing on x86_64 Linux. Other native platforms (other Linux distributions, macOS, Windows and so on) are kept supportable by the structure but are outside the initial scope (§7 #21). MCUs are only considered as a possibility |
 | TC08 | Minimal dependencies | Keep external crates to a minimum. Before adding one, first check that it supports `no_std` and does not depend on ICU, and pin `Cargo.lock` |
 | TC09 | No JSON parser on the device | JSON is read only by the generator on the build machine. The `.so` on the device reads only `locale.bin` |
@@ -375,18 +375,18 @@ ilibx has two contracts.
 <a id="design-decisions"></a>
 ## 6. Design Decisions
 
-This chapter collects the decisions and rationale from the earlier design reviews (11-11 structure direction, 11-13 to 11-19 initial design).
+This chapter collects the decisions and rationale from the earlier design reviews.
 
 **[Table 6-1]** List of design decisions
 
 | ID | Decision | Related |
 |---|---|---|
 | AD01 | Structure: one shared `.so` + C ABI + one shared data file + data merged with custom data at build time | §2, TC02, TC03 |
-| AD02 | Implementation language: Rust (11-19) | TC01 |
+| AD02 | Implementation language: Rust | TC01 |
 | AD03 | Rust apps also go through the C ABI (ilibx-rust) | TC02, TC04 |
-| AD04 | The core is `no_std` + alloc (11-17) | TC05 |
+| AD04 | The core is `no_std` + alloc | TC05 |
 | AD05 | Locale data is converted into `locale.bin` at build time; the device only maps it | TC09, FR1-1 |
-| AD06 | Name: ilibx (11-17); the package for Rust apps is ilibx-rust (11-19) | — |
+| AD06 | Name: ilibx; the package for Rust apps is ilibx-rust | — |
 
 \*AD: Architecture Decision
 
@@ -439,8 +439,8 @@ The two-layer structure of a system library exposed through a C ABI plus languag
 
 ### 6.4 AD04 The Core Is `no_std` + alloc
 
-- MCUs are not in the current product plan (Rust, LVGL and C apps on webOS), but because they are a possibility (11-16), the core is `no_std` from the start. Whether to support MCUs is decided in §7 #18. Using `std` inside the core is a compile error, so the rule is enforced at compile time, and when an MCU is needed only an MCU platform layer has to be added.
-- Heap allocation (alloc) is allowed (11-17). `String` and `Vec` can be used, so the Dart code structure can be ported almost as is. If a heapless MCU has to be supported, the alloc dependency will be removed then; the rules to follow for that are in LLD §4.
+- MCUs are not in the current product plan (Rust, LVGL and C apps on webOS), but because they are a possibility, the core is `no_std` from the start. Whether to support MCUs is decided in §7 #18. Using `std` inside the core is a compile error, so the rule is enforced at compile time, and when an MCU is needed only an MCU platform layer has to be added.
+- Heap allocation (alloc) is allowed. `String` and `Vec` can be used, so the Dart code structure can be ported almost as is. If a heapless MCU has to be supported, the alloc dependency will be removed then; the rules to follow for that are in LLD §4.
 
 ### 6.5 AD05 Convert at Build Time, mmap on the Device
 
@@ -450,9 +450,9 @@ The two-layer structure of a system library exposed through a C ABI plus languag
 
 ### 6.6 AD06 Names
 
-- The library is named ilibx (11-17). The name shows that it belongs to the iLib family without being tied to a platform (webOS) or a language (Rust).
+- The library is named ilibx. The name shows that it belongs to the iLib family without being tied to a platform (webOS) or a language (Rust).
 - Identifiers are always the lowercase `ilibx`. In documents, iLibX may be used as the human-readable form.
-- The package for Rust apps is ilibx-rust (11-19). As bindings for other languages are added, the language name can be appended in the same way so they are managed consistently.
+- The package for Rust apps is ilibx-rust. As bindings for other languages are added, the language name can be appended in the same way so they are managed consistently.
 
 | Target | Name |
 |---|---|
@@ -491,4 +491,3 @@ The open-issue numbers are shared by the HLD and [LLD §6](LLD_ilibx.md#open-iss
 | LLD flutter_ilib | https://github.com/iLib-js/flutter_ilib/blob/develop/doc/design/LLD_flutter_ilib.md |
 | iLib | https://github.com/iLib-js/iLib |
 | CLDR | https://cldr.unicode.org/ |
-| Rationale for the minimum Rust version (TC06) | Collab page "Rust 최소 지원 버전 1.75 → 1.85 변경 근거" |
