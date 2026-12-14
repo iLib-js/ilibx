@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob 2f29d9ff1fc4 -->
+<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob af30a578412b -->
 # (Proposal) Locale Data Lookup: Locale Chain and Merge
 
 > **Korean version**: [ko/locale_data_lookup_proposal.md](../ko/locale_data_lookup_proposal.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -26,7 +26,7 @@ Mapping `locale.bin` (API proposal §2.3) and finding a value for a locale are s
 | Rules for computing the locale chain | Byte-level format of `locale.bin` (LLD §5.5, §6 #4) |
 | Lookup rules that give the same results as the merge | Interpretation per kind of data (interpreting date format templates, etc.) |
 | What `locale.bin` must provide for lookup | Deciding which sections to exclude (LLD §6 #7) |
-| Where to keep chain information (related to LLD §6 #13) | Handling of the default locale (LLD §6 #10, API proposal D5) |
+| Storage location of chain information (related to LLD §6 #13) | Handling of the default locale (LLD §6 #10, API proposal D5) |
 | How to check that results match flutter_ilib | |
 
 ### 1.3 Premises
@@ -209,7 +209,7 @@ ilibx_localeinfo_get_decimal_separator(li, ...)
   ⑥ If found, that value; otherwise the flutter_ilib getter default ('.')
 ```
 
-Chain computation (①–③) is done only once, when the object is created. Getters use only the stored list. Whether to cache the chain for the same locale process-wide is decided in LLD §6 #13; this option works without that cache.
+Chain computation (①–③) is done only once, when the object is created. Getters use only the stored list. Whether to add a process-wide cache of locale chains is decided in LLD §6 #13. This option works without that cache.
 
 ### 4.2 Path Lookup: Merged View
 
@@ -312,7 +312,7 @@ Chain computation and lookup rules are not built per feature. They live in one *
 
 ```
 Feature layer         LocaleInfo   DateFmt   (later NumFmt, TimeZone, …)
-                        │ which section and path to read, defaults, value interpretation
+                        │ sections and paths to read, defaults, value interpretation
                         ▼
 Lookup layer (common) normalize locale → compute chain → merged view lookup / key listing
                         │ all rules of §4.1–§4.4 (including the stop rule and key order)
@@ -325,7 +325,7 @@ ilibx-ffi             mmap → pass &[u8]
 
 | Common (implemented once) | Differs per feature |
 |---|---|
-| Chain computation identical to `normalizeLocale` and `getJSONDataPaths` | Which sections are read (`ilib.data.localeinfo`, `dateformats`, `sysres` …) |
+| Chain computation identical to `normalizeLocale` and `getJSONDataPaths` | Sections to read (`ilib.data.localeinfo`, `dateformats`, `sysres` …) |
 | Path lookup in the merged view, stop rule | Defaults used when a path is not found (§4.5) |
 | Key listing order (`_deepMerge` order) | Interpretation of the values found (template tokenization, number patterns, etc.) |
 | Distinguishing value kinds (string, number, boolean, list, map) | Values looked up in advance when the object is created (§4.6 ①) |
@@ -380,7 +380,7 @@ In either case, the reference implementation of the §6 test is fixed to **the f
 | # | Contents | Related |
 |---|---|---|
 | Q1 | Whether to adopt option B (runtime chain lookup). The size and complexity judgment against option A2 (pre-merge every combination) | HLD FR1-4, QA04, LLD §5.2.5 |
-| Q2 | Whether to cache the chain for the same locale process-wide (§4.6 ②). Computing it per object also works; this matters only for usage patterns that create objects often | LLD §6 #13 |
+| Q2 | Whether to add a process-wide cache of locale chains (§4.6 ②). Computing it per object also works; this matters only for usage patterns that create objects often | LLD §6 #13 |
 | Q3 | The target lookup cost of one getter call and how to measure it (binary searches: up to 7 documents × path depth) | HLD QA03, §7 #15 |
 | Q4 | How to keep both the search index and the original key order of maps in `locale.bin` | LLD §5.5, §6 #4 |
 | Q5 | Investigate whether the chain and merge rules give the same results as flutter_ilib with the iLib JS form | HLD §7 #17 |

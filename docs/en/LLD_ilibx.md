@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob 027ec6fde86b -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob c1a5c9e323ea -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -16,7 +16,7 @@
 
 ### 1.1 Purpose
 
-This document describes the detailed design that the implementation, verification and review of ilibx all refer to. What ilibx is and why it has this structure is in [HLD §1–§2](HLD_ilibx.md#project-overview).
+This document describes the detailed design that the implementation, verification and review of ilibx all refer to. The goals of ilibx and the reasons for choosing this structure are in [HLD §1–§2](HLD_ilibx.md#project-overview).
 
 ### 1.2 Scope
 
@@ -235,7 +235,7 @@ Option under review: process in the order data selection (exclusion list), dedup
 
 ### 5.3 Physical Perspectives
 
-TBD. Left empty because it is not implemented yet. The deployment direction (one copy of the library and data per device, shared by all apps) is in [HLD §5.3](HLD_ilibx.md#architecture-design); distribution and packaging details are not decided.
+TBD. Left empty because it is not implemented yet. The deployment direction is in [HLD §5.3](HLD_ilibx.md#architecture-design); distribution and packaging details are not decided.
 
 Location of `locale.bin`: on Linux, it is `/usr/share/ilibx/locale.bin` (HLD TC03).
 
@@ -264,7 +264,7 @@ The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#op
 | 5 | Whether to check CRC32 when mapping | §5.2.2 |
 | 6 | Handling when `locale.bin` is missing or corrupted | §5.2.2, §5.2.7 |
 | 7 | Decide which sections to exclude (features left out of the native API scope, MCU profile) | FR16-1, HLD §7 #1, #18 |
-| 8 | Whether to leave basic case conversion to Rust `core` or build a table from iLib data | FR12-1 |
+| 8 | Basic case conversion method (Rust `core` / a table built from iLib data) | FR12-1 |
 | 9 | Whether libm trigonometric results match Dart | FR4-2 |
 | 10 | How to handle the default locale | FR1-3 |
 | 11 | Scope of thread-safety guarantees for handles (`Send`/`Sync`) | §5.2.1 |

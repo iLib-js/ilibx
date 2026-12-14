@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 6241a14f8986 -->
+<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 79aab70234a2 -->
 # (Proposal) ilibx API usage: LocaleInfo, DateFmt
 
 > **Korean version**: [ko/API_proposal_ilibx.md](../ko/API_proposal_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -56,7 +56,7 @@ Every proposal in this document offers options only within the principles below.
 | State | The library does not remember the current locale. When the locale changes, the app creates new objects | FR1-2 |
 | | There is no initialization function. `locale.bin` is mapped synchronously on the first call, with no "ready" state | FR1-1 |
 | Results and shape | For the same locale and the same input, produce the same result as flutter_ilib | BC02 |
-| | **What is provided and what it is called follow iLib and flutter_ilib.** This covers the set of objects and features, function and option names (only the letter case follows the language), option values, defaults and fallback behavior, and how result values are expressed | † |
+| | **The features provided and how they are called follow iLib and flutter_ilib.** This covers the set of objects and features, function and option names (only the letter case follows the language), option values, defaults and fallback behavior, and how result values are expressed | † |
 | | **How things are handled follows C and Rust conventions.** This covers memory management, error reporting, string passing and how "no value" is expressed | † |
 | | ilibx differs from iLib only where the language makes it unavoidable or where the principles above require it. Every such difference is recorded in §2.4 | † |
 | Compatibility | Within the same soname, published C functions, struct layouts and constant values are not changed or removed. When needed, new functions, fields and values are added | HLD §5.4, D10 |
@@ -79,7 +79,7 @@ C apps and Rust apps look different on the surface, but both call **the same C f
  └──────────────────────┬───────────────────────┘   └────────────────────────┬─────────────────────────┘
                         │ ③ C ABI call (same function, same arguments)       │
                         ▼                                                    ▼
- ┌───────────────────────────────── libilibx.so (one copy per device) ──────────────────────────────────┐
+ ┌─────────────────────────────────── libilibx.so (one per device) ─────────────────────────────────────┐
  │ ④ ilibx-ffi : converts pointers, buffers and error codes; blocks panics; mmaps locale.bin            │
  │ ⑤ ilibx-core: the actual format logic (no_std, takes data only as &[u8])                             │
  └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -210,7 +210,7 @@ Process exit ──(the mapping is not released; the OS cleans up)
 | How often | Once per process. If several threads make the first call at the same time, `OnceLock` lets only one thread map and makes the others wait | D7 |
 | Release | None. Objects the app creates only point to the mapped data | FR1-5 |
 | Cost | The whole file is not read. Only the mapping and the header check are done; the OS reads actual pages when they are first accessed. Pages already read by other processes are shared | QA01, QA02 |
-| Failure | `ILIBX_ERR_DATA`. Under the D4 rules, the app does not crash even if it skips the check. Whether the next call retries is undecided | LLD §6 #6 |
+| Failure | `ILIBX_ERR_DATA`. Under the D4 rules, the app does not crash even if it skips the check. Retrying on the next call is undecided | LLD §6 #6 |
 | Path | Fixed at `/usr/share/ilibx/locale.bin`. A way to change the path for development and testing is D8 | TC03, D8 |
 
 Why other times are not chosen:
@@ -666,7 +666,7 @@ flutter_ilib keeps a global "current locale" and uses it when the locale is omit
 | B | If `NULL`, ilibx-ffi reads the system locale (`LANG`/`LC_ALL` and so on) |
 | C | A function that sets a global current locale, as in flutter_ilib (`ilibx_set_current_locale`). **Conflicts with the §2.1 "State" principle** |
 
-A fits the stateless principle (FR1-2), and ilibx does not have to decide where to get the system locale on webOS. When the locale is specified, results are the same as flutter_ilib, so BC02 verification is not affected. With B, webOS apps may not be able to get the locale from an environment variable. C creates global state and threading problems.
+A fits the stateless principle (FR1-2), and ilibx does not need to decide the path for getting the system locale on webOS. When the locale is specified, results are the same as flutter_ilib, so BC02 verification is not affected. With B, webOS apps may not be able to get the locale from an environment variable. C creates global state and threading problems.
 
 ### D6. Input Form of the Time to Format
 
@@ -690,7 +690,7 @@ enum { ILIBX_DATE_COMPONENTS = 0, ILIBX_DATE_UNIXTIME, ILIBX_DATE_JULIANDAY, ILI
 
 typedef struct {
     uint32_t     struct_size;
-    int32_t      kind;          /* which fields determine the time */
+    int32_t      kind;          /* fields that determine the time */
     int32_t      year, month, day, hour, minute, second, millisecond;  /* kind = COMPONENTS */
     int64_t      unixtime;      /* kind = UNIXTIME, milliseconds */
     double       julianday;     /* kind = JULIANDAY */
@@ -836,7 +836,7 @@ Based on flutter_ilib 2.0.0 (`de16084`). For BC02 verification, the inputs and o
 | P3 | Whether ilibx alone should provide lookups for lists of month and weekday names (flutter_ilib has none, S6) | FR4-4, BC02 |
 | P4 | `panic = "unwind"` / `"abort"` (D4) | QA04, QA05 |
 | P5 | Use of the `week` field in `ILibDateOptions`, and interpretation of component input when `timezone` is missing (D6) | BC02 |
-| P6 | Whether to write the ilibx-rust extern declarations by hand or commit bindgen output to the repository (D11) | TC08 |
+| P6 | How the ilibx-rust extern declarations are written (by hand / bindgen output committed to the repository) (D11) | TC08 |
 | P7 | Actual output of flutter_ilib DateFmt for invalid locale strings and for locales without data, and whether to keep `ILIBX_ERR_INVALID_LOCALE` (D4, D12) | BC02 |
 | P8 | A way to change the data path for development and testing (D8) | LLD §6 #6 |
 | P9 | ~~Format of the start and end of AM/PM ranges~~ Decided: `"HH:MM"` strings, as in flutter_ilib (2026-11-30, §2.1 "Results and shape") | FR4-4 |
