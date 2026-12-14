@@ -47,7 +47,7 @@
 | 6 | 미결 사항 | 세부 수준에서 정하지 않은 항목 |
 | 7 | 참고 자료 | 참고 문서 |
 
-§5의 관점 구성은 [LLD_flutter_ilib](https://github.com/iLib-js/flutter_ilib/blob/develop/doc/design/LLD_flutter_ilib.md)의 아키텍처 설계 장을 따르고, ilibx는 C ABI가 앱과의 계약이고 데이터 파일 형식을 직접 정의하므로 §5.4(인터페이스 명세), §5.5(데이터 형식)를 더했다. flutter_ilib LLD의 FMEA 리뷰와 제품군 고려 사항 장은 두지 않는다.
+§5의 관점 구성은 [LLD_flutter_ilib](https://github.com/iLib-js/flutter_ilib/blob/develop/doc/design/LLD_flutter_ilib.md)의 아키텍처 설계 장을 따른다. 다만 ilibx는 C ABI가 앱과의 계약이고 데이터 파일 형식도 직접 정의하므로, §5.4(인터페이스 명세)와 §5.5(데이터 형식)를 더했다. flutter_ilib LLD의 FMEA 리뷰와 제품군 고려 사항 장은 두지 않는다.
 
 ### 1.4 용어와 정의
 
@@ -58,7 +58,7 @@
 | 문서 (document) | `locale.bin` 안에서 원본 JSON 파일 하나에 해당하는 값 트리 (`root`, `ko`, `und-KR` 등) |
 | 로케일 체인 | 한 로케일의 데이터를 찾을 때 거치는 문서 목록 (root → lang → … → lang-script-region) |
 | 값 참조 | `locale.bin`에서 값 하나를 가리키는 32비트 정수 (하위 3비트 종류 + 29비트 값·위치) |
-| 제외 목록 | 생성기가 `locale.bin`에서 뺄 데이터 섹션 목록. 옵션이며, 기본은 모든 섹션을 넣는다 |
+| 제외 목록 | 생성기가 `locale.bin`에서 뺄 데이터 섹션 목록. 선택 사항이며, 지정하지 않으면 모든 섹션을 넣는다 |
 
 <a id="hld-relation"></a>
 ## 2. HLD와의 관계
@@ -158,7 +158,7 @@ HLD의 기술 제약을 코드와 CI에서 지키는 방법이다. 제약 자체
 |---|---|---|
 | TC01 | — | CI에서 `cargo deny check`(`deny.toml`의 금지 목록)와 `scripts/check-no-icu.sh`(이름 접두어 검사), `readelf -d`로 `libilibx.so`가 `libicu*`를 참조하지 않는지 확인 |
 | TC03 | `libilibx.so`는 soname `libilibx.so.1`을 가진다 | CI에서 `readelf -d`로 SONAME 확인 |
-| TC04 | ilibx-rust의 의존 그래프에 ilibx-core·ilibx-ffi가 없어야 한다. `Cargo.toml`에 직접 적는 것뿐 아니라 다른 crate를 거쳐 간접으로 들어오는 것도 포함한다 | 리뷰. 자동 검사 TBD (예: `cargo tree -p ilibx-rust`로 전체 그래프 확인) |
+| TC04 | ilibx-rust의 의존 그래프에 ilibx-core·ilibx-ffi가 없어야 한다. `Cargo.toml`의 직접 의존뿐 아니라 다른 crate를 거친 간접 의존도 포함한다 | 리뷰. 자동 검사 TBD (예: `cargo tree -p ilibx-rust`로 전체 그래프 확인) |
 | TC05 | — | CI에서 OS 없는 대상(`thumbv7em-none-eabi`)으로 ilibx-core를 빌드 |
 | TC05 | 나중에 alloc을 걷어낼 때 고칠 범위가 코어 내부로 좁혀지도록 세 가지를 지킨다: 결과는 호출한 쪽 버퍼에 쓴다, 데이터는 `locale.bin`에서 복사하지 않고 빌려 쓴다, alloc은 중간 계산에만 쓴다 (HLD AD04) | 리뷰 |
 | TC06 | edition 2024의 unsafe 규칙(`#[unsafe(no_mangle)]`, `unsafe extern "C"`, `unsafe fn` 안의 `unsafe {}`)을 따른다. 참고로 1.85는 edition 2024와 MSRV를 고려하는 resolver(v3)를 쓸 수 있는 최소 버전이며, `c"..."` 리터럴, `offset_of!`, `&raw` 포인터, `unsafe extern` 같은 FFI 관련 기능을 포함한다 | `rust-toolchain.toml`로 1.85.0을 고정하고 CI의 모든 작업을 1.85.0으로 실행 |
@@ -204,25 +204,25 @@ TBD. 구현하면서 채운다.
 
 #### 5.2.3 로케일 변경 시퀀스
 
-TBD. 아직 구현하지 않아 비워 둔다. 구현하면서 채운다.
+TBD. 구현하면서 채운다.
 
 #### 5.2.4 날짜 포맷 시퀀스
 
-TBD. 아직 구현하지 않아 비워 둔다. 구현하면서 시퀀스 그림과 단계 표를 채운다.
+TBD. 구현하면서 시퀀스 그림과 단계 표를 채운다.
 
 #### 5.2.5 로케일 데이터 조회
 
-TBD. 아직 구현하지 않았고, 로케일 데이터 처리 방식(HLD §7 #17)도 정해지지 않아 비워 둔다.
+TBD. 로케일 데이터 처리 방식(HLD §7 #17)을 정한 뒤 채운다.
 
 검토 중인 안: 로케일 체인을 따라 구체적인 데이터부터 찾는다(FR1-4).
 
 #### 5.2.6 숫자·기간 포맷
 
-TBD. 아직 구현하지 않아 비워 둔다. 구현하면서 시퀀스 그림과 단계 표를 채운다.
+TBD. 구현하면서 시퀀스 그림과 단계 표를 채운다.
 
 #### 5.2.7 매핑 상태
 
-TBD. 아직 구현하지 않아 비워 둔다. 구현하면서 채운다.
+TBD. 구현하면서 채운다.
 
 검토 중인 안: 매핑은 프로세스가 끝날 때까지 유지하고 해제하지 않는다(FR1-5).
 
@@ -234,7 +234,7 @@ TBD. 구현하면서 채운다.
 
 ### 5.3 물리 관점 (Physical Perspectives)
 
-TBD. 아직 구현하지 않아 비워 둔다. 배치 방향은 [HLD §5.3](HLD_ilibx.md#architecture-design)에 있고, 배포·패키징 세부는 정하지 않았다.
+TBD. 배치 방향은 [HLD §5.3](HLD_ilibx.md#architecture-design)에 있고, 배포·패키징 세부는 정하지 않았다.
 
 `locale.bin`의 위치: Linux에서는 `/usr/share/ilibx/locale.bin`이다(HLD TC03).
 
@@ -242,7 +242,7 @@ TBD. 아직 구현하지 않아 비워 둔다. 배치 방향은 [HLD §5.3](HLD_
 
 ### 5.4 인터페이스 명세 (C ABI)
 
-TBD. 아직 구현하지 않아 비워 둔다. C 함수 설계 원칙(생성·사용·해제, UTF-8, 호출자 버퍼, 숫자 오류 코드, 콜백 없음)과 호환성 규칙은 [HLD §5.4](HLD_ilibx.md#architecture-design)에 있다.
+TBD. C 함수 설계 원칙(생성·사용·해제, UTF-8, 호출자 버퍼, 숫자 오류 코드, 콜백 없음)과 호환성 규칙은 [HLD §5.4](HLD_ilibx.md#architecture-design)에 있다.
 
 ### 5.5 데이터 형식 (`locale.bin`)
 
@@ -263,8 +263,8 @@ TBD. 구현하면서 채운다.
 | 5 | 매핑할 때의 CRC32 검사 여부 | §5.2.2 |
 | 6 | `locale.bin`이 없거나 깨졌을 때 처리 | §5.2.2, §5.2.7 |
 | 7 | 제외할 섹션 결정 (Native API 범위에서 빠지는 기능, MCU 프로파일) | FR16-1, HLD §7 #1, #18 |
-| 8 | 기본 대소문자 변환 방식 (Rust `core` 사용 / iLib 데이터로 표 생성) | FR12-1 |
-| 9 | libm 삼각함수 결과가 Dart와 같은지 | FR4-2 |
+| 8 | 대소문자 변환 방식 | FR12-1 |
+| 9 | libm 삼각함수 결과와 Dart 결과의 일치 여부 | FR4-2 |
 | 10 | 기본 로케일 처리 방식 | FR1-3 |
 | 11 | 핸들의 스레드 안전성 보장 범위 (`Send`/`Sync`) | §5.2.1 |
 | 12 | C 함수 목록, 오류 코드, 버퍼 부족 처리 | §5.4 |

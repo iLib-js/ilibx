@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob c1a5c9e323ea -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob fb0b9ff60f3e -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -48,7 +48,7 @@ Target: the first version of ilibx (planned as v0.1.0). The source form of local
 | 6 | Open Issues | Items not yet decided at the detailed level |
 | 7 | References | Reference documents |
 
-The perspectives in §5 follow the architecture design chapter of [LLD_flutter_ilib](https://github.com/iLib-js/flutter_ilib/blob/develop/doc/design/LLD_flutter_ilib.md). Because for ilibx the C ABI is the contract with apps and ilibx defines its own data file format, §5.4 (interface specification) and §5.5 (data format) are added. The FMEA review and product-line considerations chapters of the flutter_ilib LLD are not included.
+The perspectives in §5 follow the architecture design chapter of [LLD_flutter_ilib](https://github.com/iLib-js/flutter_ilib/blob/develop/doc/design/LLD_flutter_ilib.md). However, because for ilibx the C ABI is the contract with apps and ilibx also defines its own data file format, §5.4 (interface specification) and §5.5 (data format) are added. The FMEA review and product-line considerations chapters of the flutter_ilib LLD are not included.
 
 ### 1.4 Terms and Definitions
 
@@ -59,7 +59,7 @@ The terms of [HLD §1.4](HLD_ilibx.md#document-descriptions) are used as they ar
 | document | The value tree in `locale.bin` that corresponds to one source JSON file (`root`, `ko`, `und-KR` and so on) |
 | locale chain | The list of documents visited when looking up data for a locale (root → lang → … → lang-script-region) |
 | value reference | A 32-bit integer in `locale.bin` that points to one value (low 3 bits for the kind + 29 bits for the value or position) |
-| exclusion list | The list of data sections the generator leaves out of `locale.bin`. Optional; by default every section is included |
+| exclusion list | The list of data sections the generator leaves out of `locale.bin`. Optional; if none is given, every section is included |
 
 <a id="hld-relation"></a>
 ## 2. Relation to the HLD
@@ -159,7 +159,7 @@ How the technical constraints of the HLD are kept in the code and in CI. The con
 |---|---|---|
 | TC01 | — | In CI: `cargo deny check` (the ban list in `deny.toml`), `scripts/check-no-icu.sh` (name prefix check), and `readelf -d` to confirm that `libilibx.so` does not reference `libicu*` |
 | TC03 | `libilibx.so` has the soname `libilibx.so.1` | In CI: check SONAME with `readelf -d` |
-| TC04 | ilibx-core and ilibx-ffi must not appear in the dependency graph of ilibx-rust. This covers not only listing them directly in `Cargo.toml` but also pulling them in indirectly through another crate | Review. Automatic check TBD (e.g. check the whole graph with `cargo tree -p ilibx-rust`) |
+| TC04 | ilibx-core and ilibx-ffi must not appear in the dependency graph of ilibx-rust. This covers not only direct dependencies in `Cargo.toml` but also indirect dependencies through another crate | Review. Automatic check TBD (e.g. check the whole graph with `cargo tree -p ilibx-rust`) |
 | TC05 | — | In CI: build ilibx-core for a target with no OS (`thumbv7em-none-eabi`) |
 | TC05 | So that removing alloc later stays inside the core, follow three rules: results are written into a buffer supplied by the caller, data is borrowed from `locale.bin` rather than copied, and alloc is used only for intermediate computation (HLD AD04) | Review |
 | TC06 | Follow the edition 2024 unsafe rules (`#[unsafe(no_mangle)]`, `unsafe extern "C"`, `unsafe {}` inside `unsafe fn`). For reference, 1.85 is the earliest version with edition 2024 and the MSRV-aware resolver (v3), and it includes FFI-related features such as `c"..."` literals, `offset_of!`, `&raw` pointers and `unsafe extern` | `rust-toolchain.toml` pins 1.85.0, and every CI job runs with 1.85.0 |
@@ -205,25 +205,25 @@ Option under review: on the first API call, map `locale.bin` and check its heade
 
 #### 5.2.3 Locale Change Sequence
 
-TBD. Left empty because it is not implemented yet. To be filled in during implementation.
+TBD. To be filled in during implementation.
 
 #### 5.2.4 Date Formatting Sequence
 
-TBD. Left empty because it is not implemented yet. The sequence diagram and step table will be filled in during implementation.
+TBD. The sequence diagram and step table will be filled in during implementation.
 
 #### 5.2.5 Locale Data Lookup
 
-TBD. Left empty because it is not implemented yet and the way locale data is handled (HLD §7 #17) is not decided.
+TBD. To be filled in once the way locale data is handled (HLD §7 #17) is decided.
 
 Option under review: follow the locale chain and look up the most specific data first (FR1-4).
 
 #### 5.2.6 Number and Duration Formatting
 
-TBD. Left empty because it is not implemented yet. The sequence diagram and step table will be filled in during implementation.
+TBD. The sequence diagram and step table will be filled in during implementation.
 
 #### 5.2.7 Mapping State
 
-TBD. Left empty because it is not implemented yet. To be filled in during implementation.
+TBD. To be filled in during implementation.
 
 Option under review: the mapping is kept until the process ends and is never released (FR1-5).
 
@@ -235,7 +235,7 @@ Option under review: process in the order data selection (exclusion list), dedup
 
 ### 5.3 Physical Perspectives
 
-TBD. Left empty because it is not implemented yet. The deployment direction is in [HLD §5.3](HLD_ilibx.md#architecture-design); distribution and packaging details are not decided.
+TBD. The deployment direction is in [HLD §5.3](HLD_ilibx.md#architecture-design); distribution and packaging details are not decided.
 
 Location of `locale.bin`: on Linux, it is `/usr/share/ilibx/locale.bin` (HLD TC03).
 
@@ -243,7 +243,7 @@ How to check sharing: confirm that `libilibx.so.1` is in the app's dynamic depen
 
 ### 5.4 Interface Specification (C ABI)
 
-TBD. Left empty because it is not implemented yet. The C function design principles (create, use and free; UTF-8; caller-supplied buffers; numeric error codes; no callbacks) and the compatibility rule are in [HLD §5.4](HLD_ilibx.md#architecture-design).
+TBD. The C function design principles (create, use and free; UTF-8; caller-supplied buffers; numeric error codes; no callbacks) and the compatibility rule are in [HLD §5.4](HLD_ilibx.md#architecture-design).
 
 ### 5.5 Data Format (`locale.bin`)
 
@@ -264,7 +264,7 @@ The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#op
 | 5 | Whether to check CRC32 when mapping | §5.2.2 |
 | 6 | Handling when `locale.bin` is missing or corrupted | §5.2.2, §5.2.7 |
 | 7 | Decide which sections to exclude (features left out of the native API scope, MCU profile) | FR16-1, HLD §7 #1, #18 |
-| 8 | Basic case conversion method (Rust `core` / a table built from iLib data) | FR12-1 |
+| 8 | Case conversion method | FR12-1 |
 | 9 | Whether libm trigonometric results match Dart | FR4-2 |
 | 10 | How to handle the default locale | FR1-3 |
 | 11 | Scope of thread-safety guarantees for handles (`Send`/`Sync`) | §5.2.1 |
