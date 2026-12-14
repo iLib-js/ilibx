@@ -8,7 +8,7 @@
 
 > **이 문서에 대해**: ilibx의 상위 설계(HLD)다. 목표와 이 구성을 택한 이유, 구성 요소 사이의 경계를 정한다. 구성 요소 내부, 시퀀스, C 함수 목록, 데이터 형식 같은 세부는 [LLD](LLD_ilibx.md)에서 다룬다. 두 문서가 어긋나면 이 문서를 먼저 고치고 LLD를 맞춘다.
 >
-> **로케일 데이터 처리 방식은 미정이다(TBD, [§7 #17](#open-issues))**. 원본 형태는 flutter_ilib 형태(로케일별 파일 하나에 모든 데이터 종류)와 iLib JS 형태(로케일 디렉터리 아래 데이터 종류별 파일) 중에서 검토와 추가 조사를 거쳐 정한다. 이 문서의 구성은 어느 형태든 같으며, 형태에 따라 달라지는 부분은 따로 표시했다.
+> **로케일 데이터 처리 방식은 미정이다(TBD, [§7 #17](#open-issues))**. 원본 형태는 flutter_ilib 형태(로케일별 파일 하나에 모든 데이터 종류)와 iLib JS 형태(로케일 디렉터리 아래 데이터 종류별 파일) 중에서 검토와 추가 조사를 거쳐 정한다. 이 문서의 설계는 어느 형태를 고르든 같으며, 형태에 따라 달라지는 부분은 따로 표시했다.
 
 <a id="document-descriptions"></a>
 ## 1. Document Descriptions
@@ -117,7 +117,7 @@ ilibx는 다음 여섯 조건을 모두 만족하는 Native i18n 라이브러리
 | BC01 | 오픈소스 라이선스 (Apache-2.0) | 저장소는 Apache License 2.0으로 배포한다. 기여와 재배포는 라이선스를 따른다 |
 | BC02 | iLib·flutter_ilib과 결과 일치 | 같은 로케일과 입력에 대해 iLib·flutter_ilib과 같은 결과를 낸다. 정확도보다 일치가 우선이다(예: 과거 날짜 서머타임도 iLib과 같게). 판단 기준은 flutter_ilib 테스트 기대값(21,527건). 기대값은 데이터 원본 형태(§7 #17)에 따라 바꾸지 않으며, 어느 형태를 고르든 이 기대값을 통과해야 한다. 기대값은 iLib JS 수정을 반영할 때만 flutter_ilib과 함께 갱신한다(BC04) |
 | BC03 | 지원 로케일 | flutter_ilib과 같은 로케일을 지원한다. 로케일 목록 확정 TBD (flutter_ilib 형태 기준 데이터 파일 252개) |
-| BC04 | 업스트림 버전 정렬 | 현재 기준 버전은 flutter_ilib v2.0(iLib JS v15.0.0, CLDR 48.2 기준)이며, 로직은 여기서 옮긴다. 데이터 원본(flutter_ilib `assets/locale/` / iLib JS `js/data/locale/`)은 TBD(§7 #17). 기준 버전은 고정되어 있지 않다. 원본은 iLib JS이므로, iLib JS의 로직이나 데이터가 수정되면 그 수정을 기준으로 ilibx를 갱신한다. 이때 flutter_ilib도 함께 갱신해 두 라이브러리 사이에 누락되는 변경이 없게 하고 결과 일치(BC02)를 유지한다. 로직과 데이터는 함께 갱신한다 |
+| BC04 | 업스트림 버전 추종 | 현재 기준 버전은 flutter_ilib v2.0(iLib JS v15.0.0, CLDR 48.2 기준)이며, 로직은 여기서 옮긴다. 데이터 원본(flutter_ilib `assets/locale/` / iLib JS `js/data/locale/`)은 TBD(§7 #17). 기준 버전은 고정되어 있지 않다. 원본은 iLib JS이므로, iLib JS의 로직이나 데이터가 수정되면 그 수정을 기준으로 ilibx를 갱신한다. 이때 flutter_ilib도 함께 갱신해 두 라이브러리 사이에 누락되는 변경이 없게 하고 결과 일치(BC02)를 유지한다. 로직과 데이터는 함께 갱신한다 |
 
 \*BC: Business Constraint
 
@@ -136,7 +136,7 @@ ilibx는 다음 여섯 조건을 모두 만족하는 Native i18n 라이브러리
 | TC05 | 코어는 `no_std` + alloc | ilibx-core는 OS 기능(파일, mmap, 시각, 시간대, 환경 변수, 스레드)을 직접 쓰지 않는다. 이런 값은 플랫폼 계층이 얻어 인자로 넘기며, 데이터는 `&[u8]`로만 받는다. Rust 표준 라이브러리 중 `core`와 `alloc`만 쓴다 |
 | TC06 | 최소 Rust 버전 | 최소 지원 버전(`rust-version`)은 1.85, edition은 2024로 둔다 |
 | TC07 | 대상 플랫폼 | 초기 대상은 webOS Linux (armv7). 개발·테스트는 x86_64 Linux. 그 밖의 Native 플랫폼(다른 Linux 배포판, macOS, Windows 등)은 구조상 지원할 수 있게 하되 초기 범위에는 넣지 않는다(§7 #21). MCU는 가능성만 고려 |
-| TC08 | 최소 의존 | 외부 crate는 최소로 둔다. 추가할 때는 `no_std`를 지원하는지, ICU에 의존하지 않는지를 먼저 확인하고 `Cargo.lock`을 고정한다 |
+| TC08 | 최소 의존 | 외부 crate는 최소로 둔다. 추가할 때는 `no_std` 지원 여부와 ICU 의존 여부를 먼저 확인하고 `Cargo.lock`을 고정한다 |
 | TC09 | 기기에 JSON 파서 없음 | JSON은 빌드 머신의 생성기에서만 읽는다. 기기의 `.so`는 `locale.bin`만 읽는다 |
 
 \*TC: Technical Constraint
@@ -151,7 +151,7 @@ flutter_ilib LLD의 FR ID(FR1~FR13)를 그대로 써서 두 라이브러리의 �
 |---|---|---|---|
 | 데이터 로딩 | FR1-1 | 초기 데이터 로딩 | 앱은 별도의 초기화 호출 없이 API를 쓴다. "준비 완료" 상태를 따로 두지 않는다(AD05) |
 | | FR1-2 | 로케일 변경 | 라이브러리는 현재 로케일을 기억하지 않는다. 로케일이 바뀌면 앱(또는 플랫폼별 계층)이 포맷터를 새로 만든다 |
-| | FR1-3 | 기본 로케일 | C ABI가 상태를 갖지 않으므로 기본 로케일 처리 방식 TBD (호출마다 명시 / 시스템 로케일 조회) |
+| | FR1-3 | 기본 로케일 | C ABI가 상태를 갖지 않으므로, 기본 로케일 처리 방식(호출마다 명시 / 시스템 로케일 조회)은 TBD |
 | | FR1-4 | 로케일 데이터 조회 | iLib·flutter_ilib의 로케일 데이터 병합과 같은 결과를 낸다. 세부 방식은 데이터 원본 형태에 따라 TBD (LLD §5.2.5, §7 #17) |
 | | FR1-5 | 로케일 데이터 해제 | 해당 없음. 앱이 로케일 데이터를 해제할 필요가 없다 |
 | 로케일 | FR2-1 | BCP-47 파싱 | 로케일 태그를 파싱·정규화·검증한다 |
@@ -181,13 +181,13 @@ flutter_ilib LLD의 FR ID(FR1~FR13)를 그대로 써서 두 라이브러리의 �
 | C ABI | FR14-1 | 포맷터 생명주기 | 포맷터는 생성·사용·해제 세 함수로 다룬다 |
 | | FR14-2 | 결과 전달 | 결과는 호출자 버퍼에 UTF-8로 쓴다. 버퍼가 부족할 때의 동작 TBD |
 | | FR14-3 | 오류 전달 | 오류는 숫자 코드로 알린다. panic은 C ABI 경계를 넘지 않는다 |
-| Rust 앱 | FR15-1 | ilibx-rust | Rust 앱이 포인터·버퍼·해제를 다루지 않고 ilibx를 쓴다 |
+| Rust 앱 | FR15-1 | ilibx-rust | Rust 앱은 C ABI를 직접 다루지 않고 안전한 Rust API로 ilibx를 쓴다 |
 | 데이터 도구 | FR16-1 | 데이터 생성 | 로케일 데이터 원본을 `locale.bin`으로 변환한다. 제외 목록을 주면 해당 데이터는 뺀다. 오버레이(플랫폼·제품용 커스텀 데이터)를 주면 기본 데이터 위에 합친다(§2.1 조건 2). 오버레이 형식과 병합 규칙은 TBD |
 | | FR16-2 | 데이터 덤프 | `locale.bin`의 내용을 출력한다 (`ilibx-dump`) |
 
 ### 3.3 Quality Attribute
 
-각 품질 속성의 목표값과, 목표값을 정하는 기준은 아직 정하지 않았다(TBD, §7 #15). 표의 "참고" 값은 비교용으로 적은 것이며 목표값이 아니다. 테스트 케이스와 벤치마크 절차는 [LLD §3.2](LLD_ilibx.md#requirements-traceability)에 있다.
+각 품질 속성의 목표값과 그 결정 기준은 아직 정하지 않았다(TBD, §7 #15). 표의 "참고" 값은 비교용으로 적은 것이며 목표값이 아니다. 테스트 케이스와 벤치마크 절차는 [LLD §3.2](LLD_ilibx.md#requirements-traceability)에 있다.
 
 품질 속성은 7가지 범주(Transparency, Consistency, Reliability, Portability, Performance, Flexibility, Compatibility)로 분류한다. §2.1의 목표 조건은 ilibx가 만족해야 할 요건이고, 이 분류는 그 결과를 확인하는 품질 관점이다. 두 기준은 일부 겹친다(예: 조건 1 확장성과 Portability, 조건 2 커스텀 데이터와 Flexibility, 조건 4 메모리와 Performance, 조건 6 단일 버전과 Consistency). 다음 범주는 표에 없거나 표 밖에서도 다룬다.
 
@@ -199,7 +199,7 @@ flutter_ilib LLD의 FR ID(FR1~FR13)를 그대로 써서 두 라이브러리의 �
 
 | ID | 분류 | 속성 | 시나리오 | 난이도 | 중요도 |
 |---|---|---|---|---|---|
-| QA01 | Performance | 메모리 (공유 효과) | 같은 기능의 앱을 1개, 2개 실행했을 때 PSS 합계의 증가량이 JSON 방식보다 작다. 목표값 TBD | TBD | TBD |
+| QA01 | Performance | 메모리 (공유 효과) | 같은 기능의 앱을 1개에서 2개로 늘렸을 때 늘어나는 PSS 합계가 JSON 방식보다 작다. 목표값 TBD | TBD | TBD |
 | QA02 | Performance | 성능 (첫 호출) | 첫 API 호출(`locale.bin` 메모리 매핑 포함)까지 걸리는 시간. 목표값 TBD | TBD | TBD |
 | QA03 | Performance | 성능 (날짜 포맷) | 포맷터를 재사용할 때 `format()` 한 번의 평균 실행 시간. 목표값 TBD (참고: flutter_ilib v2.0 O26 309 µs/op, iLib JS(Node) 측정 예정) | TBD | TBD |
 | QA04 | Performance | 크기 | `libilibx.so`와 `locale.bin` 크기. 목표값 TBD (실제 `locale.bin`을 만든 뒤 측정) | TBD | TBD |
@@ -300,13 +300,13 @@ graph TD
 
 **[표 5-1]** Element Responsibility Catalog for First Decomposition
 
-| 요소 | 책임 | 산출물 / 들어가는 곳 |
+| 요소 | 책임 | 산출물 |
 |---|---|---|
-| ilibx-core | 코어 로직: 포맷, 달력, 시간대, 복수형, `locale.bin` 값 조회. flutter_ilib Dart 코드를 옮긴 부분이 모두 여기 있다. OS 기능을 직접 쓰지 않는다(TC05) | 별도 파일로 나오지 않음. ilibx-ffi와 함께 `libilibx.so` 안으로 들어감 |
+| ilibx-core | 코어 로직: 포맷, 달력, 시간대, 복수형, `locale.bin` 값 조회. flutter_ilib Dart 코드를 옮긴 부분이 모두 여기 있다. OS 기능을 직접 쓰지 않는다(TC05) | 없음. ilibx-ffi와 함께 `libilibx.so`에 포함 |
 | ilibx-ffi | C ABI 계층. 모든 앱이 호출하는 진입점으로, C 함수를 공개하고 입력값을 코어가 쓰는 형태로 바꿔 넘긴다. `locale.bin` 열기(mmap)와 시스템 시간대 읽기도 맡는다. OS마다 다른 부분은 모두 여기에 둔다 | `libilibx.so` (cdylib) |
-| ilibx-rust | Rust 앱이 C ABI를 직접 다루지 않고 ilibx를 쓰게 하는 바인딩. 문자열 변환, 결과 버퍼 관리, 해제를 대신 처리한다. 로직은 넣지 않는다 | Rust 앱 실행 파일 안에 들어감 (앱마다) |
-| datagen | 데이터 생성기. 로케일 데이터 원본을 `locale.bin`으로 변환한다(FR16-1) | 빌드 머신에서만 실행 |
-| ilibx-dump | 데이터 덤프 도구. `locale.bin`의 내용을 출력해, 생성 결과와 조회 값을 원본 JSON과 비교할 때 쓴다(FR16-2) | 빌드 머신에서만 실행 |
+| ilibx-rust | Rust 앱이 C ABI를 직접 다루지 않고 ilibx를 쓰게 하는 바인딩. 문자열 변환, 결과 버퍼 관리, 해제를 대신 처리한다. 로직은 넣지 않는다 | 없음. 각 Rust 앱의 실행 파일에 포함 |
+| datagen | 데이터 생성기. 로케일 데이터 원본을 `locale.bin`으로 변환한다(FR16-1) | 실행 파일 (빌드 머신에서만 사용) |
+| ilibx-dump | 데이터 덤프 도구. `locale.bin`의 내용을 출력해, 생성 결과와 조회 값을 원본 JSON과 비교할 때 쓴다(FR16-2) | 실행 파일 (빌드 머신에서만 사용) |
 
 **의존 규칙**
 
@@ -365,7 +365,7 @@ graph LR
 
 ilibx의 계약은 두 가지다.
 
-| 인터페이스 | 사이 | 원칙 | 세부 |
+| 인터페이스 | 연결 대상 | 원칙 | 세부 |
 |---|---|---|---|
 | C ABI (`ilibx.h`) | 앱 ↔ `libilibx.so` | FR14-1~3과 TC02를 따른다. 그 밖에 콜백은 두지 않고, C 함수 이름에는 `ilibx_` 접두어를 붙인다 | LLD §5.4 |
 | `locale.bin` | datagen ↔ `libilibx.so` | 같은 릴리스의 datagen과 `.so` 사이에서만 호환되면 된다. 기기에서 데이터만 따로 갱신하지 않는다 | LLD §5.5 |
@@ -429,8 +429,8 @@ Rust 코어를 C ABI로 내보낸 뒤 다시 Rust로 감싸는 구조라 우회�
 
 | 방법 | 코드 공유 | 데이터 공유 | 문제점 | 판단 |
 |---|---|---|---|---|
-| ① C ABI + ilibx-rust | 공유 | 공유 | 앱마다 얇은 바인딩이 들어가고 호출할 때마다 문자열을 복사함 | **채택** |
-| ② 코어 정적 링크 + 데이터만 공유 | 앱마다 | 공유 | 앱마다 빌드 시점의 코어가 들어가 같은 기기에서 앱끼리 결과가 다를 수 있음 | 제외 (조건 6) |
+| ① C ABI + ilibx-rust | 공유 | 공유 | Rust 앱마다 얇은 바인딩이 들어가고, 문자열 인자나 문자열 결과가 있는 호출마다 C 문자열로 변환·복사함 | **채택** |
+| ② 코어 정적 링크 + 데이터만 공유 | 앱마다 | 공유 | 앱마다 빌드 시점의 코어가 포함되어, 같은 기기의 앱끼리도 결과가 다를 수 있음 | 제외 (조건 6) |
 | ③ Rust dylib (`-C prefer-dynamic`) | 공유 | 공유 | 라이브러리와 모든 앱을 같은 rustc 버전·옵션으로 빌드해야 하고 Rust 표준 라이브러리 `.so`를 따로 배포해야 함 | 제외 |
 | ④ abi_stable 등으로 Rust끼리 안정 ABI | 공유 | 공유 | 외부 crate 의존이 생기고 C ABI도 여전히 필요해 ABI 두 벌을 유지해야 함 | 제외 |
 | ⑤ IPC 서비스 | 서비스 하나 | 서비스 내부 | 호출마다 IPC 비용. 날짜 포맷처럼 자주 호출하는 기능에 맞지 않음 | 제외 |
@@ -477,7 +477,7 @@ C ABI로 공개한 시스템 라이브러리 + 언어 바인딩의 2계층 구�
 | 15 | 품질 속성 목표값, 목표값을 정하는 기준, 벤치마크 절차 | §3.3, LLD §3.2 |
 | 17 | **로케일 데이터 처리 방식: flutter_ilib 형태(로케일별 파일 하나에 모든 데이터 종류) / iLib JS 형태(로케일 디렉터리 아래 데이터 종류별 파일).** 검토와 추가 조사 필요. 판단 기준: flutter_ilib 기대값(BC02) 통과. iLib JS 형태를 고르면 BC04의 현재 기준 버전과 같은 iLib JS 데이터를 쓴다 | BC02, BC04, FR1-4, §4, §6.5, LLD §5.1.2, §5.2.5, §5.2.8, §5.5 |
 | 18 | MCU 지원 여부와, 지원한다면 제공할 기능 범위 | §2.1, TC07, §6.4 |
-| 19 | Rust 공유 구성 PoC: cdylib + ilibx-rust + 앱 2개로 공유가 되는지 확인 (확인 방법은 LLD §5.3) | §5.3, TC03 |
+| 19 | Rust 공유 구성 PoC: cdylib + ilibx-rust + 앱 2개로 실제 공유 여부 확인 (확인 방법은 LLD §5.3) | §5.3, TC03 |
 | 20 | ilibx 이름 중복(npm·crates.io·사내 저장소)과 C 심볼 접두어 `ilibx_` 충돌 확인 | §5.4, §6.6 |
 | 21 | 초기 대상(webOS Linux) 밖으로 지원 플랫폼을 넓히는 순서와 시점(다른 Linux 배포판, macOS, Windows 등). 장기 목표(§1.1)의 다른 언어·플랫폼(JS/TS, 브라우저·WASM 등)은 그 뒤에 정한다 | §1.1, TC07, §5.1 |
 
