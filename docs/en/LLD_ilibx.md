@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob fb0b9ff60f3e -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob 078a616b4179 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -89,7 +89,7 @@ The functional requirements are defined in [HLD §3.2](HLD_ilibx.md#architectura
 | Group | ID | LLD section | Test scenario |
 |---|---|---|---|
 | Data loading | FR1-1 | §5.2.2, §5.2.7 | TBD |
-| | FR1-2 | §5.2.3 | TBD |
+| | FR1-2 | §5.2.3 (§6 #10) | TBD |
 | | FR1-3 | §5.4 (§6 #10) | TBD |
 | | FR1-4 | §5.2.5 | TBD |
 | | FR1-5 | §5.2.7 | — |
@@ -201,7 +201,7 @@ Option under review: ilibx-ffi gets the system time zone (`local`) from libc `lo
 
 TBD. To be filled in during implementation.
 
-Option under review: on the first API call, map `locale.bin` and check its header (magic number, format version) (FR1-1). Whether to check CRC is §6 #5.
+Option under review: on the first API call, map `locale.bin` and check its header (magic number, format version) (FR1-1). Whether apps call an initialization function is §6 #22; whether to check CRC is §6 #5.
 
 #### 5.2.3 Locale Change Sequence
 
@@ -266,11 +266,12 @@ The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#op
 | 7 | Decide which sections to exclude (features left out of the native API scope, MCU profile) | FR16-1, HLD §7 #1, #18 |
 | 8 | Case conversion method | FR12-1 |
 | 9 | Whether libm trigonometric results match Dart | FR4-2 |
-| 10 | How to handle the default locale | FR1-3 |
+| 10 | How locales are given: whether there is a global current locale, and how locale changes and the default locale are handled. To be checked during implementation against iLib and flutter_ilib (which keep a global current locale) | FR1-2, FR1-3 |
 | 11 | Scope of thread-safety guarantees for handles (`Send`/`Sync`) | §5.2.1 |
 | 12 | List of C functions, error codes, handling of small buffers | §5.4 |
 | 13 | Whether to have a global chain cache | §5.2.4 (TBD) |
 | 16 | How to bring the data source and expectations into the repository | §5.1.3 |
+| 22 | Whether there is an initialization function: whether apps must call an initialization function before using the API, and whether a "ready" state is kept | FR1-1, §5.2.2 |
 
 <a id="references"></a>
 ## 7. References

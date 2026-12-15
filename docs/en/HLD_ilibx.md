@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob 82bc4b093a78 -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob 6c202c89a156 -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -16,7 +16,7 @@
 
 ### 1.1 The Purpose of Document
 
-ilibx is an i18n library used by native apps written in Rust, C/LVGL and other languages. JS apps and Flutter apps get locale-appropriate date, number and time zone formatting from iLib JS and flutter_ilib respectively. ilibx exists so that native apps can get the same results.
+ilibx is an i18n library for native apps such as Rust apps, LVGL apps and C apps. JS apps and Flutter apps get locale-appropriate date, number and time zone formatting from iLib JS and flutter_ilib respectively. The purpose of ilibx is to let native apps get the same results as these.
 
 It is implemented by porting the logic of flutter_ilib v2.0 (pure Dart) to Rust. A device holds only one library and one data file, and all apps share them. Custom data needed for a platform or product is merged into the base locale data at build time.
 
@@ -74,7 +74,7 @@ Terms about the internal structure of `locale.bin` (document, locale chain, valu
 | BCP-47 | The standard for locale tags (e.g. `ko-KR`, `zh-Hant-TW`) |
 | Script | The writing system used to write a language. In a locale tag it is written as an ISO 15924 code (e.g. `Hant` in `zh-Hant-TW`) |
 | C ABI | The C-style function calling convention. Almost every language can call other libraries this way, so it is used as the public interface of a shared library |
-| Language binding | Code that lets an app's language call the C ABI. Examples: ilibx-rust, the Dart FFI binding. C/LVGL apps use `ilibx.h` directly and do not need it |
+| Language binding | Code that lets an app's language call the C ABI. Examples: ilibx-rust, the Dart FFI binding. C / LVGL apps use `ilibx.h` directly and do not need it |
 | Platform layer | The package that wraps ilibx-core and passes it the values obtained from the platform (an OS or an MCU environment). In the initial version this is ilibx-ffi; the MCU one is decided in §7 #18 |
 | OS | The operating system from which ilibx-ffi obtains values such as files, the clock and the time zone. Examples: webOS (initial target), other Linux distributions, macOS, Windows |
 | crate / Cargo package | A unit of code that the Rust build tool (Cargo) builds at once |
@@ -93,7 +93,7 @@ Terms about the internal structure of `locale.bin` (document, locale chain, valu
 
 ilibx aims to be a native i18n library that meets all of the following six goals. The basic premise is to produce the same results as iLib and flutter_ilib on webOS for the same locale and the same input (BC02).
 
-1. Extensibility: easy to support new languages (Rust, C/LVGL and so on) and new OSes. Also consider OS-less MCUs
+1. Extensibility: easy to support new languages (Rust, C and so on) and new OSes. Also consider OS-less MCUs
 2. Custom data: custom data for a platform or product can be merged on top of the base locale data at build time. Per-app overrides at runtime are not needed
 3. Sharing: only one library and one data file per device, shared by all apps
 4. Memory: low usage, managed safely
@@ -150,9 +150,9 @@ The FR IDs of the flutter_ilib LLD (FR1–FR13) are reused as they are, so the r
 
 | Group | ID | Function | Description |
 |---|---|---|---|
-| Data loading | FR1-1 | Initial data loading | Apps use the API without a separate initialization call. No separate "ready" state is kept (AD05) |
-| | FR1-2 | Locale change | The library does not remember the current locale. When the locale changes, the app (or a platform-specific layer) creates new formatters |
-| | FR1-3 | Default locale | Because the C ABI holds no state, how to handle the default locale (given on every call / read from the system locale) is TBD |
+| Data loading | FR1-1 | Initial data loading | Whether apps must call an initialization function before using the API, and whether a "ready" state is kept, is TBD (LLD §6 #22) |
+| | FR1-2 | Locale change | How a locale change is handled (including whether there is a global current locale) is TBD (LLD §6 #10) |
+| | FR1-3 | Default locale | How to handle the default locale is TBD (LLD §6 #10) |
 | | FR1-4 | Locale data lookup | Give the same result as the locale data merge in iLib and flutter_ilib. The details depend on the data source form and are TBD (LLD §5.2.5, §7 #17) |
 | | FR1-5 | Releasing locale data | Not applicable. Apps do not need to release locale data |
 | Locale | FR2-1 | BCP-47 parsing | Parse, normalize and validate locale tags |

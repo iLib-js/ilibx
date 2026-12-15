@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob af30a578412b -->
+<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob 261f412b0848 -->
 # (Proposal) Locale Data Lookup: Locale Chain and Merge
 
 > **Korean version**: [ko/locale_data_lookup_proposal.md](../ko/locale_data_lookup_proposal.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -27,7 +27,7 @@ Mapping `locale.bin` (API proposal §2.3) and finding a value for a locale are s
 | Lookup rules that give the same results as the merge | Interpretation per kind of data (interpreting date format templates, etc.) |
 | What `locale.bin` must provide for lookup | Deciding which sections to exclude (LLD §6 #7) |
 | Storage location of chain information (related to LLD §6 #13) | Handling of the default locale (LLD §6 #10, API proposal D5) |
-| How to check that results match flutter_ilib | |
+| How to verify that results match flutter_ilib | |
 
 ### 1.3 Premises
 
@@ -380,8 +380,8 @@ In either case, the reference implementation of the §6 test is fixed to **the f
 | # | Contents | Related |
 |---|---|---|
 | Q1 | Whether to adopt option B (runtime chain lookup). The size and complexity judgment against option A2 (pre-merge every combination) | HLD FR1-4, QA04, LLD §5.2.5 |
-| Q2 | Whether to add a process-wide cache of locale chains (§4.6 ②). Computing it per object also works; this matters only for usage patterns that create objects often | LLD §6 #13 |
+| Q2 | Whether to add a process-wide cache of locale chains (§4.6 ②). Computing it per object without a cache also works; this matters only for usage patterns that create objects often | LLD §6 #13 |
 | Q3 | The target lookup cost of one getter call and how to measure it (binary searches: up to 7 documents × path depth) | HLD QA03, §7 #15 |
 | Q4 | How to keep both the search index and the original key order of maps in `locale.bin` | LLD §5.5, §6 #4 |
 | Q5 | Investigate whether the chain and merge rules give the same results as flutter_ilib with the iLib JS form | HLD §7 #17 |
-| Q6 | Whether to port the range accepted by the `isValidLocale` regular expression (the start is not anchored) as it is | BC02, API proposal P7 |
+| Q6 | Whether to adopt the same accepted range as the `isValidLocale` regular expression (the expression only needs the end of the string to match, so a string with other characters in front, such as `xyz-ko-KR`, also passes) | BC02, API proposal P7 |

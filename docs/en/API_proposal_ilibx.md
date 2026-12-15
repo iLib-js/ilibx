@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 79aab70234a2 -->
+<!-- translated-from: docs/ko/API_proposal_ilibx.md blob b53b40c35a4a -->
 # (Proposal) ilibx API usage: LocaleInfo, DateFmt
 
 > **Korean version**: [ko/API_proposal_ilibx.md](../ko/API_proposal_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -15,7 +15,7 @@
 
 ### 1.1 Purpose
 
-LocaleInfo (locale information) and DateFmt (date formatting) are **the first features to complete and settle** in ilibx. This document sketches the actual usage flow of C/LVGL apps and Rust apps with these two objects, and checks whether the API is easy to use. The shape decided for these two objects (object lifecycle, options, buffers, errors) is then applied to other features in the same way.
+LocaleInfo (locale information) and DateFmt (date formatting) are **the first features to complete and settle** in ilibx. This document sketches the actual usage flow of C / LVGL apps and Rust apps with these two objects, and checks whether the API is easy to use. The shape decided for these two objects (object lifecycle, options, buffers, errors) is then applied to other features in the same way.
 
 ### 1.2 Target Features
 
@@ -30,7 +30,8 @@ LocaleInfo (locale information) and DateFmt (date formatting) are **the first fe
 | Open issue | This document |
 |---|---|
 | LLD §6 #6 When `locale.bin` is missing or corrupt | D8 |
-| LLD §6 #10 How to handle the default locale | D5 |
+| LLD §6 #22 Whether there is an initialization function | §2.3, D8 |
+| LLD §6 #10 How locales are given (whether there is a global current locale, the default locale) | D5 |
 | LLD §6 #11 Thread safety of handles | D7 |
 | LLD §6 #12 C function list, error codes, handling of short buffers | D3, D4, §5 |
 | HLD §7 #20 Conflicts with the C symbol prefix `ilibx_` | D10 |
@@ -53,8 +54,6 @@ Every proposal in this document offers options only within the principles below.
 | | Strings, both input and output, are NUL-terminated UTF-8. Output is written to a buffer supplied by the caller | FR14-2 |
 | | Errors are reported as numeric codes. Panics do not cross the boundary | FR14-3, QA05 |
 | | There are no callbacks | HLD §5.4 |
-| State | The library does not remember the current locale. When the locale changes, the app creates new objects | FR1-2 |
-| | There is no initialization function. `locale.bin` is mapped synchronously on the first call, with no "ready" state | FR1-1 |
 | Results and shape | For the same locale and the same input, produce the same result as flutter_ilib | BC02 |
 | | **The features provided and how they are called follow iLib and flutter_ilib.** This covers the set of objects and features, function and option names (only the letter case follows the language), option values, defaults and fallback behavior, and how result values are expressed | † |
 | | **How things are handled follows C and Rust conventions.** This covers memory management, error reporting, string passing and how "no value" is expressed | † |
@@ -179,7 +178,7 @@ The following rules keep results from depending on the language.
 
 ### 2.3 Data Loading Time
 
-HLD FR1-1 (synchronous loading on the first call) and FR1-5 (never released) translate into the API call flow below. The app does not call loading itself.
+This document proposes having no initialization function and mapping `locale.bin` synchronously on the first call that needs data. Whether there is an initialization function is open (LLD §6 #22). This proposal and HLD FR1-5 (never released) translate into the API call flow below. The app does not call loading itself.
 
 > This section covers when the single `locale.bin` file is **mapped**. How to look up a locale's values across several documents (root → language → … → language-region) and get the same result as the flutter_ilib merge is covered in the [locale data lookup proposal](locale_data_lookup_proposal.md) (P13). Whichever method is chosen, the functions the app calls are the same.
 
@@ -205,20 +204,20 @@ Process exit ──(the mapping is not released; the OS cleans up)
 
 | Item | Contents | Basis |
 |---|---|---|
-| When | When the first function that needs data (`_new`, `ilibx_data_info`) is called. `ilibx_version` and `ilibx_strerror` do not map | FR1-1 |
-| How | Synchronously. The calling thread maps the file on the spot, and the call returns only when mapping is done | FR1-1 |
+| When | When the first function that needs data (`_new`, `ilibx_data_info`) is called. `ilibx_version` and `ilibx_strerror` do not map | Proposal (LLD §6 #22) |
+| How | Synchronously. The calling thread maps the file on the spot, and the call returns only when mapping is done | Proposal (LLD §6 #22) |
 | How often | Once per process. If several threads make the first call at the same time, `OnceLock` lets only one thread map and makes the others wait | D7 |
 | Release | None. Objects the app creates only point to the mapped data | FR1-5 |
 | Cost | The whole file is not read. Only the mapping and the header check are done; the OS reads actual pages when they are first accessed. Pages already read by other processes are shared | QA01, QA02 |
 | Failure | `ILIBX_ERR_DATA`. Under the D4 rules, the app does not crash even if it skips the check. Retrying on the next call is undecided | LLD §6 #6 |
 | Path | Fixed at `/usr/share/ilibx/locale.bin`. A way to change the path for development and testing is D8 | TC03, D8 |
 
-Why other times are not chosen:
+Why other times are not recommended:
 
 | Alternative | Problem |
 |---|---|
 | When the library is loaded (app start, before `main`) | Processes that link ilibx but never use it also pay the cost. There is no way to report a failure to the app |
-| An initialization function the app calls (`ilibx_init`) | Creates a "ready" state, which conflicts with FR1-1. If the app forgets to call it, every call fails |
+| An initialization function the app calls (`ilibx_init`) | Creates a "ready" state. What happens when the app forgets to call it (fail, or map on the first call) must be decided. In return, settings such as the data path can be passed from code (D8 C). Whether to adopt it is LLD §6 #22 |
 | Mapping every time an object is created | The mapping is repeated, and each object may end up with a different data version |
 
 **Data updates while running.** What happens when a package update changes `locale.bin` while a process is running depends on how the file is replaced.
@@ -250,7 +249,7 @@ This is the full list of places made different under §2.1 "Results and shape". 
 | `ILibDateFmt.getCalendar()` returns an `ILibCalendar` object | Calendar name string | Language: the calendar object is not public (§4.3) |
 | Option field `template` | `template_str` | Language: `template` is a C++ reserved word, so C++ apps could not use the header (§4.2) |
 | `ILibLocaleInfo.getClock()` returns the string `'12'`/`'24'` | Integer 12/24 | flutter_ilib `ILibDateFmt.getClock()` already returns an integer, so ilibx matches that (§4.1) |
-| Locale taken from `ILibDateFmtOptions.locale`; if omitted, the global current locale | Required argument of `_new` | Principle: the library does not remember the current locale (FR1-2, D5) |
+| Locale taken from `ILibDateFmtOptions.locale`; if omitted, the global current locale | Required argument of `_new` (D5 recommended option A; LLD §6 #10 open) | Applies if D5 recommended option A is chosen. With C, this difference goes away |
 
 ## 3. Usability Scenarios
 
@@ -332,7 +331,7 @@ flutter_ilib `getClock()` returns a string (`'12'`/`'24'`), but ilibx returns th
 
 ### 3.3 S3: Locale Change
 
-The library does not remember the locale (FR1-2), so the app creates the object again.
+An object keeps using the locale it was created with (as in flutter_ilib). When the locale changes, the app creates the object again with the new locale.
 
 ```c
 void on_locale_changed(const char *new_locale)
@@ -562,7 +561,7 @@ The **recommendation** for each item is a proposal, and every item has the statu
 | **A (recommended)** | Opaque pointer + `new`/`free`. The app owns the object and the app frees it |
 | B | Integer handle (ID) + a table inside the library |
 
-A matches C conventions (`fopen`/`fclose`, `sqlite3_open`/`sqlite3_close`, LVGL `lv_obj_create`/`lv_obj_delete`), and the library holds no global state (FR1-2). B can detect invalid handles, but the internal table needs a lock.
+A matches C conventions (`fopen`/`fclose`, `sqlite3_open`/`sqlite3_close`, LVGL `lv_obj_create`/`lv_obj_delete`), and the library holds no global state such as a handle table. B can detect invalid handles, but the internal table needs a lock.
 
 ### D2. How Options Are Passed
 
@@ -634,7 +633,7 @@ Details of A:
 |---|---|---|---|
 | `ILIBX_OK` | 0 | Success | |
 | `ILIBX_ERR_INVALID_ARG` | -1 | NULL pointer, invalid UTF-8, option out of range, unknown calendar name | `ArgumentError` |
-| `ILIBX_ERR_INVALID_LOCALE` | -2 | Syntax error in the locale tag. flutter_ilib does not throw for string locales, so whether to keep this is decided in P7 | (none) |
+| `ILIBX_ERR_INVALID_LOCALE` | -2 | Syntax error in the locale tag. flutter_ilib does not throw for string locales, so whether to introduce it is decided in P7 | (none) |
 | `ILIBX_ERR_UNSUPPORTED` | -3 | Calendar not implemented (`han`) | `UnimplementedError` (FR5-3) |
 | `ILIBX_ERR_BUFFER_TOO_SMALL` | -6 | Result buffer too short | |
 | `ILIBX_ERR_DATA` | -7 | `locale.bin` is missing or corrupt (D8) | |
@@ -664,9 +663,9 @@ flutter_ilib keeps a global "current locale" and uses it when the locale is omit
 |---|---|
 | **A (recommended)** | Always specify the locale in `new`. `NULL` gives `ILIBX_ERR_INVALID_ARG` |
 | B | If `NULL`, ilibx-ffi reads the system locale (`LANG`/`LC_ALL` and so on) |
-| C | A function that sets a global current locale, as in flutter_ilib (`ilibx_set_current_locale`). **Conflicts with the §2.1 "State" principle** |
+| C | A function that sets a global current locale, as in flutter_ilib (`ilibx_set_current_locale`). If `new` is given a locale it uses that; if `NULL`, it uses the current locale |
 
-A fits the stateless principle (FR1-2), and ilibx does not need to decide the path for getting the system locale on webOS. When the locale is specified, results are the same as flutter_ilib, so BC02 verification is not affected. With B, webOS apps may not be able to get the locale from an environment variable. C creates global state and threading problems.
+With A, the library keeps no global state, and ilibx does not need to decide the path for getting the system locale on webOS. When the locale is specified, results are the same as flutter_ilib, so BC02 verification is not affected. With B, webOS apps may not be able to get the locale from an environment variable. C calls the library the same way as iLib and flutter_ilib, so it is closer to the §2.1 "Results and shape" principle and removes one difference from §2.4, but it adds global state, so rules are needed for changing and reading the current locale from several threads, and for the initial value (what happens when `NULL` is passed before a locale is set).
 
 ### D6. Input Form of the Time to Format
 
@@ -725,7 +724,7 @@ The use of the `week` field, and how the components are interpreted when `timezo
 
 To keep A, objects must hold no mutable cache, or must use a lock. The `locale.bin` mapping is done only once with `std::sync::OnceLock` (stabilized in Rust 1.70, within TC06).
 
-### D8. Data Loading and Data Path (FR1-1, §6 #6)
+### D8. Data Loading and Data Path (FR1-1, §6 #6, #22)
 
 | Option | Contents |
 |---|---|
@@ -733,7 +732,7 @@ To keep A, objects must hold no mutable cache, or must use a lock. The `locale.b
 | B | A + changing the path with an environment variable (e.g. `ILIBX_DATA_PATH`) (for development and testing) |
 | C | A + explicit initialization with `ilibx_init(path)` |
 
-The loading time and flow are in §2.3. Development PCs and tests need a way to change the path. C creates a "ready" state and conflicts with FR1-1, so this document proposes considering B together with A. Whether to retry after a failure is decided in LLD §6 #6.
+The loading time and flow are in §2.3. Development PCs and tests need a way to change the path. C lets code set the path, but it creates a "ready" state, and what happens when the app forgets the call must be decided (LLD §6 #22). This document proposes considering B together with A. Whether to retry after a failure is decided in LLD §6 #6.
 
 ### D9. Form of List Results
 
@@ -831,13 +830,13 @@ Based on flutter_ilib 2.0.0 (`de16084`). For BC02 verification, the inputs and o
 
 | # | Contents | Related |
 |---|---|---|
-| P1 | Whether to adopt each recommendation in D1–D13 | LLD §6 #10, #11, #12 |
+| P1 | Whether to adopt each recommendation in D1–D13 | LLD §6 #10, #11, #12, #22 |
 | P2 | ~~Check flutter_ilib names, fields and defaults~~ Done (2026-11-30, `de16084`) | BC02 |
 | P3 | Whether ilibx alone should provide lookups for lists of month and weekday names (flutter_ilib has none, S6) | FR4-4, BC02 |
 | P4 | `panic = "unwind"` / `"abort"` (D4) | QA04, QA05 |
 | P5 | Use of the `week` field in `ILibDateOptions`, and interpretation of component input when `timezone` is missing (D6) | BC02 |
 | P6 | How the ilibx-rust extern declarations are written (by hand / bindgen output committed to the repository) (D11) | TC08 |
-| P7 | Actual output of flutter_ilib DateFmt for invalid locale strings and for locales without data, and whether to keep `ILIBX_ERR_INVALID_LOCALE` (D4, D12) | BC02 |
+| P7 | Check the actual output of flutter_ilib DateFmt for invalid locale strings and for locales without data, and whether to introduce `ILIBX_ERR_INVALID_LOCALE` (D4, D12) | BC02 |
 | P8 | A way to change the data path for development and testing (D8) | LLD §6 #6 |
 | P9 | ~~Format of the start and end of AM/PM ranges~~ Decided: `"HH:MM"` strings, as in flutter_ilib (2026-11-30, §2.1 "Results and shape") | FR4-4 |
 | P11 | Apply the † principles of §2.1 (results and shape) and the FR14-1 wording revision to the HLD. Compatibility is already in HLD §5.4 | HLD §3.2, §5.4 |
