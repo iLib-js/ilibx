@@ -1,11 +1,11 @@
-<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob 261f412b0848 -->
+<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob 277b8478331a -->
 # (Proposal) Locale Data Lookup: Locale Chain and Merge
 
 > **Korean version**: [ko/locale_data_lookup_proposal.md](../ko/locale_data_lookup_proposal.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
 
 | Date | Changes |
 |---|---|
-| 2026-11-30 | First draft (in progress) |
+| 2026-12-15 | Initial draft |
 
 > **About this document**: This is **a proposal for review**, not a final specification. It is a draft to fill [HLD](HLD_ilibx.md) FR1-4 (locale data lookup) and [LLD](LLD_ilibx.md) §5.2.5 (currently TBD), and it is tied to HLD §7 #17 (how locale data is handled). Only what is agreed in review moves into the LLD. This document alone does not close any open issue.
 >
@@ -33,7 +33,7 @@ Mapping `locale.bin` (API proposal §2.3) and finding a value for a locale are s
 
 | Premise | Effect on this document |
 |---|---|
-| **The `locale.bin` format does not need to have the same shape as the flutter_ilib data. Only the resulting values must be the same** (BC02) | We are free to choose how to split files and what to pre-merge. The criterion is passing the comparison test in §6 |
+| **The `locale.bin` format does not need to have the same shape as the flutter_ilib data. Only the resulting values must be the same** (BC02) | How files are split and what is pre-merged can be chosen freely. The criterion is passing the comparison test in §6 |
 | **`locale.bin` is built by datagen before distribution, and is installed on webOS in the same package as `libilibx.so`** (TC03). It is not built on the device or during the app build | One installed file must handle **every locale string** an app can pass. So combinations with no file (`en-KR` in §2.2) must also get their results from that file alone |
 
 In this document, "at generation time" means the datagen run before distribution. At which stage (build / release) datagen runs is decided in LLD §6 #3.
@@ -143,11 +143,11 @@ Some code depends on this order. Plural rules (`rules.entries` in `plural_utils.
 | Path not in the merged copy | Each getter uses the default written in its code (`'.'` in `getDecimalSeparator`, etc.) |
 | File exists but has not been read yet | `_mergeFromCache` returns null. This state comes from asynchronous loading and does not exist in ilibx (every document is mapped from the start) |
 
-ilibx must match all of these except the last case, that is, **flutter_ilib after loading has finished**. The flutter_ilib test expectations are also results after loading has finished.
+Except for the last case, ilibx must behave like **flutter_ilib after loading has finished**. The flutter_ilib test expectations are also results after loading has finished.
 
 ## 3. Approaches Considered
 
-Because the format is free (§1.3), the options are divided by "how much is merged at generation time and from where the device combines".
+Because the format is free (§1.3), the options are divided by where the line falls between merging at generation time and combining on the device.
 
 ### 3.1 Option A1: Pre-merge Only Locales That Have a Source File (Unsuitable)
 
@@ -161,7 +161,7 @@ Because the format is free (§1.3), the options are divided by "how much is merg
 - **Why unsuitable:**
   - `locale.bin` is about 4–5 times the size of option B (estimated 8.8 MB vs 1.9 MB, §3.4).
   - Each added language or region document multiplies the number of combinations.
-  - Matching results is checked by the same §6 test anyway, so the size cost is large compared with removing the device rules.
+  - Matching results is checked by the same §6 test anyway, so the size cost is large compared with the benefit of removing the device rules.
 
 ### 3.3 Option B: Runtime Chain Lookup (Proposed)
 
@@ -225,7 +225,7 @@ The rules for finding key `k` in a merged view are as follows. The nodes of the 
 | A map, and a map was already found | Put this map in the new view too and go to the next node |
 | Not a map, and a map was already found | **Stop here.** This value and the more general nodes were replaced as a whole by the more specific map |
 
-After the check, the result is "one value", "a new merged view of map nodes", or "missing". The next key of the path is looked up in the new merged view with the same rules.
+After all nodes are checked, the result is "one value", "a new merged view of map nodes", or "missing". The next key of the path is looked up in the new merged view with the same rules.
 
 **Example 1:** `dateformats.gregorian.order` for `en-US`
 
@@ -282,9 +282,9 @@ The defaults used when a path is not found are not in the data but in the **flut
 
 **Why flutter_ilib caches the merged copy:** In flutter_ilib, data exists only as heap `Map`s parsed from JSON. Building the merged copy is the way data gets into memory, and the cache (`_localeDataMap`) exists to avoid parsing and merging again. The `en-US` merged copy is about 818 KB as JSON. Most of it is `root` sections that do not depend on the locale (`localematch` 605 KB, `zoneinfo` 74 KB, etc.). This memory is allocated separately in each process.
 
-**Why ilibx does not keep the same cache:** ilibx data is already in memory through mmap (memory map). mmap maps a file into the process address space: only the pages accessed are loaded, and processes that map the same file share the same physical memory (page cache). A merged-copy cache saves only the cost of a few more chain lookups, and in exchange it creates a heap copy per locale × process and loses the sharing benefit (HLD QA01). This does not mean the cache has zero benefit; the judgment is that the benefit is small compared with the cost. This judgment is confirmed by the Q3 measurement.
+**Why ilibx does not keep the same cache:** ilibx data is already in memory through mmap (memory map). mmap maps a file into the process address space: only the pages accessed are loaded, and processes that map the same file share the same physical memory (page cache). A merged-copy cache saves only the cost of a few more chain lookups, and in exchange it creates a heap copy per locale × process and loses the sharing benefit (HLD QA01). This does not mean the cache has zero benefit; the judgment is that the benefit is small compared with the cost. This judgment is to be confirmed by the Q3 measurement.
 
-**Instead, needed values are looked up in advance when the object is created.** flutter_ilib also fixes frequently used values in the constructor. For example, the `ILibDateFmt` constructor takes out `_formats`, `_sysres` and `_dayPeriods`, and builds template tokens with `_initTemplate()` and `_tokenize`. ilibx does the same work at the same point.
+**Instead, needed values are looked up in advance when the object is created.** flutter_ilib also prepares frequently used values in its constructor. For example, the `ILibDateFmt` constructor takes out `_formats`, `_sysres` and `_dayPeriods`, and builds template tokens with `_initTemplate()` and `_tokenize`. ilibx does the same work at the same point.
 
 | When | What ilibx does | What stays in the object |
 |---|---|---|
@@ -353,7 +353,7 @@ The byte-level format is decided in LLD §5.5 (TBD). This section lists only wha
 
 ## 6. Verification
 
-The flutter_ilib test expectations (BC02) check only final results, so a mistake in the lookup rules can hide in paths that the tests do not cover. So there is a separate **test that compares merge results with lookup results across all data**. This test runs on the build machine that can read JSON (the datagen side) (TC09).
+The flutter_ilib test expectations (BC02) check only final results, so a mistake in the lookup rules can hide in paths that the tests do not cover. So a separate test **compares merge results with lookup results across all data**. This test runs on the build machine that can read JSON (the datagen side) (TC09).
 
 | Step | Contents |
 |---|---|
@@ -379,7 +379,7 @@ In either case, the reference implementation of the §6 test is fixed to **the f
 
 | # | Contents | Related |
 |---|---|---|
-| Q1 | Whether to adopt option B (runtime chain lookup). The size and complexity judgment against option A2 (pre-merge every combination) | HLD FR1-4, QA04, LLD §5.2.5 |
+| Q1 | Whether to adopt option B (runtime chain lookup). Judged on size and complexity against option A2 (pre-merge every combination) | HLD FR1-4, QA04, LLD §5.2.5 |
 | Q2 | Whether to add a process-wide cache of locale chains (§4.6 ②). Computing it per object without a cache also works; this matters only for usage patterns that create objects often | LLD §6 #13 |
 | Q3 | The target lookup cost of one getter call and how to measure it (binary searches: up to 7 documents × path depth) | HLD QA03, §7 #15 |
 | Q4 | How to keep both the search index and the original key order of maps in `locale.bin` | LLD §5.5, §6 #4 |

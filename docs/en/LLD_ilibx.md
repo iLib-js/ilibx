@@ -1,11 +1,11 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob 078a616b4179 -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob 0daad65d2c38 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
 
 | Date | Changes |
 |---|---|
-| 2026-12-02 | First draft (in progress) |
+| 2026-12-15 | Initial draft |
 
 > **About this document**: This is the detailed design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
 >
@@ -139,7 +139,7 @@ The quality attribute scenarios are in [HLD §3.3](HLD_ilibx.md#architectural-dr
 | QA05 | TC-QA05 | §4 |
 | QA06 | TC-QA06 | §4. Measurement tool TBD |
 | QA07 | TC-QA07 | TBD (a test that calls from several threads at the same time) |
-| QA08 | TC-QA08 | TBD (run the same test vectors as a C test and as an ilibx-rust test; how the test vectors are brought in is §6 #16) |
+| QA08 | TC-QA08 | TBD (run the same test vectors as a C test and as an ilibx-rust test; how the test vectors are brought in is decided in §6 #16) |
 | QA09 | TC-QA09 | Review (no OS-specific code outside ilibx-ffi) |
 | QA10 | TC-QA10 | TBD (check datagen output with an exclusion list and overlays) |
 | QA11 | TC-QA11 | §4 |
@@ -151,7 +151,7 @@ TBD.
 <a id="implementation-rules"></a>
 ## 4. Implementation Rules
 
-How the technical constraints of the HLD are kept in the code and in CI. The constraints themselves are in [HLD §3.1](HLD_ilibx.md#architectural-drivers); this table lists only the additional rules not in the HLD and how each constraint is checked. The CI configuration is in `.github/workflows/ci.yml`.
+This chapter describes how the technical constraints of the HLD are kept in the code and in CI. The constraints themselves are in [HLD §3.1](HLD_ilibx.md#architectural-drivers); this table lists only the additional rules not in the HLD and how each constraint is checked. The CI configuration is in `.github/workflows/ci.yml`.
 
 **[Table 4-1]** Implementation rules
 
@@ -201,7 +201,7 @@ Option under review: ilibx-ffi gets the system time zone (`local`) from libc `lo
 
 TBD. To be filled in during implementation.
 
-Option under review: on the first API call, map `locale.bin` and check its header (magic number, format version) (FR1-1). Whether apps call an initialization function is §6 #22; whether to check CRC is §6 #5.
+Option under review: on the first API call, map `locale.bin` and check its header (magic number, format version) (FR1-1). Whether apps must call an initialization function is decided in §6 #22; whether to check CRC is decided in §6 #5.
 
 #### 5.2.3 Locale Change Sequence
 
@@ -231,13 +231,13 @@ Option under review: the mapping is kept until the process ends and is never rel
 
 TBD. To be filled in during implementation.
 
-Option under review: process in the order data selection (exclusion list), deduplication, encoding, and report the size of each kind of data (FR16-1).
+Option under review: process the data in this order: selection (exclusion list), deduplication and encoding, then report the size of each kind of data (FR16-1).
 
 ### 5.3 Physical Perspectives
 
 TBD. The deployment direction is in [HLD §5.3](HLD_ilibx.md#architecture-design); distribution and packaging details are not decided.
 
-Location of `locale.bin`: on Linux, it is `/usr/share/ilibx/locale.bin` (HLD TC03).
+Location of `locale.bin`: on Linux, `/usr/share/ilibx/locale.bin` (HLD TC03).
 
 How to check sharing: confirm that `libilibx.so.1` is in the app's dynamic dependencies (NEEDED), that the app has no core symbols, and that several apps map the same `.so` and `locale.bin` (HLD §7 #19).
 
@@ -262,13 +262,13 @@ The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#op
 | 3 | When to generate (at build time / at release time) | §5.2.8 |
 | 4 | Width of key numbers (u16 / u32) | §5.5 |
 | 5 | Whether to check CRC32 when mapping | §5.2.2 |
-| 6 | Handling when `locale.bin` is missing or corrupted | §5.2.2, §5.2.7 |
+| 6 | Handling when `locale.bin` is missing or corrupt | §5.2.2, §5.2.7 |
 | 7 | Decide which sections to exclude (features left out of the native API scope, MCU profile) | FR16-1, HLD §7 #1, #18 |
 | 8 | Case conversion method | FR12-1 |
 | 9 | Whether libm trigonometric results match Dart | FR4-2 |
 | 10 | How locales are given: whether there is a global current locale, and how locale changes and the default locale are handled. To be checked during implementation against iLib and flutter_ilib (which keep a global current locale) | FR1-2, FR1-3 |
 | 11 | Scope of thread-safety guarantees for handles (`Send`/`Sync`) | §5.2.1 |
-| 12 | List of C functions, error codes, handling of small buffers | §5.4 |
+| 12 | List of C functions, error codes, handling of buffers that are too small | §5.4 |
 | 13 | Whether to have a global chain cache | §5.2.4 (TBD) |
 | 16 | How to bring the data source and expectations into the repository | §5.1.3 |
 | 22 | Whether there is an initialization function: whether apps must call an initialization function before using the API, and whether a "ready" state is kept | FR1-1, §5.2.2 |

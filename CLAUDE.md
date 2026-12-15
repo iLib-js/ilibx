@@ -21,7 +21,7 @@ Undecided items are listed in HLD §7 and LLD §6 (open issues; the numbers are 
 
 ## Design documents
 
-Korean documents follow the writing rules in `docs/writing_guide_ko.md` (style, terms, expressions). When a review settles a new wording rule, add it there. That file is Korean-only and sits outside `docs/ko/`, so it has no English edition.
+Korean documents follow the writing rules in `docs/writing_guide_ko.md` (style, terms, expressions). When a review settles a new wording rule, add it there. That file is Korean-only and sits outside `docs/ko/`, so it has no English edition. English editions follow `docs/writing_guide_en.md` (translation, phrasing, terms), which is English-only in the same way; add new English wording rules there.
 
 Each language has its own directory with the same file names: `docs/ko/` (Korean) and `docs/en/` (English). `docs/ko/HLD_ilibx.md` and `docs/ko/LLD_ilibx.md` are the sources; `docs/en/HLD_ilibx.md` and `docs/en/LLD_ilibx.md` are translated from them. Put each change at the right level: goals, constraints, requirements, component boundaries and design decisions go in the HLD; anything inside a component goes in the LLD.
 
@@ -31,7 +31,7 @@ Links between documents use the bare file name (`LLD_ilibx.md#detailed-design`),
 
 While a document is under review, both editions are kept, with the Korean file as the source. Whether the Korean editions are kept after review, and which language is the source if they are, is undecided; do not settle it on your own. If a Korean edition is dropped: delete `docs/ko/<name>.md`, and in `docs/en/<name>.md` drop the `translated-from` marker and the note linking to the Korean edition; edit the English file directly from then on. `docs/en/` stays where it is even if `docs/ko/` becomes empty; do not move the English files back to `docs/`.
 
-Never edit an English edition alone while its Korean source exists: apply any change, including English review feedback, to the Korean source first. Each English file's first line records the source version: `<!-- translated-from: <ko path> blob <id> -->`. Keep inline code ASCII-only (e.g. `<item>`, not `<항목>`); the sync check compares inline code verbatim.
+Never edit an English edition alone while its Korean source exists: apply any change, including English review feedback, to the Korean source first. The one exception is an English-only wording fix (grammar, word choice, literal phrasing) that leaves the meaning of the Korean source unchanged: make it in the English file alone, keep the marker as it is, and list the fixes for the user. Each English file's first line records the source version: `<!-- translated-from: <ko path> blob <id> -->`. Keep inline code ASCII-only (e.g. `<item>`, not `<항목>`); the sync check compares inline code verbatim.
 
 ### Whenever you edit a `docs/ko/*.md` that has an English edition
 

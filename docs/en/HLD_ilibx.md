@@ -1,11 +1,11 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob 6c202c89a156 -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob 8b89959c14d6 -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
 
 | Date | Changes |
 |---|---|
-| 2026-12-02 | First draft (in progress) |
+| 2026-12-15 | Initial draft |
 
 > **About this document**: This is the high-level design (HLD) of ilibx. It sets out the goals of ilibx, the reasons for choosing this structure, and the boundaries between components. Details such as component internals, sequences, the list of C functions and the data format are covered in the [LLD](LLD_ilibx.md). If the two documents disagree, fix this document first and then align the LLD.
 >
@@ -20,7 +20,7 @@ ilibx is an i18n library for native apps such as Rust apps, LVGL apps and C apps
 
 It is implemented by porting the logic of flutter_ilib v2.0 (pure Dart) to Rust. A device holds only one library and one data file, and all apps share them. Custom data needed for a platform or product is merged into the base locale data at build time.
 
-In the long term, the goal is a next-generation iLib that replaces iLib regardless of language or platform. The first version covered by this document, however, targets only native apps and does not include other environments such as JS/TS or browsers. In return, the core, the C ABI and the `locale.bin` format contain no assumptions that presuppose a particular platform such as webOS. This is so that the structure does not have to be redesigned when the targets widen later.
+In the long term, the goal is a next-generation iLib that replaces iLib regardless of language or platform. The first version covered by this document, however, targets only native apps and does not include other environments such as JS/TS or browsers. Even so, the core, the C ABI and the `locale.bin` format make no assumptions about a particular platform such as webOS. This is so that the structure does not have to be redesigned when the targets widen later.
 
 This document describes the goals of ilibx and its architectural drivers (constraints, functional requirements, quality attributes), the system boundary, the relationships between components, and the main design decisions with their rationale. Detailed design is covered in the LLD and the review proposals, and none of them goes beyond the scope set by the HLD.
 
@@ -77,7 +77,7 @@ Terms about the internal structure of `locale.bin` (document, locale chain, valu
 | Language binding | Code that lets an app's language call the C ABI. Examples: ilibx-rust, the Dart FFI binding. C / LVGL apps use `ilibx.h` directly and do not need it |
 | Platform layer | The package that wraps ilibx-core and passes it the values obtained from the platform (an OS or an MCU environment). In the initial version this is ilibx-ffi; the MCU one is decided in §7 #18 |
 | OS | The operating system from which ilibx-ffi obtains values such as files, the clock and the time zone. Examples: webOS (initial target), other Linux distributions, macOS, Windows |
-| crate / Cargo package | A unit of code that the Rust build tool (Cargo) builds at once |
+| crate / Cargo package | A unit of code that the Rust build tool (Cargo) builds as one unit |
 | cdylib | The form of a Rust shared library exposed through the C ABI. `libilibx.so` takes this form |
 | soname | The name of a shared library with its ABI version (`libilibx.so.1`) |
 | `no_std` | A declaration that the code does not use `std`, the part of the Rust standard library that needs an OS, and uses only `core` (and `alloc` if needed). Files, time, threads and so on cannot be used |
@@ -91,7 +91,7 @@ Terms about the internal structure of `locale.bin` (document, locale chain, valu
 
 ### 2.1 Goals
 
-ilibx aims to be a native i18n library that meets all of the following six goals. The basic premise is to produce the same results as iLib and flutter_ilib on webOS for the same locale and the same input (BC02).
+ilibx aims to be a native i18n library that meets all of the following six goals. The basic premise is to produce the same results as webOS's existing iLib and as flutter_ilib for the same locale and the same input (BC02).
 
 1. Extensibility: easy to support new languages (Rust, C and so on) and new OSes. Also consider OS-less MCUs
 2. Custom data: custom data for a platform or product can be merged on top of the base locale data at build time. Per-app overrides at runtime are not needed
@@ -134,10 +134,10 @@ The implementation rules for keeping each constraint, and how they are checked, 
 | TC02 | Exposed through the C ABI | The only public interface is the C ABI. Rust apps also call the C ABI through ilibx-rust |
 | TC03 | Shared library + one shared data file | One shared library (`libilibx.so`, cdylib) and one `locale.bin` per device. Both are shipped in the same release and the same package. ilibx-ffi sets the location of `locale.bin` per OS (LLD §5.3) |
 | TC04 | Single version | Apps do not statically include the core logic. ilibx-rust does not have ilibx-core or ilibx-ffi as Cargo dependencies; it holds only the C function declarations and links to `libilibx.so` dynamically at runtime |
-| TC05 | Core is `no_std` + alloc | ilibx-core does not use OS features (files, mmap, clock, time zone, environment variables, threads) directly. The platform layer obtains such values and pass them in as arguments, and data comes in only as `&[u8]`. Of the Rust standard library, only `core` and `alloc` are used |
+| TC05 | Core is `no_std` + alloc | ilibx-core does not use OS features (files, mmap, clock, time zone, environment variables, threads) directly. The platform layer obtains such values and passes them in as arguments, and data comes in only as `&[u8]`. Of the Rust standard library, only `core` and `alloc` are used |
 | TC06 | Minimum Rust version | The minimum supported version (`rust-version`) is 1.85 and the edition is 2024 |
-| TC07 | Target platform | The initial target is webOS Linux (armv7). Development and testing on x86_64 Linux. Other native platforms (other Linux distributions, macOS, Windows and so on) are kept supportable by the structure but are outside the initial scope (§7 #21). MCUs are only considered as a possibility |
-| TC08 | Minimal dependencies | Keep external crates to a minimum. Before adding one, first check that it supports `no_std` and does not depend on ICU, and pin `Cargo.lock` |
+| TC07 | Target platform | The initial target is webOS Linux (armv7). Development and testing are done on x86_64 Linux. Other native platforms (other Linux distributions, macOS, Windows and so on) are kept supportable by the structure but are outside the initial scope (§7 #21). MCUs are only considered as a possibility |
+| TC08 | Minimal dependencies | Keep external crates to a minimum. Before adding one, first check whether it supports `no_std` and whether it depends on ICU, and pin `Cargo.lock` |
 | TC09 | No JSON parser on the device | JSON is read only by the generator on the build machine. The `.so` on the device reads only `locale.bin` |
 
 \*TC: Technical Constraint
@@ -150,9 +150,9 @@ The FR IDs of the flutter_ilib LLD (FR1–FR13) are reused as they are, so the r
 
 | Group | ID | Function | Description |
 |---|---|---|---|
-| Data loading | FR1-1 | Initial data loading | Whether apps must call an initialization function before using the API, and whether a "ready" state is kept, is TBD (LLD §6 #22) |
+| Data loading | FR1-1 | Initial data loading | Whether apps must call an initialization function before using the API, and whether a "ready" state is kept, are TBD (LLD §6 #22) |
 | | FR1-2 | Locale change | How a locale change is handled (including whether there is a global current locale) is TBD (LLD §6 #10) |
-| | FR1-3 | Default locale | How to handle the default locale is TBD (LLD §6 #10) |
+| | FR1-3 | Default locale | How the default locale is handled is TBD (LLD §6 #10) |
 | | FR1-4 | Locale data lookup | Give the same result as the locale data merge in iLib and flutter_ilib. The details depend on the data source form and are TBD (LLD §5.2.5, §7 #17) |
 | | FR1-5 | Releasing locale data | Not applicable. Apps do not need to release locale data |
 | Locale | FR2-1 | BCP-47 parsing | Parse, normalize and validate locale tags |
@@ -177,7 +177,7 @@ The FR IDs of the flutter_ilib LLD (FR1–FR13) are reused as they are, so the r
 | | FR9-3 | RTL output | Output direction marks suitable for RTL locales |
 | Country | FR10-1 | Country lookup | Country code ↔ localized name, and the list |
 | Script | FR11-1 | Script metadata | Return script information (code, name, direction and so on) |
-| Case | FR12-1 | Case conversion | Convert case following language-specific rules. How it is handled is LLD §6 #8 |
+| Case | FR12-1 | Case conversion | Convert case following language-specific rules. How it is handled is decided in LLD §6 #8 |
 | Version | FR13-1 | Version information | Return the library version and the data version (source information) |
 | C ABI | FR14-1 | Formatter lifecycle | Formatters are handled through three functions: create, use and free |
 | | FR14-2 | Returning results | Results are written as UTF-8 into a buffer supplied by the caller. Behavior when the buffer is too small is TBD |
@@ -200,14 +200,14 @@ The quality attributes are grouped into seven categories (Transparency, Consiste
 
 | ID | Category | Attribute | Scenario | Difficulty | Importance |
 |---|---|---|---|---|---|
-| QA01 | Performance | Memory (sharing effect) | When the number of running apps of the same function goes from one to two, the increase in total PSS is smaller than with the JSON approach. Target TBD | TBD | TBD |
+| QA01 | Performance | Memory (sharing effect) | When the number of running apps that do the same work goes from one to two, the increase in total PSS is smaller than with the JSON approach. Target TBD | TBD | TBD |
 | QA02 | Performance | Performance (first call) | Time until the first API call completes (including memory-mapping `locale.bin`). Target TBD | TBD | TBD |
 | QA03 | Performance | Performance (date formatting) | Average time of one `format()` call when the formatter is reused. Target TBD (reference: flutter_ilib v2.0 O26 309 µs/op; iLib JS (Node) to be measured) | TBD | TBD |
 | QA04 | Performance | Size | Size of `libilibx.so` and `locale.bin`. Target TBD (measured after a real `locale.bin` is built) | TBD | TBD |
 | QA05 | Reliability | Safety | Invalid data or input returns an error code without a panic | TBD | TBD |
 | QA06 | Reliability | Test coverage | Test coverage of each package and file is at or above the target. Target TBD (reference: 80% in a review proposal) | TBD | TBD |
 | QA07 | Portability | Thread safety and re-entrancy | The C functions of `libilibx.so` are safe to call at the same time from different threads, and return the same result for the same input. No hidden global mutable state is kept. The exception is the one-time memory mapping of `locale.bin` (FR1-1), which is synchronized and does not affect results. Results for the `local` time zone (FR6-2) may change with the OS time zone setting and the current time; this is not treated as a violation of this attribute. The scope of thread-safety guarantees for handles is decided in LLD §6 #11. Async-signal safety is not guaranteed | TBD | TBD |
-| QA08 | Consistency | Matching results across bindings | Calling C directly and going through ilibx-rust (and other bindings later) give the same results for the same test vectors (flutter_ilib expected values). The binding layer (string and buffer conversion) does not change results | TBD | TBD |
+| QA08 | Consistency | Matching results across bindings | Calling the C functions directly from C and calling them through ilibx-rust (and other bindings later) give the same results for the same test vectors (flutter_ilib expected values). The binding layer (string and buffer conversion) does not change results | TBD | TBD |
 | QA09 | Portability | Portability | Supporting a new native OS changes only the OS-specific parts of ilibx-ffi (file mapping, system time zone, location of `locale.bin`), not ilibx-core or the C functions | TBD | TBD |
 | QA10 | Flexibility | Data customization | A reduced `locale.bin` or a custom `locale.bin` is built from datagen input alone (exclusion list, overlays, FR16-1), without code changes | TBD | TBD |
 | QA11 | Compatibility | C ABI compatibility | An app built against an older `.so` runs on a newer `.so` with the same soname without being rebuilt (§5.4) | TBD | TBD |
@@ -305,7 +305,7 @@ graph TD
 |---|---|---|
 | ilibx-core | Core logic: formatting, calendars, time zones, plurals, looking up values in `locale.bin`. Everything ported from the flutter_ilib Dart code lives here. Does not use OS features directly (TC05) | None. Built into `libilibx.so` together with ilibx-ffi |
 | ilibx-ffi | The C ABI layer. The entry point every app calls: it exposes the C functions and converts input values into the form the core uses. It also opens `locale.bin` (mmap) and reads the system time zone. Everything that differs by OS lives here | `libilibx.so` (cdylib) |
-| ilibx-rust | Binding that lets Rust apps use ilibx without handling the C ABI directly. It handles string conversion, result buffer management and freeing. It holds no logic | None. Compiled into each Rust app executable |
+| ilibx-rust | A binding that lets Rust apps use ilibx without handling the C ABI directly. It handles string conversion, result buffer management and freeing. It holds no logic | None. Compiled into each Rust app executable |
 | datagen | Data generator. Converts the locale data source into `locale.bin` (FR16-1) | Executable (used only on the build machine) |
 | ilibx-dump | Data dump tool. Prints the contents of `locale.bin`, used to compare the generated result and looked-up values with the source JSON (FR16-2) | Executable (used only on the build machine) |
 
@@ -329,7 +329,7 @@ graph TD
 
 ### 5.2 Dynamic Perspectives
 
-**[Figure 5-2]** First Decomposition Diagram
+**[Figure 5-2]** Component & Connector Diagram
 
 ```mermaid
 graph LR
@@ -340,7 +340,7 @@ graph LR
     FFI -->|mmap| BIN[("locale.bin")]
 ```
 
-**[Table 5-2]** Connection responsibilities
+**[Table 5-2]** Connection Responsibilities
 
 | Connection | Responsibility |
 |---|---|
@@ -426,7 +426,7 @@ The candidates were narrowed to C and Rust. C++ would still need a C ABI layer a
 
 ### 6.3 AD03 Rust Apps Also Go Through the C ABI
 
-Exporting the Rust core through the C ABI and wrapping it in Rust again may look like a detour, but it follows directly from the goals. Keeping only one per device requires a dynamic library (goal 3); using the same version requires that apps do not include the core statically (goal 6); and supporting C, LVGL and Dart apps requires the C ABI as the public interface (goal 1). Rust has no ABI that is stable across compiler versions, so even Rust-to-Rust dynamic linking can only go through the C ABI.
+Exporting the Rust core through the C ABI and wrapping it in Rust again may look like a detour, but it follows directly from the goals. Keeping only one copy per device requires a dynamic library (goal 3); using the same version requires that apps do not include the core statically (goal 6); and supporting C, LVGL and Dart apps requires the C ABI as the public interface (goal 1). Rust has no ABI that is stable across compiler versions, so even Rust-to-Rust dynamic linking can only go through the C ABI.
 
 | Approach | Code sharing | Data sharing | Problems | Decision |
 |---|---|---|---|---|
@@ -436,7 +436,7 @@ Exporting the Rust core through the C ABI and wrapping it in Rust again may look
 | ④ A stable Rust-to-Rust ABI with abi_stable or similar | Shared | Shared | Adds an external crate dependency, and the C ABI is still needed, so two ABIs must be maintained | Rejected |
 | ⑤ IPC service | One service | Inside the service | IPC cost on every call. Not suitable for frequently called features such as date formatting | Rejected |
 
-The two-layer structure of a system library exposed through a C ABI plus language bindings is common (openssl, libgit2, sqlite and others), and internally libwebosi18n + webosi18n-rs already works the same way.
+The two-layer structure of a system library exposed through a C ABI plus language bindings is common (openssl, libgit2, sqlite and others), and in-house, libwebosi18n + webosi18n-rs works the same way.
 
 ### 6.4 AD04 The Core Is `no_std` + alloc
 
@@ -465,7 +465,7 @@ The two-layer structure of a system library exposed through a C ABI plus languag
 | Data file | `locale.bin` |
 | Tools | `ilibx-dump`, `datagen` |
 
-Name clashes and clashes of the C symbol prefix have not been checked yet (§7 #20).
+Clashes of the name and of the C symbol prefix have not been checked yet (§7 #20).
 
 <a id="open-issues"></a>
 ## 7. Open Issues

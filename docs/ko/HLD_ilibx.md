@@ -4,7 +4,7 @@
 
 | 날짜 | 변경 내용 |
 |---|---|
-| 2026-12-02 | 초안 (작성 중) |
+| 2026-12-15 | 초안 |
 
 > **이 문서에 대해**: ilibx의 상위 설계(HLD)다. 목표와 이 구성을 택한 이유, 구성 요소 사이의 경계를 정한다. 구성 요소 내부, 시퀀스, C 함수 목록, 데이터 형식 같은 세부는 [LLD](LLD_ilibx.md)에서 다룬다. 두 문서가 어긋나면 이 문서를 먼저 고치고 LLD를 맞춘다.
 >
@@ -328,7 +328,7 @@ graph TD
 
 ### 5.2 Dynamic Perspectives
 
-**[그림 5-2]** First Decomposition Diagram
+**[그림 5-2]** Component & Connector Diagram
 
 ```mermaid
 graph LR
