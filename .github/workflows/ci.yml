@@ -20,6 +20,9 @@ jobs:
           components: rustfmt, clippy
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      # ilibx-rust links to libilibx.so but has no Cargo dependency on
+      # ilibx-ffi (TC04), so build the library first.
+      - run: cargo build --locked -p ilibx-ffi
       - run: cargo test --workspace --locked
 
   # ilibx-core must stay no_std: build it for a target with no OS.
@@ -41,6 +44,8 @@ jobs:
       - run: cargo build --locked -p ilibx-ffi
       - run: readelf -d target/debug/libilibx.so | grep -q 'SONAME.*\[libilibx\.so\.1\]'
       - run: "! readelf -d target/debug/libilibx.so | grep -i icu"
+      # Two Rust apps share one libilibx.so.1 and one locale.bin (HLD §7 #19).
+      - run: ./scripts/poc-check-sharing.sh
 
   # No ICU dependency (HLD TC01).
   no-icu:
