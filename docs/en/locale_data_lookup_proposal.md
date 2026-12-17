@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob 277b8478331a -->
+<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob be047f96134e -->
 # (Proposal) Locale Data Lookup: Locale Chain and Merge
 
 > **Korean version**: [ko/locale_data_lookup_proposal.md](../ko/locale_data_lookup_proposal.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -371,7 +371,7 @@ HLD §7 #17 is about the form of the **source that datagen reads**. The `locale.
 | Source form | What datagen does | What to check |
 |---|---|---|
 | flutter_ilib form (`assets/locale/<locale>.json`) | One file becomes one chain-level document | This document as is |
-| iLib JS form (`js/data/locale/<locale>/<kind>.json`) | Collect the per-kind files of the same locale into one chain-level document (or into per-section documents) | Whether the chain rules and merge rules give the same results as flutter_ilib (Q5) |
+| iLib JS form (`locale/<locale>/<kind>.json` in the iLib JS release package) | Collect the per-kind files of the same locale into one chain-level document (or into per-section documents) | Whether the chain rules and merge rules give the same results as flutter_ilib (Q5) |
 
 In either case, the reference implementation of the §6 test is fixed to **the flutter_ilib merge result**. This keeps the BC02 baseline from shifting with the choice of source.
 

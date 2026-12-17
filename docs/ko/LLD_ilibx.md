@@ -19,7 +19,7 @@
 
 ### 1.2 문서의 범위
 
-대상: ilibx 초기 버전(v0.1.0 예정). 로케일 데이터 원본의 형태(flutter_ilib `assets/locale/` / iLib JS `js/data/locale/`)는 TBD다(HLD §7 #17). 기존 검토는 flutter_ilib `assets/locale/`(2.0.0 `de16084`)을 기준으로 했다.
+대상: ilibx 초기 버전(v0.1.0 예정). 로케일 데이터 원본의 형태(flutter_ilib `assets/locale/` / iLib JS 배포 패키지의 `locale/`)는 TBD다(HLD §7 #17). 기존 검토는 flutter_ilib `assets/locale/`(2.0.0 `de16084`)을 기준으로 했다.
 
 **포함**
 
