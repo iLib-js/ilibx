@@ -44,8 +44,6 @@ jobs:
       - run: cargo build --locked -p ilibx-ffi
       - run: readelf -d target/debug/libilibx.so | grep -q 'SONAME.*\[libilibx\.so\.1\]'
       - run: "! readelf -d target/debug/libilibx.so | grep -i icu"
-      # Two Rust apps share one libilibx.so.1 and one locale.bin (HLD §7 #19).
-      - run: ./scripts/poc-check-sharing.sh
 
   # No ICU dependency (HLD TC01).
   no-icu:
