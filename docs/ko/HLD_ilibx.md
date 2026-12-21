@@ -117,7 +117,7 @@ ilibx는 다음 여섯 조건을 모두 만족하는 Native i18n 라이브러리
 | BC01 | 오픈소스 라이선스 (Apache-2.0) | 저장소는 Apache License 2.0으로 배포한다. 기여와 재배포는 라이선스를 따른다 |
 | BC02 | iLib·flutter_ilib과 결과 일치 | 같은 로케일과 입력에 대해 iLib·flutter_ilib과 같은 결과를 낸다. 정확도보다 일치가 우선이다(예: 과거 날짜 서머타임도 iLib과 같게). 판단 기준은 flutter_ilib 테스트 기대값(21,527건). 기대값은 데이터 원본 형태(§7 #17)에 따라 바꾸지 않으며, 어느 형태를 고르든 이 기대값을 통과해야 한다. 기대값은 iLib JS 수정을 반영할 때만 flutter_ilib과 함께 갱신한다(BC04) |
 | BC03 | 지원 로케일 | flutter_ilib과 같은 로케일을 지원한다. 로케일 목록 확정 TBD (flutter_ilib 형태 기준 데이터 파일 252개) |
-| BC04 | 업스트림 버전 추종 | 현재 기준 버전은 flutter_ilib v2.0(iLib JS v15.0.0, CLDR 48.2 기준)이며, 로직은 여기서 옮긴다. 데이터 원본(flutter_ilib `assets/locale/` / iLib JS `js/data/locale/`)은 TBD(§7 #17). 기준 버전은 고정되어 있지 않다. 원본은 iLib JS이므로, iLib JS의 로직이나 데이터가 수정되면 그 수정을 기준으로 ilibx를 갱신한다. 이때 flutter_ilib도 함께 갱신해 두 라이브러리 사이에 누락되는 변경이 없게 하고 결과 일치(BC02)를 유지한다. 로직과 데이터는 함께 갱신한다 |
+| BC04 | 업스트림 버전 추종 | 현재 기준 버전은 flutter_ilib v2.0(iLib JS v15.0.0, CLDR 48.2 기준)이며, 로직은 여기서 옮긴다. 데이터 원본(flutter_ilib `assets/locale/` / iLib JS 배포 패키지의 `locale/`)은 TBD(§7 #17). 기준 버전은 고정되어 있지 않다. 원본은 iLib JS이므로, iLib JS의 로직이나 데이터가 수정되면 그 수정을 기준으로 ilibx를 갱신한다. 이때 flutter_ilib도 함께 갱신해 두 라이브러리 사이에 누락되는 변경이 없게 하고 결과 일치(BC02)를 유지한다. 로직과 데이터는 함께 갱신한다 |
 
 \*BC: Business Constraint
 
@@ -254,7 +254,7 @@ graph LR
 |---|---|
 | ilibx (`libilibx.so`) | 이 문서의 대상. C ABI로 날짜·숫자·시간대 등 로케일별 포맷과 정보를 제공한다 |
 | `locale.bin` | 빌드 시점에 만든 로케일 데이터. 읽기 전용 |
-| 로케일 데이터 원본 | 로케일 JSON. flutter_ilib `assets/locale/`(로케일별 파일) 또는 iLib JS `js/data/locale/`(로케일 디렉터리 아래 데이터 종류별 파일) 중 TBD |
+| 로케일 데이터 원본 | 로케일 JSON. flutter_ilib `assets/locale/`(로케일별 파일) 또는 iLib JS 배포 패키지의 `locale/`(로케일 디렉터리 아래 데이터 종류별 파일) 중 TBD |
 | datagen | JSON을 `locale.bin`으로 바꾸는 생성기. 빌드 머신에서만 실행 |
 | Rust 앱 | ilibx-rust로 ilibx를 쓰는 Native 앱 |
 | C / LVGL 앱 | `ilibx.h`를 포함해 C 함수를 직접 호출하는 앱 |
@@ -475,7 +475,7 @@ C ABI로 공개한 시스템 라이브러리 + 언어 바인딩의 2계층 구�
 |---|---|---|
 | 1 | Native API 범위 확정 (FR 목록) | §3.2 |
 | 15 | 품질 속성 목표값, 목표값을 정하는 기준, 벤치마크 절차 | §3.3, LLD §3.2 |
-| 17 | **로케일 데이터 처리 방식: flutter_ilib 형태(로케일별 파일 하나에 모든 데이터 종류) / iLib JS 형태(로케일 디렉터리 아래 데이터 종류별 파일).** 검토와 추가 조사 필요. 판단 기준: flutter_ilib 기대값(BC02) 통과. iLib JS 형태를 고르면 BC04의 현재 기준 버전과 같은 iLib JS 데이터를 쓴다 | BC02, BC04, FR1-4, §4, §6.5, LLD §5.1.2, §5.2.5, §5.2.8, §5.5 |
+| 17 | **로케일 데이터 처리 방식: flutter_ilib 형태(로케일별 파일 하나에 모든 데이터 종류) / iLib JS 형태(로케일 디렉터리 아래 데이터 종류별 파일).** 검토와 추가 조사 필요. 지금까지의 조사 결과, flutter_ilib `assets/locale/`은 iLib JS 데이터를 `ilib-assemble`로 묶어 만든 것이므로 두 형태의 원본 데이터는 같다. iLib JS 소스 트리의 `js/data/locale/`에는 빌드 전 조각 파일(`.jf`)만 있어 입력으로 쓸 수 없다. 판단 기준: flutter_ilib 기대값(BC02) 통과. iLib JS 형태를 고르면 BC04의 현재 기준 버전과 같은 iLib JS 데이터를 쓴다 | BC02, BC04, FR1-4, §4, §6.5, LLD §5.1.2, §5.2.5, §5.2.8, §5.5 |
 | 18 | MCU 지원 여부와, 지원한다면 제공할 기능 범위 | §2.1, TC07, §6.4 |
 | 19 | Rust 공유 구성 PoC: cdylib + ilibx-rust + 앱 2개로 실제 공유 여부 확인 (확인 방법은 LLD §5.3) | §5.3, TC03 |
 | 20 | ilibx 이름 중복(npm·crates.io·사내 저장소)과 C 심볼 접두어 `ilibx_` 충돌 확인 | §5.4, §6.6 |

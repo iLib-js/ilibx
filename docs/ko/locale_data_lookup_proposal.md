@@ -370,7 +370,7 @@ HLD §7 #17은 datagen이 **읽는 원본**의 형태를 정하는 문제다. `l
 | 원본 형태 | datagen이 할 일 | 확인할 것 |
 |---|---|---|
 | flutter_ilib 형태 (`assets/locale/<locale>.json`) | 파일 하나를 체인 단계 문서 하나로 | 이 문서 그대로 |
-| iLib JS 형태 (`js/data/locale/<locale>/<kind>.json`) | 같은 로케일의 종류별 파일을 모아 체인 단계 문서 하나로 (또는 섹션별 문서로) | 체인 규칙과 병합 규칙이 flutter_ilib과 같은 결과를 내는지 (Q5) |
+| iLib JS 형태 (배포 패키지의 `locale/<locale>/<kind>.json`) | 같은 로케일의 종류별 파일을 모아 체인 단계 문서 하나로 (또는 섹션별 문서로) | 체인 규칙과 병합 규칙이 flutter_ilib과 같은 결과를 내는지 (Q5) |
 
 어느 쪽이든 §6 테스트의 참조 구현은 **flutter_ilib의 병합 결과**로 고정한다. 그래야 BC02의 기준이 원본 선택에 따라 흔들리지 않는다.
 

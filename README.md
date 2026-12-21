@@ -25,9 +25,9 @@ On a device there is exactly one copy of the library and one copy of the data:
 | `include/` | C header `ilibx.h` (generated or hand-written: TBD, API proposal P10) | |
 | `tools/datagen` | Build-time converter: locale data source → `locale.bin` (source form TBD, HLD §7 #17) | build machine only |
 | `tools/ilibx-dump` | Prints the contents of a `locale.bin` | build machine only |
-| `data/` | Locale data input (flutter_ilib or iLib JS data; TBD, HLD §7 #17) | |
+| `data/` | Locale data input: pinned versions (`SOURCE`) and the `ilib-assemble` inputs (`assemble/`). How to rebuild the data: `data/README.md` (provisional, HLD §7 #17) | generated JSON goes to `build/` (not committed) |
 | `tests/` | Compatibility tests against flutter_ilib expected values | |
-| `scripts/` | `check-no-icu.sh` | |
+| `scripts/` | `check-no-icu.sh`, `generate-locale-json.sh` (runs ilib-assemble; see `data/README.md`) | |
 | `docs/en/` | Design documents: HLD, LLD and review proposals (English) | |
 | `docs/ko/` | Korean sources of the documents above (whether they are kept after review is undecided) | |
 | `tools/check_doc_sync.py` | Checks that each English doc matches its Korean source and that links stay within one language | |

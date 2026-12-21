@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob 8b89959c14d6 -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob 4b9cc5c1b738 -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -118,7 +118,7 @@ The structure that follows from these goals is **one shared `.so` + C ABI + one 
 | BC01 | Open-source license (Apache-2.0) | The repository is distributed under the Apache License 2.0. Contributions and redistribution follow the license |
 | BC02 | Same results as iLib and flutter_ilib | For the same locale and the same input, produce the same results as iLib and flutter_ilib. Matching takes priority over accuracy (e.g. daylight saving time for past dates must also match iLib). The baseline is the flutter_ilib test expectations (21,527 cases). The expectations do not change with the data source form (§7 #17); whichever form is chosen must pass them. The expectations are updated, together with flutter_ilib, only when a change in iLib JS is applied (BC04) |
 | BC03 | Supported locales | Support the same locales as flutter_ilib. The final locale list is TBD (252 data files in the flutter_ilib form) |
-| BC04 | Upstream version tracking | The current baseline is flutter_ilib v2.0 (based on iLib JS v15.0.0 and CLDR 48.2), and the logic is ported from it. The data source (flutter_ilib `assets/locale/` / iLib JS `js/data/locale/`) is TBD (§7 #17). The baseline is not fixed. iLib JS is the original, so when its logic or data changes, ilibx is updated based on that change. flutter_ilib is updated at the same time, so that no change is missed between the two libraries and the results keep matching (BC02). Logic and data are updated together |
+| BC04 | Upstream version tracking | The current baseline is flutter_ilib v2.0 (based on iLib JS v15.0.0 and CLDR 48.2), and the logic is ported from it. The data source (flutter_ilib `assets/locale/` / the iLib JS release package's `locale/`) is TBD (§7 #17). The baseline is not fixed. iLib JS is the original, so when its logic or data changes, ilibx is updated based on that change. flutter_ilib is updated at the same time, so that no change is missed between the two libraries and the results keep matching (BC02). Logic and data are updated together |
 
 \*BC: Business Constraint
 
@@ -255,7 +255,7 @@ graph LR
 |---|---|
 | ilibx (`libilibx.so`) | The subject of this document. Provides locale-specific formatting and information for dates, numbers, time zones and so on through the C ABI |
 | `locale.bin` | Locale data built at build time. Read-only |
-| Locale data source | Locale JSON. Either flutter_ilib `assets/locale/` (one file per locale) or iLib JS `js/data/locale/` (one file per kind of data under each locale directory); TBD |
+| Locale data source | Locale JSON. Either flutter_ilib `assets/locale/` (one file per locale) or the iLib JS release package's `locale/` (one file per kind of data under each locale directory); TBD |
 | datagen | The generator that turns JSON into `locale.bin`. Runs only on the build machine |
 | Rust app | A native app that uses ilibx through ilibx-rust |
 | C / LVGL app | An app that calls the C functions directly using `ilibx.h` |
@@ -476,7 +476,7 @@ The open-issue numbers are shared by the HLD and [LLD §6](LLD_ilibx.md#open-iss
 |---|---|---|
 | 1 | Decide the native API scope (FR list) | §3.2 |
 | 15 | Quality attribute targets, the criteria for setting them, and the benchmark procedure | §3.3, LLD §3.2 |
-| 17 | **How to handle locale data: the flutter_ilib form (one file per locale holding every kind of data) / the iLib JS form (one file per kind of data under each locale directory).** Needs review and further investigation. Criterion: pass the flutter_ilib expectations (BC02). If the iLib JS form is chosen, use iLib JS data of the same version as the current baseline in BC04 | BC02, BC04, FR1-4, §4, §6.5, LLD §5.1.2, §5.2.5, §5.2.8, §5.5 |
+| 17 | **How to handle locale data: the flutter_ilib form (one file per locale holding every kind of data) / the iLib JS form (one file per kind of data under each locale directory).** Needs review and further investigation. Findings so far: flutter_ilib `assets/locale/` is built from the iLib JS data with `ilib-assemble`, so both forms hold the same source data. `js/data/locale/` in the iLib JS source tree holds only pre-build fragment files (`.jf`) and cannot be used as input. Criterion: pass the flutter_ilib expectations (BC02). If the iLib JS form is chosen, use iLib JS data of the same version as the current baseline in BC04 | BC02, BC04, FR1-4, §4, §6.5, LLD §5.1.2, §5.2.5, §5.2.8, §5.5 |
 | 18 | Whether to support MCUs and, if so, the feature scope to provide on them | §2.1, TC07, §6.4 |
 | 19 | PoC of the Rust sharing setup: confirm whether sharing actually works with cdylib + ilibx-rust + two apps (how to check is in LLD §5.3) | §5.3, TC03 |
 | 20 | Check for name clashes of ilibx (npm, crates.io, internal repositories) and of the C symbol prefix `ilibx_` | §5.4, §6.6 |

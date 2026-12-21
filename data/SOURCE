@@ -1,0 +1,17 @@
+# Source of the ilibx locale data (HLD BC04).
+# scripts/generate-locale-json.sh reads the versions below; change them here
+# when the baseline is raised (see data/README.md).
+#
+# Provisional: the generation approach is under review (HLD §7 #17).
+
+# npm package with the iLib JS locale data and assemble.mjs.
+ILIB_VERSION=15.0.0
+
+# npm package with the ilib-assemble command-line tool.
+ILIB_ASSEMBLE_VERSION=1.5.2
+
+# data/assemble/ilib-inc.js and data/assemble/locales.json were copied from
+# this flutter_ilib commit (scripts/assemble_ilib/), so that the open-source
+# JSON generated here matches flutter_ilib assets/locale byte for byte.
+INPUTS_REPO=https://github.com/iLib-js/flutter_ilib
+INPUTS_COMMIT=de1608437fa74afcce028b2530dde307b554e00e

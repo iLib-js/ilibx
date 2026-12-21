@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob 0daad65d2c38 -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob 61df10728a0d -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -20,7 +20,7 @@ This document describes the detailed design that the implementation, verificatio
 
 ### 1.2 Scope
 
-Target: the first version of ilibx (planned as v0.1.0). The source form of locale data (flutter_ilib `assets/locale/` / iLib JS `js/data/locale/`) is TBD (HLD §7 #17). Earlier analysis was based on flutter_ilib `assets/locale/` (2.0.0 `de16084`).
+Target: the first version of ilibx (planned as v0.1.0). The source form of locale data (flutter_ilib `assets/locale/` / the iLib JS release package's `locale/`) is TBD (HLD §7 #17). Earlier analysis was based on flutter_ilib `assets/locale/` (2.0.0 `de16084`).
 
 **In scope**
 
