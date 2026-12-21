@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob 4b9cc5c1b738 -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob 60fb871c4002 -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,6 +6,7 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
+| 2026-12-21 | Applied the PR #1 review: the logic source, the baseline for matching results and the supported locales now follow iLib JS, and flutter_ilib is kept as a secondary reference. Added Ubuntu 24.04 or later (x86_64) to the initial targets |
 
 > **About this document**: This is the high-level design (HLD) of ilibx. It sets out the goals of ilibx, the reasons for choosing this structure, and the boundaries between components. Details such as component internals, sequences, the list of C functions and the data format are covered in the [LLD](LLD_ilibx.md). If the two documents disagree, fix this document first and then align the LLD.
 >
@@ -18,7 +19,7 @@
 
 ilibx is an i18n library for native apps such as Rust apps, LVGL apps and C apps. JS apps and Flutter apps get locale-appropriate date, number and time zone formatting from iLib JS and flutter_ilib respectively. The purpose of ilibx is to let native apps get the same results as these.
 
-It is implemented by porting the logic of flutter_ilib v2.0 (pure Dart) to Rust. A device holds only one library and one data file, and all apps share them. Custom data needed for a platform or product is merged into the base locale data at build time.
+It is implemented by porting the logic of the original, iLib JS, to Rust, with flutter_ilib v2.0 (pure Dart) as a secondary reference. A device holds only one library and one data file, and all apps share them. Custom data needed for a platform or product is merged into the base locale data at build time.
 
 In the long term, the goal is a next-generation iLib that replaces iLib regardless of language or platform. The first version covered by this document, however, targets only native apps and does not include other environments such as JS/TS or browsers. Even so, the core, the C ABI and the `locale.bin` format make no assumptions about a particular platform such as webOS. This is so that the structure does not have to be redesigned when the targets widen later.
 
@@ -41,7 +42,7 @@ Target: the first version of ilibx (planned as v0.1.0).
 
 **Out of scope (outside this project)**
 
-- The internal implementation of iLib JS and flutter_ilib (referenced only as the baseline for matching results)
+- The development and maintenance of iLib JS and flutter_ilib (ilibx uses iLib JS as the porting source and flutter_ilib as a secondary reference)
 - The internals of CLDR and ilib-assemble
 - Individual apps that use ilibx, LVGL itself, each platform (webOS and others) and its build system (Yocto and others)
 - Support for languages and platforms outside native apps, which belongs to the long-term goal (§1.1)
@@ -69,14 +70,14 @@ Terms about the internal structure of `locale.bin` (document, locale chain, valu
 | Term | Description |
 |---|---|
 | iLib | The JS i18n library of webOS. It has locale data processed from CLDR data and the formatting logic |
-| flutter_ilib | An i18n package for Flutter that ports iLib to Dart. The baseline that ilibx results must match |
+| flutter_ilib | An i18n package for Flutter that ports iLib to Dart. ilibx uses it as a secondary reference during porting and for comparing requirements (FR IDs) |
 | CLDR | Unicode Common Locale Data Repository. The origin of iLib locale data |
 | BCP-47 | The standard for locale tags (e.g. `ko-KR`, `zh-Hant-TW`) |
 | Script | The writing system used to write a language. In a locale tag it is written as an ISO 15924 code (e.g. `Hant` in `zh-Hant-TW`) |
 | C ABI | The C-style function calling convention. Almost every language can call other libraries this way, so it is used as the public interface of a shared library |
 | Language binding | Code that lets an app's language call the C ABI. Examples: ilibx-rust, the Dart FFI binding. C / LVGL apps use `ilibx.h` directly and do not need it |
 | Platform layer | The package that wraps ilibx-core and passes it the values obtained from the platform (an OS or an MCU environment). In the initial version this is ilibx-ffi; the MCU one is decided in §7 #18 |
-| OS | The operating system from which ilibx-ffi obtains values such as files, the clock and the time zone. Examples: webOS (initial target), other Linux distributions, macOS, Windows |
+| OS | The operating system from which ilibx-ffi obtains values such as files, the clock and the time zone. Examples: webOS and Ubuntu (initial targets), other Linux distributions, macOS, Windows |
 | crate / Cargo package | A unit of code that the Rust build tool (Cargo) builds as one unit |
 | cdylib | The form of a Rust shared library exposed through the C ABI. `libilibx.so` takes this form |
 | soname | The name of a shared library with its ABI version (`libilibx.so.1`) |
@@ -91,7 +92,7 @@ Terms about the internal structure of `locale.bin` (document, locale chain, valu
 
 ### 2.1 Goals
 
-ilibx aims to be a native i18n library that meets all of the following six goals. The basic premise is to produce the same results as webOS's existing iLib and as flutter_ilib for the same locale and the same input (BC02).
+ilibx aims to be a native i18n library that meets all of the following six goals. The basic premise is to produce the same results as webOS's existing iLib (iLib JS) for the same locale and the same input (BC02).
 
 1. Extensibility: easy to support new languages (Rust, C and so on) and new OSes. Also consider OS-less MCUs
 2. Custom data: custom data for a platform or product can be merged on top of the base locale data at build time. Per-app overrides at runtime are not needed
@@ -116,9 +117,9 @@ The structure that follows from these goals is **one shared `.so` + C ABI + one 
 | ID | Constraint | Description |
 |---|---|---|
 | BC01 | Open-source license (Apache-2.0) | The repository is distributed under the Apache License 2.0. Contributions and redistribution follow the license |
-| BC02 | Same results as iLib and flutter_ilib | For the same locale and the same input, produce the same results as iLib and flutter_ilib. Matching takes priority over accuracy (e.g. daylight saving time for past dates must also match iLib). The baseline is the flutter_ilib test expectations (21,527 cases). The expectations do not change with the data source form (§7 #17); whichever form is chosen must pass them. The expectations are updated, together with flutter_ilib, only when a change in iLib JS is applied (BC04) |
-| BC03 | Supported locales | Support the same locales as flutter_ilib. The final locale list is TBD (252 data files in the flutter_ilib form) |
-| BC04 | Upstream version tracking | The current baseline is flutter_ilib v2.0 (based on iLib JS v15.0.0 and CLDR 48.2), and the logic is ported from it. The data source (flutter_ilib `assets/locale/` / the iLib JS release package's `locale/`) is TBD (§7 #17). The baseline is not fixed. iLib JS is the original, so when its logic or data changes, ilibx is updated based on that change. flutter_ilib is updated at the same time, so that no change is missed between the two libraries and the results keep matching (BC02). Logic and data are updated together |
+| BC02 | Same results as iLib JS | For the same locale and the same input, produce the same results as iLib JS. Follow the iLib JS results even where they differ from real-world rules or from other libraries such as ICU (e.g. daylight saving time for past dates is calculated the same way as iLib JS). The baseline is the expectations of the iLib JS tests for features within the native API scope (§7 #1). The flutter_ilib test expectations (21,527 cases) serve as a secondary check; where they differ from the iLib JS expectations, iLib JS wins. The exception is data where the webOS custom data differs from the iLib JS data: its expectations are written in flutter_ilib, so the flutter_ilib expectations are used for it. The expectations do not change with the data source form (§7 #17); whichever form is chosen must pass them. The expectations are updated only when a change in iLib JS is applied (BC04) |
+| BC03 | Supported locales | Support the same locales as iLib JS. This includes every locale flutter_ilib supports. The final locale list is TBD |
+| BC04 | Upstream version tracking | The current baseline is iLib JS v15.0.0 (based on CLDR 48.2), and the logic is ported from it. flutter_ilib v2.0, which ports the same version, serves as a secondary reference. The data source (flutter_ilib `assets/locale/` / the iLib JS release package's `locale/`) is TBD (§7 #17). The baseline is not fixed. When the logic or data of iLib JS changes, ilibx is updated based on that change. flutter_ilib is updated at the same time, so that no change is missed between the two libraries. Logic and data are updated together |
 
 \*BC: Business Constraint
 
@@ -136,7 +137,7 @@ The implementation rules for keeping each constraint, and how they are checked, 
 | TC04 | Single version | Apps do not statically include the core logic. ilibx-rust does not have ilibx-core or ilibx-ffi as Cargo dependencies; it holds only the C function declarations and links to `libilibx.so` dynamically at runtime |
 | TC05 | Core is `no_std` + alloc | ilibx-core does not use OS features (files, mmap, clock, time zone, environment variables, threads) directly. The platform layer obtains such values and passes them in as arguments, and data comes in only as `&[u8]`. Of the Rust standard library, only `core` and `alloc` are used |
 | TC06 | Minimum Rust version | The minimum supported version (`rust-version`) is 1.85 and the edition is 2024 |
-| TC07 | Target platform | The initial target is webOS Linux (armv7). Development and testing are done on x86_64 Linux. Other native platforms (other Linux distributions, macOS, Windows and so on) are kept supportable by the structure but are outside the initial scope (§7 #21). MCUs are only considered as a possibility |
+| TC07 | Target platform | The initial targets are webOS Linux (armv7) and Ubuntu 24.04 or later (x86_64). Ubuntu is included so that ilibx can be developed and used without a webOS device. Other native platforms (other Linux distributions, macOS, Windows and so on) are kept supportable by the structure but are outside the initial scope (§7 #21). MCUs are only considered as a possibility |
 | TC08 | Minimal dependencies | Keep external crates to a minimum. Before adding one, first check whether it supports `no_std` and whether it depends on ICU, and pin `Cargo.lock` |
 | TC09 | No JSON parser on the device | JSON is read only by the generator on the build machine. The `.so` on the device reads only `locale.bin` |
 
@@ -144,7 +145,7 @@ The implementation rules for keeping each constraint, and how they are checked, 
 
 ### 3.2 Functional Requirements
 
-The FR IDs of the flutter_ilib LLD (FR1–FR13) are reused as they are, so the requirements of the two libraries can be compared one to one. Requirements that only ilibx has start at FR14. The detailed behavior of FR2–FR13 is the same as flutter_ilib (BC02), so this table states them only at the feature level. The native API scope is not decided yet (§7 #1), so the table below is a list of candidates. The LLD sections and test scenarios for each requirement are in [LLD §3](LLD_ilibx.md#requirements-traceability).
+The FR IDs of the flutter_ilib LLD (FR1–FR13) are reused as they are, so the requirements of the two libraries can be compared one to one. Requirements that only ilibx has start at FR14. The detailed behavior of FR2–FR13 is the same as iLib JS (BC02), so this table states them only at the feature level. The native API scope is not decided yet (§7 #1), so the table below is a list of candidates. The LLD sections and test scenarios for each requirement are in [LLD §3](LLD_ilibx.md#requirements-traceability).
 
 **[Table 3-3]** Functional Requirements
 
@@ -153,7 +154,7 @@ The FR IDs of the flutter_ilib LLD (FR1–FR13) are reused as they are, so the r
 | Data loading | FR1-1 | Initial data loading | Whether apps must call an initialization function before using the API, and whether a "ready" state is kept, are TBD (LLD §6 #22) |
 | | FR1-2 | Locale change | How a locale change is handled (including whether there is a global current locale) is TBD (LLD §6 #10) |
 | | FR1-3 | Default locale | How the default locale is handled is TBD (LLD §6 #10) |
-| | FR1-4 | Locale data lookup | Give the same result as the locale data merge in iLib and flutter_ilib. The details depend on the data source form and are TBD (LLD §5.2.5, §7 #17) |
+| | FR1-4 | Locale data lookup | Give the same result as the locale data merge in iLib JS. The details depend on the data source form and are TBD (LLD §5.2.5, §7 #17) |
 | | FR1-5 | Releasing locale data | Not applicable. Apps do not need to release locale data |
 | Locale | FR2-1 | BCP-47 parsing | Parse, normalize and validate locale tags |
 | | FR2-2 | Available locales | Return the list of locales in `locale.bin` |
@@ -162,7 +163,7 @@ The FR IDs of the flutter_ilib LLD (FR1–FR13) are reused as they are, so the r
 | | FR4-2 | Calendar-specific formatting | Format the date in the formatter's calendar |
 | | FR4-3 | Localized names and digits | Use localized names of date components and native digits |
 | | FR4-4 | Format metadata | Return the pattern, clock, calendar, component order and so on |
-| Calendar | FR5-1 | Calendar rules | Number of months, month lengths and leap-year rules for the calendars flutter_ilib supports |
+| Calendar | FR5-1 | Calendar rules | Number of months, month lengths and leap-year rules for the calendars that iLib JS supports and that fall within the native API scope (§7 #1) |
 | | FR5-2 | Conversion between calendars | Convert a date into a date of another calendar |
 | | FR5-3 | Unsupported calendars | Report with an error code |
 | Time zone | FR6-1 | Offset and daylight saving time | Compute offsets, daylight saving time and display names from iLib zoneinfo data. Not delegated to ICU |
@@ -207,7 +208,7 @@ The quality attributes are grouped into seven categories (Transparency, Consiste
 | QA05 | Reliability | Safety | Invalid data or input returns an error code without a panic | TBD | TBD |
 | QA06 | Reliability | Test coverage | Test coverage of each package and file is at or above the target. Target TBD (reference: 80% in a review proposal) | TBD | TBD |
 | QA07 | Portability | Thread safety and re-entrancy | The C functions of `libilibx.so` are safe to call at the same time from different threads, and return the same result for the same input. No hidden global mutable state is kept. The exception is the one-time memory mapping of `locale.bin` (FR1-1), which is synchronized and does not affect results. Results for the `local` time zone (FR6-2) may change with the OS time zone setting and the current time; this is not treated as a violation of this attribute. The scope of thread-safety guarantees for handles is decided in LLD §6 #11. Async-signal safety is not guaranteed | TBD | TBD |
-| QA08 | Consistency | Matching results across bindings | Calling the C functions directly from C and calling them through ilibx-rust (and other bindings later) give the same results for the same test vectors (flutter_ilib expected values). The binding layer (string and buffer conversion) does not change results | TBD | TBD |
+| QA08 | Consistency | Matching results across bindings | Calling the C functions directly from C and calling them through ilibx-rust (and other bindings later) give the same results for the same test vectors (the BC02 expectations). The binding layer (string and buffer conversion) does not change results | TBD | TBD |
 | QA09 | Portability | Portability | Supporting a new native OS changes only the OS-specific parts of ilibx-ffi (file mapping, system time zone, location of `locale.bin`), not ilibx-core or the C functions | TBD | TBD |
 | QA10 | Flexibility | Data customization | A reduced `locale.bin` or a custom `locale.bin` is built from datagen input alone (exclusion list, overlays, FR16-1), without code changes | TBD | TBD |
 | QA11 | Compatibility | C ABI compatibility | An app built against an older `.so` runs on a newer `.so` with the same soname without being rebuilt (§5.4) | TBD | TBD |
@@ -227,7 +228,7 @@ graph LR
         SRC --> GEN
     end
 
-    subgraph device["Device (native platform, initially webOS Linux)"]
+    subgraph device["Device (native platform, initially webOS Linux and Ubuntu)"]
         RUST["Rust app<br/>(ilibx-rust)"]
         CAPP["C / LVGL app<br/>(ilibx.h)"]
         FLUT["Flutter app<br/>(Dart FFI, later)"]
@@ -303,7 +304,7 @@ graph TD
 
 | Element | Responsibility | Output |
 |---|---|---|
-| ilibx-core | Core logic: formatting, calendars, time zones, plurals, looking up values in `locale.bin`. Everything ported from the flutter_ilib Dart code lives here. Does not use OS features directly (TC05) | None. Built into `libilibx.so` together with ilibx-ffi |
+| ilibx-core | Core logic: formatting, calendars, time zones, plurals, looking up values in `locale.bin`. All logic ported from iLib JS lives here. Does not use OS features directly (TC05) | None. Built into `libilibx.so` together with ilibx-ffi |
 | ilibx-ffi | The C ABI layer. The entry point every app calls: it exposes the C functions and converts input values into the form the core uses. It also opens `locale.bin` (mmap) and reads the system time zone. Everything that differs by OS lives here | `libilibx.so` (cdylib) |
 | ilibx-rust | A binding that lets Rust apps use ilibx without handling the C ABI directly. It handles string conversion, result buffer management and freeing. It holds no logic | None. Compiled into each Rust app executable |
 | datagen | Data generator. Converts the locale data source into `locale.bin` (FR16-1) | Executable (used only on the build machine) |
@@ -358,7 +359,7 @@ Sequences for initialization, formatting and data lookup, error handling and thr
 |---|---|
 | Device | One `libilibx.so.1` (shared library, C ABI) and one `locale.bin` (locale data) (TC03) |
 | App executable | For Rust apps, the ilibx-rust binding. The core logic and data are not included (TC04) |
-| Build machine, CI | datagen, ilibx-dump, the locale data source, the flutter_ilib test expectations |
+| Build machine, CI | datagen, ilibx-dump, the locale data source, the iLib JS test expectations, the flutter_ilib test expectations (secondary) |
 
 Whether sharing actually works is confirmed with a PoC (§7 #19). How to check it, and details such as install paths, package split and Yocto recipes, are covered in [LLD §5.3](LLD_ilibx.md#detailed-design).
 
@@ -476,12 +477,11 @@ The open-issue numbers are shared by the HLD and [LLD §6](LLD_ilibx.md#open-iss
 |---|---|---|
 | 1 | Decide the native API scope (FR list) | §3.2 |
 | 15 | Quality attribute targets, the criteria for setting them, and the benchmark procedure | §3.3, LLD §3.2 |
-| 17 | **How to handle locale data: the flutter_ilib form (one file per locale holding every kind of data) / the iLib JS form (one file per kind of data under each locale directory).** Needs review and further investigation. Findings so far: flutter_ilib `assets/locale/` is built from the iLib JS data with `ilib-assemble`, so both forms hold the same source data. `js/data/locale/` in the iLib JS source tree holds only pre-build fragment files (`.jf`) and cannot be used as input. Criterion: pass the flutter_ilib expectations (BC02). If the iLib JS form is chosen, use iLib JS data of the same version as the current baseline in BC04 | BC02, BC04, FR1-4, §4, §6.5, LLD §5.1.2, §5.2.5, §5.2.8, §5.5 |
+| 17 | **How to handle locale data: the flutter_ilib form (one file per locale holding every kind of data) / the iLib JS form (one file per kind of data under each locale directory).** Needs review and further investigation. Findings so far: flutter_ilib `assets/locale/` is built from the iLib JS data with `ilib-assemble`, so both forms hold the same source data. `js/data/locale/` in the iLib JS source tree holds only pre-build fragment files (`.jf`) and cannot be used as input. Criterion: pass the BC02 expectations. If the iLib JS form is chosen, use iLib JS data of the same version as the current baseline in BC04 | BC02, BC04, FR1-4, §4, §6.5, LLD §5.1.2, §5.2.5, §5.2.8, §5.5 |
 | 18 | Whether to support MCUs and, if so, the feature scope to provide on them | §2.1, TC07, §6.4 |
 | 19 | PoC of the Rust sharing setup: confirm whether sharing actually works with cdylib + ilibx-rust + two apps (how to check is in LLD §5.3) | §5.3, TC03 |
 | 20 | Check for name clashes of ilibx (npm, crates.io, internal repositories) and of the C symbol prefix `ilibx_` | §5.4, §6.6 |
-| 21 | Order and timing of widening the supported platforms beyond the initial target (webOS Linux): other Linux distributions, macOS, Windows and so on. Other languages and platforms of the long-term goal (§1.1), such as JS/TS and browsers/WASM, are decided after that | §1.1, TC07, §5.1 |
-
+| 21 | Order and timing of widening the supported platforms beyond the initial targets (webOS Linux, and Ubuntu 24.04 or later on x86_64): other Linux distributions, other architectures, macOS, Windows and so on. Other languages and platforms of the long-term goal (§1.1), such as JS/TS and browsers/WASM, are decided after that | §1.1, TC07, §5.1 |
 <a id="references"></a>
 ## 8. Reference
 
