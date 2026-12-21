@@ -5,7 +5,7 @@
 | 날짜 | 변경 내용 |
 |---|---|
 | 2026-12-15 | 초안 |
-| 2026-12-21 | PR #1 리뷰 반영: 로직 원본, 결과 일치 기준, 지원 로케일을 iLib JS 기준으로 바꾸고 flutter_ilib은 보조 참고로 둠. 초기 대상에 Ubuntu 24.04 이상(x86_64) 추가 |
+| 2026-12-21 | PR #1 리뷰 반영: 로직 원본, 결과 일치 기준, 지원 로케일을 iLib JS 기준으로 바꾸고 flutter_ilib은 보조 참고로 둠. 초기 대상에 Ubuntu 24.04 이상(x86_64) 추가. 언어 바인딩이 따를 조건 추가. 용어에 MCU 추가. QA03에서 첫 호출 제외. QA07을 Reliability로 옮기고 재진입성 정의. QA08 표현 보완 |
 
 > **이 문서에 대해**: ilibx의 상위 설계(HLD)다. 목표와 이 구성을 택한 이유, 구성 요소 사이의 경계를 정한다. 구성 요소 내부, 시퀀스, C 함수 목록, 데이터 형식 같은 세부는 [LLD](LLD_ilibx.md)에서 다룬다. 두 문서가 어긋나면 이 문서를 먼저 고치고 LLD를 맞춘다.
 >
@@ -77,6 +77,7 @@ ilibx는 Rust 앱, LVGL 앱, C 앱 같은 Native 앱을 위한 i18n 라이브러
 | 언어 바인딩 | 앱의 언어에서 C ABI를 호출할 수 있게 하는 코드. 예: ilibx-rust, Dart FFI 바인딩. C / LVGL 앱은 `ilibx.h`를 바로 쓰므로 필요 없다 |
 | 플랫폼 계층 | ilibx-core를 감싸 플랫폼(OS 또는 MCU 환경)에서 얻는 값을 코어에 넘기는 패키지. 초기 버전에서는 ilibx-ffi이며, MCU용은 §7 #18에서 정한다 |
 | OS | ilibx-ffi가 파일, 시각, 시간대 등의 정보를 얻어 오는 운영체제. 예: webOS와 Ubuntu(초기 대상), 그 밖의 Linux 배포판, macOS, Windows |
+| MCU | Microcontroller Unit. 메모리와 저장 공간이 작고, OS 없이 또는 작은 실시간 OS(RTOS) 위에서 프로그램이 동작하는 소형 프로세서. 초기 버전은 MCU를 지원하지 않으며, 나중에 지원할 수 있게 코어를 OS와 분리해 둔다(AD04, §7 #18) |
 | crate / Cargo 패키지 | Rust 빌드 도구(Cargo)의 빌드 단위가 되는 코드 묶음 |
 | cdylib | C ABI로 공개되는 Rust 공유 라이브러리 형태. `libilibx.so`가 이 형태다 |
 | soname | 공유 라이브러리의 ABI 버전이 붙은 이름 (`libilibx.so.1`) |
@@ -136,7 +137,7 @@ ilibx는 다음 여섯 조건을 모두 만족하는 Native i18n 라이브러리
 | TC04 | 단일 버전 | 앱이 코어 로직을 정적으로 포함하지 않는다. ilibx-rust는 ilibx-core·ilibx-ffi를 Cargo 의존성으로 두지 않고, C 함수 선언만 갖고 실행 시점에 `libilibx.so`를 동적 링크해 쓴다 |
 | TC05 | 코어는 `no_std` + alloc | ilibx-core는 OS 기능(파일, mmap, 시각, 시간대, 환경 변수, 스레드)을 직접 쓰지 않는다. 이런 값은 플랫폼 계층이 얻어 인자로 넘기며, 데이터는 `&[u8]`로만 받는다. Rust 표준 라이브러리 중 `core`와 `alloc`만 쓴다 |
 | TC06 | 최소 Rust 버전 | 최소 지원 버전(`rust-version`)은 1.85, edition은 2024로 둔다 |
-| TC07 | 대상 플랫폼 | 초기 대상은 webOS Linux (armv7)와 Ubuntu 24.04 이상 (x86_64). webOS 기기가 없어도 ilibx를 개발하고 쓸 수 있게 Ubuntu를 함께 둔다. 그 밖의 Native 플랫폼(그 밖의 Linux 배포판, macOS, Windows 등)은 구조상 지원할 수 있게 하되 초기 범위에는 넣지 않는다(§7 #21). MCU는 가능성만 고려 |
+| TC07 | 대상 플랫폼 | 초기 대상은 webOS Linux (armv7)와 Ubuntu 24.04 이상 (x86_64). webOS 기기가 없어도 ilibx를 개발하고 쓸 수 있게 Ubuntu를 함께 둔다. 그 밖의 Native 플랫폼(그 밖의 Linux 배포판, macOS, Windows 등)은 구조상 지원할 수 있게 하되 초기 범위에는 넣지 않는다(§7 #21). MCU는 초기 범위에 넣지 않는다(§7 #18) |
 | TC08 | 최소 의존 | 외부 crate는 최소로 둔다. 추가할 때는 `no_std` 지원 여부와 ICU 의존 여부를 먼저 확인하고 `Cargo.lock`을 고정한다 |
 | TC09 | 기기에 JSON 파서 없음 | JSON은 빌드 머신의 생성기에서만 읽는다. 기기의 `.so`는 `locale.bin`만 읽는다 |
 
@@ -202,12 +203,12 @@ flutter_ilib LLD의 FR ID(FR1~FR13)를 그대로 써서 두 라이브러리의 �
 |---|---|---|---|---|---|
 | QA01 | Performance | 메모리 (공유 효과) | 같은 기능의 앱을 1개에서 2개로 늘렸을 때 늘어나는 PSS 합계가 JSON 방식보다 작다. 목표값 TBD | TBD | TBD |
 | QA02 | Performance | 성능 (첫 호출) | 첫 API 호출(`locale.bin` 메모리 매핑 포함)까지 걸리는 시간. 목표값 TBD | TBD | TBD |
-| QA03 | Performance | 성능 (날짜 포맷) | 포맷터를 재사용할 때 `format()` 한 번의 평균 실행 시간. 목표값 TBD (참고: flutter_ilib v2.0 O26 309 µs/op, iLib JS(Node) 측정 예정) | TBD | TBD |
+| QA03 | Performance | 성능 (날짜 포맷) | 포맷터를 재사용할 때, 첫 호출을 뺀 `format()` 한 번의 평균 실행 시간. 목표값 TBD (참고: flutter_ilib v2.0 O26 309 µs/op, iLib JS(Node) 측정 예정) | TBD | TBD |
 | QA04 | Performance | 크기 | `libilibx.so`와 `locale.bin` 크기. 목표값 TBD (실제 `locale.bin`을 만든 뒤 측정) | TBD | TBD |
 | QA05 | Reliability | 안전성 | 잘못된 데이터나 입력이 주어져도 panic 없이 오류 코드를 반환한다 | TBD | TBD |
 | QA06 | Reliability | 테스트 커버리지 | 패키지·파일별 테스트 커버리지가 목표값 이상이다. 목표값 TBD (참고: 리뷰 제안 80%) | TBD | TBD |
-| QA07 | Portability | 스레드 안전성·재진입성 | `libilibx.so`의 C 함수는 여러 스레드에서 동시에 호출해도 안전하며, 같은 입력에 같은 결과를 낸다. 숨은 전역 가변 상태를 두지 않는다. 예외는 최초 한 번 수행하는 `locale.bin` 메모리 매핑 초기화(FR1-1)로, 동기화되어 있으며 결과에 영향을 주지 않는다. `local` 시간대(FR6-2)의 결과는 OS의 시간대 설정과 현재 시각에 따라 달라질 수 있으며, 이는 이 속성의 위반으로 보지 않는다. 핸들의 스레드 안전성 보장 범위는 LLD §6 #11에서 정한다. async-signal-safe는 보장하지 않는다 | TBD | TBD |
-| QA08 | Consistency | 바인딩 간 결과 일치 | C에서 직접 호출할 때와 ilibx-rust(나중에 다른 바인딩)를 거쳐 호출할 때 같은 테스트 벡터(BC02의 기대값)에 같은 결과를 낸다. 바인딩 계층(문자열·버퍼 변환)이 결과를 바꾸지 않는다 | TBD | TBD |
+| QA07 | Reliability | 스레드 안전성·재진입성 | `libilibx.so`의 C 함수는 스레드 안전하고 재진입 가능하다. 즉 여러 스레드에서 동시에 호출해도 안전하며, 호출 사이에 남는 상태에 의존하지 않아 같은 입력에 같은 결과를 낸다. 숨은 전역 가변 상태를 두지 않는다. 예외는 최초 한 번 수행하는 `locale.bin` 메모리 매핑 초기화(FR1-1)로, 동기화되어 있으며 결과에 영향을 주지 않는다. `local` 시간대(FR6-2)의 결과는 OS의 시간대 설정과 현재 시각에 따라 달라질 수 있으며, 이는 이 속성의 위반으로 보지 않는다. 핸들의 스레드 안전성 보장 범위는 LLD §6 #11에서 정한다. async-signal-safe는 보장하지 않는다 | TBD | TBD |
+| QA08 | Consistency | 바인딩 간 결과 일치 | C에서 직접 호출할 때와 ilibx-rust(나중에 다른 바인딩)를 거쳐 호출할 때 같은 테스트 입력(BC02의 기대값)에 같은 결과를 낸다. 바인딩 계층(문자열·버퍼 변환)은 결과를 바꾸지 않아야 한다 | TBD | TBD |
 | QA09 | Portability | 이식성 | 새 Native OS를 지원할 때 ilibx-ffi의 OS별 부분(파일 매핑, 시스템 시간대, `locale.bin` 위치)만 바꾸고 ilibx-core와 C 함수는 바꾸지 않는다 | TBD | TBD |
 | QA10 | Flexibility | 데이터 커스터마이징 | 코드를 바꾸지 않고 datagen 입력(제외 목록, 오버레이, FR16-1)만으로 줄인 `locale.bin`이나 커스텀 `locale.bin`을 만든다 | TBD | TBD |
 | QA11 | Compatibility | C ABI 호환성 | 이전 `.so`로 빌드한 앱이 재빌드 없이 같은 soname의 새 `.so`에서 동작한다(§5.4) | TBD | TBD |
@@ -323,9 +324,11 @@ graph TD
 | C / LVGL 앱 | 없음. `ilibx.h`로 바로 호출 |
 | Rust 앱 | ilibx-rust |
 | Flutter 앱 (나중에) | Dart 바인딩 (Dart FFI) |
-| Python, Node 등 | 그 언어용 바인딩 |
+| Python, Node 등 (나중에) | 그 언어용 바인딩 |
 | 다른 Native OS (macOS, Windows 등, 나중에) | ilibx-ffi의 OS별 부분(QA09). C 함수와 코어는 그대로 |
 | MCU (가능성) | MCU용 플랫폼 계층 (§7 #18) |
+
+초기 버전에서 만드는 언어 바인딩은 ilibx-rust 하나다. C / LVGL 앱은 바인딩 없이 `ilibx.h`를 쓴다. 다른 언어의 바인딩 방식은 그 언어를 지원하기로 정할 때 정한다(§7 #21). 어느 언어의 바인딩이든 ilibx-rust와 같은 조건을 따른다. 로직을 넣지 않고, 코어를 자기 결과물에 포함하지 않으며, 공용 `libilibx.so`의 C 함수만 호출한다.
 
 ### 5.2 Dynamic Perspectives
 
@@ -480,7 +483,7 @@ C ABI로 공개한 시스템 라이브러리 + 언어 바인딩의 2계층 구�
 | 18 | MCU 지원 여부와, 지원한다면 제공할 기능 범위 | §2.1, TC07, §6.4 |
 | 19 | Rust 공유 구성 PoC: cdylib + ilibx-rust + 앱 2개로 실제 공유 여부 확인 (확인 방법은 LLD §5.3) | §5.3, TC03 |
 | 20 | ilibx 이름 중복(npm·crates.io·사내 저장소)과 C 심볼 접두어 `ilibx_` 충돌 확인 | §5.4, §6.6 |
-| 21 | 초기 대상(webOS Linux, Ubuntu 24.04 이상 x86_64) 밖으로 지원 플랫폼을 넓히는 순서와 시점(그 밖의 Linux 배포판, 다른 아키텍처, macOS, Windows 등). 장기 목표(§1.1)의 다른 언어·플랫폼(JS/TS, 브라우저·WASM 등)은 그 뒤에 정한다 | §1.1, TC07, §5.1 |
+| 21 | 초기 대상(webOS Linux, Ubuntu 24.04 이상 x86_64)과 초기 바인딩(ilibx-rust) 밖으로 지원을 넓히는 순서와 시점. 플랫폼은 그 밖의 Linux 배포판, 다른 아키텍처, macOS, Windows 등이고, 언어 바인딩은 Dart, Go, Java 등이다. 장기 목표(§1.1)의 다른 언어·플랫폼(JS/TS, 브라우저·WASM 등)은 그 뒤에 정한다 | §1.1, TC07, §5.1 |
 <a id="references"></a>
 ## 8. Reference
 

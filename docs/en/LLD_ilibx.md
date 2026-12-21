@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob 61df10728a0d -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob a89375a0f438 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,6 +6,7 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
+| 2026-12-21 | Added to §6 #22 how to use a `locale.bin` outside the default location during development and testing (PR #1 review) |
 
 > **About this document**: This is the detailed design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
 >
@@ -271,7 +272,7 @@ The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#op
 | 12 | List of C functions, error codes, handling of buffers that are too small | §5.4 |
 | 13 | Whether to have a global chain cache | §5.2.4 (TBD) |
 | 16 | How to bring the data source and expectations into the repository | §5.1.3 |
-| 22 | Whether there is an initialization function: whether apps must call an initialization function before using the API, and whether a "ready" state is kept | FR1-1, §5.2.2 |
+| 22 | Whether there is an initialization function: whether apps must call an initialization function before using the API, and whether a "ready" state is kept. Also decide how to use a `locale.bin` outside the default location during development and testing (a path argument to an initialization function, an environment variable and so on) | FR1-1, §5.2.2, §5.3 |
 
 <a id="references"></a>
 ## 7. References

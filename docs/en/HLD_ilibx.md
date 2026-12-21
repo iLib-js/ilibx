@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob 60fb871c4002 -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob 04b4a12fb464 -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,7 +6,7 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
-| 2026-12-21 | Applied the PR #1 review: the logic source, the baseline for matching results and the supported locales now follow iLib JS, and flutter_ilib is kept as a secondary reference. Added Ubuntu 24.04 or later (x86_64) to the initial targets |
+| 2026-12-21 | Applied the PR #1 review: the logic source, the baseline for matching results and the supported locales now follow iLib JS, and flutter_ilib is kept as a secondary reference. Added Ubuntu 24.04 or later (x86_64) to the initial targets. Added the rules every language binding follows. Added MCU to the glossary. QA03 excludes the first call. QA07 moves to Reliability and defines re-entrancy. QA08 wording clarified |
 
 > **About this document**: This is the high-level design (HLD) of ilibx. It sets out the goals of ilibx, the reasons for choosing this structure, and the boundaries between components. Details such as component internals, sequences, the list of C functions and the data format are covered in the [LLD](LLD_ilibx.md). If the two documents disagree, fix this document first and then align the LLD.
 >
@@ -78,6 +78,7 @@ Terms about the internal structure of `locale.bin` (document, locale chain, valu
 | Language binding | Code that lets an app's language call the C ABI. Examples: ilibx-rust, the Dart FFI binding. C / LVGL apps use `ilibx.h` directly and do not need it |
 | Platform layer | The package that wraps ilibx-core and passes it the values obtained from the platform (an OS or an MCU environment). In the initial version this is ilibx-ffi; the MCU one is decided in §7 #18 |
 | OS | The operating system from which ilibx-ffi obtains values such as files, the clock and the time zone. Examples: webOS and Ubuntu (initial targets), other Linux distributions, macOS, Windows |
+| MCU | Microcontroller unit. A small processor with little memory and storage, where programs run without an OS or on a small real-time OS (RTOS). The initial version does not support MCUs, but keeps the core separate from the OS so that they can be supported later (AD04, §7 #18) |
 | crate / Cargo package | A unit of code that the Rust build tool (Cargo) builds as one unit |
 | cdylib | The form of a Rust shared library exposed through the C ABI. `libilibx.so` takes this form |
 | soname | The name of a shared library with its ABI version (`libilibx.so.1`) |
@@ -137,7 +138,7 @@ The implementation rules for keeping each constraint, and how they are checked, 
 | TC04 | Single version | Apps do not statically include the core logic. ilibx-rust does not have ilibx-core or ilibx-ffi as Cargo dependencies; it holds only the C function declarations and links to `libilibx.so` dynamically at runtime |
 | TC05 | Core is `no_std` + alloc | ilibx-core does not use OS features (files, mmap, clock, time zone, environment variables, threads) directly. The platform layer obtains such values and passes them in as arguments, and data comes in only as `&[u8]`. Of the Rust standard library, only `core` and `alloc` are used |
 | TC06 | Minimum Rust version | The minimum supported version (`rust-version`) is 1.85 and the edition is 2024 |
-| TC07 | Target platform | The initial targets are webOS Linux (armv7) and Ubuntu 24.04 or later (x86_64). Ubuntu is included so that ilibx can be developed and used without a webOS device. Other native platforms (other Linux distributions, macOS, Windows and so on) are kept supportable by the structure but are outside the initial scope (§7 #21). MCUs are only considered as a possibility |
+| TC07 | Target platform | The initial targets are webOS Linux (armv7) and Ubuntu 24.04 or later (x86_64). Ubuntu is included so that ilibx can be developed and used without a webOS device. Other native platforms (other Linux distributions, macOS, Windows and so on) are kept supportable by the structure but are outside the initial scope (§7 #21). MCUs are outside the initial scope (§7 #18) |
 | TC08 | Minimal dependencies | Keep external crates to a minimum. Before adding one, first check whether it supports `no_std` and whether it depends on ICU, and pin `Cargo.lock` |
 | TC09 | No JSON parser on the device | JSON is read only by the generator on the build machine. The `.so` on the device reads only `locale.bin` |
 
@@ -203,12 +204,12 @@ The quality attributes are grouped into seven categories (Transparency, Consiste
 |---|---|---|---|---|---|
 | QA01 | Performance | Memory (sharing effect) | When the number of running apps that do the same work goes from one to two, the increase in total PSS is smaller than with the JSON approach. Target TBD | TBD | TBD |
 | QA02 | Performance | Performance (first call) | Time until the first API call completes (including memory-mapping `locale.bin`). Target TBD | TBD | TBD |
-| QA03 | Performance | Performance (date formatting) | Average time of one `format()` call when the formatter is reused. Target TBD (reference: flutter_ilib v2.0 O26 309 µs/op; iLib JS (Node) to be measured) | TBD | TBD |
+| QA03 | Performance | Performance (date formatting) | Average time of one non-initial `format()` call when the formatter is reused. Target TBD (reference: flutter_ilib v2.0 O26 309 µs/op; iLib JS (Node) to be measured) | TBD | TBD |
 | QA04 | Performance | Size | Size of `libilibx.so` and `locale.bin`. Target TBD (measured after a real `locale.bin` is built) | TBD | TBD |
 | QA05 | Reliability | Safety | Invalid data or input returns an error code without a panic | TBD | TBD |
 | QA06 | Reliability | Test coverage | Test coverage of each package and file is at or above the target. Target TBD (reference: 80% in a review proposal) | TBD | TBD |
-| QA07 | Portability | Thread safety and re-entrancy | The C functions of `libilibx.so` are safe to call at the same time from different threads, and return the same result for the same input. No hidden global mutable state is kept. The exception is the one-time memory mapping of `locale.bin` (FR1-1), which is synchronized and does not affect results. Results for the `local` time zone (FR6-2) may change with the OS time zone setting and the current time; this is not treated as a violation of this attribute. The scope of thread-safety guarantees for handles is decided in LLD §6 #11. Async-signal safety is not guaranteed | TBD | TBD |
-| QA08 | Consistency | Matching results across bindings | Calling the C functions directly from C and calling them through ilibx-rust (and other bindings later) give the same results for the same test vectors (the BC02 expectations). The binding layer (string and buffer conversion) does not change results | TBD | TBD |
+| QA07 | Reliability | Thread safety and re-entrancy | The C functions of `libilibx.so` are thread-safe and re-entrant: they are safe to call at the same time from different threads, and do not depend on state left between calls, so they return the same result for the same input. No hidden global mutable state is kept. The exception is the one-time memory mapping of `locale.bin` (FR1-1), which is synchronized and does not affect results. Results for the `local` time zone (FR6-2) may change with the OS time zone setting and the current time; this is not treated as a violation of this attribute. The scope of thread-safety guarantees for handles is decided in LLD §6 #11. Async-signal safety is not guaranteed | TBD | TBD |
+| QA08 | Consistency | Matching results across bindings | Calling the C functions directly from C and calling them through ilibx-rust (and other bindings later) give the same results for the same test inputs (the BC02 expectations). The binding layer (string and buffer conversion) should not change results | TBD | TBD |
 | QA09 | Portability | Portability | Supporting a new native OS changes only the OS-specific parts of ilibx-ffi (file mapping, system time zone, location of `locale.bin`), not ilibx-core or the C functions | TBD | TBD |
 | QA10 | Flexibility | Data customization | A reduced `locale.bin` or a custom `locale.bin` is built from datagen input alone (exclusion list, overlays, FR16-1), without code changes | TBD | TBD |
 | QA11 | Compatibility | C ABI compatibility | An app built against an older `.so` runs on a newer `.so` with the same soname without being rebuilt (§5.4) | TBD | TBD |
@@ -324,9 +325,11 @@ graph TD
 | C / LVGL app | Nothing. Call directly through `ilibx.h` |
 | Rust app | ilibx-rust |
 | Flutter app (later) | Dart binding (Dart FFI) |
-| Python, Node, etc. | A binding for that language |
+| Python, Node, etc. (later) | A binding for that language |
 | Other native OSes (macOS, Windows and others, later) | The OS-specific parts of ilibx-ffi (QA09). The C functions and the core stay as they are |
 | MCU (possibility) | An MCU platform layer (§7 #18) |
+
+The only language binding built in the initial version is ilibx-rust. C / LVGL apps use `ilibx.h` without a binding. How to bind another language is decided when supporting that language is decided (§7 #21). A binding for any language follows the same rules as ilibx-rust: it holds no logic, does not build the core into its own output, and only calls the C functions of the shared `libilibx.so`.
 
 ### 5.2 Dynamic Perspectives
 
@@ -481,7 +484,7 @@ The open-issue numbers are shared by the HLD and [LLD §6](LLD_ilibx.md#open-iss
 | 18 | Whether to support MCUs and, if so, the feature scope to provide on them | §2.1, TC07, §6.4 |
 | 19 | PoC of the Rust sharing setup: confirm whether sharing actually works with cdylib + ilibx-rust + two apps (how to check is in LLD §5.3) | §5.3, TC03 |
 | 20 | Check for name clashes of ilibx (npm, crates.io, internal repositories) and of the C symbol prefix `ilibx_` | §5.4, §6.6 |
-| 21 | Order and timing of widening the supported platforms beyond the initial targets (webOS Linux, and Ubuntu 24.04 or later on x86_64): other Linux distributions, other architectures, macOS, Windows and so on. Other languages and platforms of the long-term goal (§1.1), such as JS/TS and browsers/WASM, are decided after that | §1.1, TC07, §5.1 |
+| 21 | Order and timing of widening support beyond the initial targets (webOS Linux, and Ubuntu 24.04 or later on x86_64) and the initial binding (ilibx-rust). Platforms: other Linux distributions, other architectures, macOS, Windows and so on. Language bindings: Dart, Go, Java and so on. Other languages and platforms of the long-term goal (§1.1), such as JS/TS and browsers/WASM, are decided after that | §1.1, TC07, §5.1 |
 <a id="references"></a>
 ## 8. Reference
 
