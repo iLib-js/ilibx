@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob 1e9fe106a98a -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob 6836937df0af -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,7 +6,7 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
-| 2026-12-22 | Applied the PR #1 review: iLib JS is now the porting source and the baseline for results (flutter_ilib is a secondary reference). Added Ubuntu 24.04 or later to the initial targets. Added the binding rules, the MCU term, the semver rules and the C function naming rule. Refined BC03, QA03, QA07 and QA08. The porting rationale in AD02 and AD04 now refers to iLib JS. Added the first target of the native API scope. Chose JSON in the flutter_ilib form, generated with `ilib-assemble`, as the locale data source, and closed §7 #17. Closed §7 #19 after the PoC confirmed sharing |
+| 2026-12-22 | iLib JS is now the porting source and the baseline for results (flutter_ilib is a secondary reference). Added Ubuntu 24.04 or later to the initial targets. Added the binding rules, the MCU term, the semver rules and the C function naming rule. Refined BC03, QA03, QA07 and QA08. The porting rationale in AD02 and AD04 now refers to iLib JS. Added the first target of the native API scope. Chose JSON in the flutter_ilib form, generated with `ilib-assemble`, as the locale data source, and closed §7 #17. Closed §7 #19 after the PoC confirmed sharing |
 
 > **About this document**: This is the high-level design (HLD) of ilibx. It sets out the goals of ilibx, the reasons for choosing this structure, and the boundaries between components. Details such as component internals, sequences, the list of C functions and the data format are covered in the [LLD](LLD_ilibx.md). If the two documents disagree, fix this document first and then align the LLD.
 >
@@ -483,6 +483,7 @@ The open-issue numbers are shared by the HLD and [LLD §6](LLD_ilibx.md#open-iss
 | 18 | Whether to support MCUs and, if so, the feature scope to provide on them | §2.1, TC07, §6.4 |
 | 20 | Check for name clashes of ilibx (npm, crates.io, internal repositories) and of the C symbol prefix `ilibx_` | §5.4, §6.6 |
 | 21 | Order and timing of widening support beyond the initial targets (webOS Linux, and Ubuntu 24.04 or later on x86_64) and the initial binding (ilibx-rust). Platforms: other Linux distributions, other architectures, macOS, Windows and so on. Language bindings: Dart, Go, Java and so on. Other languages and platforms of the long-term goal (§1.1), such as JS/TS and browsers/WASM, are decided after that | §1.1, TC07, §5.1 |
+
 <a id="references"></a>
 ## 8. Reference
 

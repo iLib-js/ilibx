@@ -5,7 +5,7 @@
 | 날짜 | 변경 내용 |
 |---|---|
 | 2026-12-15 | 초안 |
-| 2026-12-22 | PR #1 리뷰 반영: iLib JS를 이식 원본과 결과 기준으로 바꿈(flutter_ilib은 보조 참고). 초기 대상에 Ubuntu 24.04 이상 추가. 바인딩 조건, MCU 용어, semver 규칙, C 함수 이름 규칙 추가. BC03, QA03, QA07, QA08 보완. AD02, AD04의 이식 근거를 iLib JS 기준으로 고침. Native API 범위의 1차 목표 추가. 로케일 데이터 원본을 `ilib-assemble`로 생성한 flutter_ilib 형태의 JSON으로 정하고 §7 #17을 닫음. PoC로 공유를 확인해 §7 #19를 닫음 |
+| 2026-12-22 | iLib JS를 이식 원본과 결과 기준으로 바꿈(flutter_ilib은 보조 참고). 초기 대상에 Ubuntu 24.04 이상 추가. 바인딩 조건, MCU 용어, semver 규칙, C 함수 이름 규칙 추가. BC03, QA03, QA07, QA08 보완. AD02, AD04의 이식 근거를 iLib JS 기준으로 고침. Native API 범위의 1차 목표 추가. 로케일 데이터 원본을 `ilib-assemble`로 생성한 flutter_ilib 형태의 JSON으로 정하고 §7 #17을 닫음. PoC로 공유를 확인해 §7 #19를 닫음 |
 
 > **이 문서에 대해**: ilibx의 상위 설계(HLD)다. 목표와 이 구성을 택한 이유, 구성 요소 사이의 경계를 정한다. 구성 요소 내부, 시퀀스, C 함수 목록, 데이터 형식 같은 세부는 [LLD](LLD_ilibx.md)에서 다룬다. 두 문서가 어긋나면 이 문서를 먼저 고치고 LLD를 맞춘다.
 >
@@ -482,6 +482,7 @@ C ABI로 공개한 시스템 라이브러리 + 언어 바인딩의 2계층 구�
 | 18 | MCU 지원 여부와, 지원한다면 제공할 기능 범위 | §2.1, TC07, §6.4 |
 | 20 | ilibx 이름 중복(npm·crates.io·사내 저장소)과 C 심볼 접두어 `ilibx_` 충돌 확인 | §5.4, §6.6 |
 | 21 | 초기 대상(webOS Linux, Ubuntu 24.04 이상 x86_64)과 초기 바인딩(ilibx-rust) 밖으로 지원을 넓히는 순서와 시점. 플랫폼은 그 밖의 Linux 배포판, 다른 아키텍처, macOS, Windows 등이고, 언어 바인딩은 Dart, Go, Java 등이다. 장기 목표(§1.1)의 다른 언어·플랫폼(JS/TS, 브라우저·WASM 등)은 그 뒤에 정한다 | §1.1, TC07, §5.1 |
+
 <a id="references"></a>
 ## 8. Reference
 

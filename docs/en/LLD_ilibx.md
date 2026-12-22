@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob 1dc30417dc51 -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob aecfeb9c3acd -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,7 +6,7 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
-| 2026-12-22 | Applied the PR #1 review: §6 #9 and #10 now compare against iLib JS, #22 adds how to use a `locale.bin` outside the default location, and #16 adds how to compare against the expectations. Refined QA08 and QA11. Aligned the locale data source form with the HLD |
+| 2026-12-22 | §6 #9 and #10 now compare against iLib JS, #22 adds how to use a `locale.bin` outside the default location, and #16 adds how to compare against the expectations. Refined QA08 and QA11. Aligned the locale data source form with the HLD |
 
 > **About this document**: This is the detailed design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
 >

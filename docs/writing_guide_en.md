@@ -3,6 +3,7 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft, from the English review of the HLD, LLD and both review proposals |
+| 2026-12-22 | Added the rule on change logs and PR numbers (§2.5) |
 
 > **Applies to**: the English editions under `docs/en/`. While a Korean source exists, these files are translations of it, so this guide covers how to translate; the Korean wording rules are in `docs/writing_guide_ko.md`. This guide is English-only and has no Korean edition.
 >
@@ -48,6 +49,11 @@ Do not state undecided work in the plain present tense, which reads as already d
 - Do not use "we". Use the passive or name the actor (datagen, the app, the library).
 - When a subject could be read two ways, name it: "If a locale is passed to `new`, that locale is used", not "If `new` is given a locale it uses that".
 - Two `whether` clauses joined with "and" take a plural verb: "Whether X, and whether Y, are TBD".
+
+### 2.5 Change Logs and PR Numbers
+
+- Do not write PR numbers or PR links in the documents, including the change logs.
+- In a change log, state only what was added or changed. Do not start with a phrase such as "Applied review feedback".
 
 ## 3. Terms
 
