@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob be047f96134e -->
+<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob 3f9a9e74645d -->
 # (Proposal) Locale Data Lookup: Locale Chain and Merge
 
 > **Korean version**: [ko/locale_data_lookup_proposal.md](../ko/locale_data_lookup_proposal.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,6 +6,7 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
+| 2026-12-22 | Aligned with HLD BC02, which now uses iLib JS as the baseline for results. Refined Q5 |
 
 > **About this document**: This is **a proposal for review**, not a final specification. It is a draft to fill [HLD](HLD_ilibx.md) FR1-4 (locale data lookup) and [LLD](LLD_ilibx.md) §5.2.5 (currently TBD), and it is tied to HLD §7 #17 (how locale data is handled). Only what is agreed in review moves into the LLD. This document alone does not close any open issue.
 >
@@ -27,7 +28,7 @@ Mapping `locale.bin` (API proposal §2.3) and finding a value for a locale are s
 | Lookup rules that give the same results as the merge | Interpretation per kind of data (interpreting date format templates, etc.) |
 | What `locale.bin` must provide for lookup | Deciding which sections to exclude (LLD §6 #7) |
 | Storage location of chain information (related to LLD §6 #13) | Handling of the default locale (LLD §6 #10, API proposal D5) |
-| How to verify that results match flutter_ilib | |
+| How to verify that results match iLib JS (BC02) | |
 
 ### 1.3 Premises
 
@@ -334,7 +335,7 @@ ilibx-ffi             mmap → pass &[u8]
 flutter_ilib has the same structure. Each class picks only its section from the common `ILibLoader.getLocaleData()`, and each class has its own defaults and interpretation.
 
 **Benefits of a common layer**
-- **Verification is done once.** The §6 comparison test verifies the common layer across all data. Per-feature tests check only interpretation, against the flutter_ilib expectations.
+- **Verification is done once.** The §6 comparison test verifies the common layer across all data. Per-feature tests check only interpretation, against the BC02 expectations.
 - **Adding a feature does not add lookup logic.** The next feature only needs to define its section, paths and defaults.
 - **The effect of format changes stops at the data layer.** Even with size optimizations or the "root + language" pre-merge compromise (§3.4), nothing above the lookup layer changes.
 
@@ -353,12 +354,12 @@ The byte-level format is decided in LLD §5.5 (TBD). This section lists only wha
 
 ## 6. Verification
 
-The flutter_ilib test expectations (BC02) check only final results, so a mistake in the lookup rules can hide in paths that the tests do not cover. So a separate test **compares merge results with lookup results across all data**. This test runs on the build machine that can read JSON (the datagen side) (TC09).
+The BC02 test expectations check only final results, so a mistake in the lookup rules can hide in paths that the tests do not cover. So a separate test **compares merge results with lookup results across all data**. This test runs on the build machine that can read JSON (the datagen side) (TC09).
 
 | Step | Contents |
 |---|---|
 | 1. Reference merge | Build a merged copy per locale with a reference implementation that ports Dart's `normalizeLocale`, `getJSONDataPaths` and `_deepMerge` as they are |
-| 2. Target locales | Every file name in the source, every locale in the flutter_ilib tests, combinations with no file (`en-KR`, `fr-KR`, etc.: language × `und-*` region), region-only locales (`KR`), invalid locales |
+| 2. Target locales | Every file name in the source, every locale in the iLib JS and flutter_ilib tests, combinations with no file (`en-KR`, `fr-KR`, etc.: language × `und-*` region), region-only locales (`KR`), invalid locales |
 | 3. Comparison | For each locale, check that for **every path** in the reference merged copy, reading `locale.bin` with the ilibx-core lookup rules gives the same result. For maps, the key listing order is compared too |
 | 4. Reverse direction | Check that looking up a path not in the reference merged copy gives "missing" (especially the 7 places in §2.3) |
 
@@ -373,7 +374,7 @@ HLD §7 #17 is about the form of the **source that datagen reads**. The `locale.
 | flutter_ilib form (`assets/locale/<locale>.json`) | One file becomes one chain-level document | This document as is |
 | iLib JS form (`locale/<locale>/<kind>.json` in the iLib JS release package) | Collect the per-kind files of the same locale into one chain-level document (or into per-section documents) | Whether the chain rules and merge rules give the same results as flutter_ilib (Q5) |
 
-In either case, the reference implementation of the §6 test is fixed to **the flutter_ilib merge result**. This keeps the BC02 baseline from shifting with the choice of source.
+In either case, the reference implementation of the §6 test is fixed to **the flutter_ilib merge result**. This keeps the baseline from shifting with the choice of source. The flutter_ilib data is reproduced byte for byte from the iLib JS distribution package with ilib-assemble, and its merge rules are ported from iLib JS, so its merge result is taken to be the same as that of iLib JS. Whether the two sets of rules are actually the same is checked in Q5; any differences are checked and applied case by case. Even for the same key, the value may have a different type on each side (for example, the string `"12"` on one side and the number `12` on the other), and such cases are checked as well.
 
 ## 8. Open Issues in This Document
 
@@ -383,5 +384,5 @@ In either case, the reference implementation of the §6 test is fixed to **the f
 | Q2 | Whether to add a process-wide cache of locale chains (§4.6 ②). Computing it per object without a cache also works; this matters only for usage patterns that create objects often | LLD §6 #13 |
 | Q3 | The target lookup cost of one getter call and how to measure it (binary searches: up to 7 documents × path depth) | HLD QA03, §7 #15 |
 | Q4 | How to keep both the search index and the original key order of maps in `locale.bin` | LLD §5.5, §6 #4 |
-| Q5 | Investigate whether the chain and merge rules give the same results as flutter_ilib with the iLib JS form | HLD §7 #17 |
+| Q5 | Investigate whether the chain and merge rules are the same in iLib JS and flutter_ilib (any differences, including values of different types, are checked and applied case by case) | BC02, HLD §7 #17 |
 | Q6 | Whether to adopt the same accepted range as the `isValidLocale` regular expression (the expression only needs the end of the string to match, so a string with other characters in front, such as `xyz-ko-KR`, also passes) | BC02, API proposal P7 |

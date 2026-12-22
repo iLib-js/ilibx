@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob 04b4a12fb464 -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob 23e5c2e010fb -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,7 +6,7 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
-| 2026-12-21 | Applied the PR #1 review: the logic source, the baseline for matching results and the supported locales now follow iLib JS, and flutter_ilib is kept as a secondary reference. Added Ubuntu 24.04 or later (x86_64) to the initial targets. Added the rules every language binding follows. Added MCU to the glossary. QA03 excludes the first call. QA07 moves to Reliability and defines re-entrancy. QA08 wording clarified |
+| 2026-12-22 | Applied the PR #1 review: iLib JS is now the porting source and the baseline for results (flutter_ilib is a secondary reference). Added Ubuntu 24.04 or later to the initial targets. Added the binding rules, the MCU term, the semver rules and the C function naming rule. Refined BC03, QA03, QA07 and QA08 |
 
 > **About this document**: This is the high-level design (HLD) of ilibx. It sets out the goals of ilibx, the reasons for choosing this structure, and the boundaries between components. Details such as component internals, sequences, the list of C functions and the data format are covered in the [LLD](LLD_ilibx.md). If the two documents disagree, fix this document first and then align the LLD.
 >
@@ -119,7 +119,7 @@ The structure that follows from these goals is **one shared `.so` + C ABI + one 
 |---|---|---|
 | BC01 | Open-source license (Apache-2.0) | The repository is distributed under the Apache License 2.0. Contributions and redistribution follow the license |
 | BC02 | Same results as iLib JS | For the same locale and the same input, produce the same results as iLib JS. Follow the iLib JS results even where they differ from real-world rules or from other libraries such as ICU (e.g. daylight saving time for past dates is calculated the same way as iLib JS). The baseline is the expectations of the iLib JS tests for features within the native API scope (§7 #1). The flutter_ilib test expectations (21,527 cases) serve as a secondary check; where they differ from the iLib JS expectations, iLib JS wins. The exception is data where the webOS custom data differs from the iLib JS data: its expectations are written in flutter_ilib, so the flutter_ilib expectations are used for it. The expectations do not change with the data source form (§7 #17); whichever form is chosen must pass them. The expectations are updated only when a change in iLib JS is applied (BC04) |
-| BC03 | Supported locales | Support the same locales as iLib JS. This includes every locale flutter_ilib supports. The final locale list is TBD |
+| BC03 | Supported locales | Support the same locales as iLib JS. This includes every locale flutter_ilib supports. The locale list supported in the initial version targets the set of locales flutter_ilib supports |
 | BC04 | Upstream version tracking | The current baseline is iLib JS v15.0.0 (based on CLDR 48.2), and the logic is ported from it. flutter_ilib v2.0, which ports the same version, serves as a secondary reference. The data source (flutter_ilib `assets/locale/` / the iLib JS release package's `locale/`) is TBD (§7 #17). The baseline is not fixed. When the logic or data of iLib JS changes, ilibx is updated based on that change. flutter_ilib is updated at the same time, so that no change is missed between the two libraries. Logic and data are updated together |
 
 \*BC: Business Constraint
@@ -212,7 +212,7 @@ The quality attributes are grouped into seven categories (Transparency, Consiste
 | QA08 | Consistency | Matching results across bindings | Calling the C functions directly from C and calling them through ilibx-rust (and other bindings later) give the same results for the same test inputs (the BC02 expectations). The binding layer (string and buffer conversion) should not change results | TBD | TBD |
 | QA09 | Portability | Portability | Supporting a new native OS changes only the OS-specific parts of ilibx-ffi (file mapping, system time zone, location of `locale.bin`), not ilibx-core or the C functions | TBD | TBD |
 | QA10 | Flexibility | Data customization | A reduced `locale.bin` or a custom `locale.bin` is built from datagen input alone (exclusion list, overlays, FR16-1), without code changes | TBD | TBD |
-| QA11 | Compatibility | C ABI compatibility | An app built against an older `.so` runs on a newer `.so` with the same soname without being rebuilt (§5.4) | TBD | TBD |
+| QA11 | Compatibility | C ABI compatibility | An app built against an older `.so` runs on a newer `.so` with the same soname without being rebuilt. Versions follow the semver rules (§5.4) | TBD | TBD |
 
 <a id="system-context"></a>
 ## 4. System Context
@@ -372,10 +372,10 @@ ilibx has two contracts.
 
 | Interface | Connects | Principles | Details |
 |---|---|---|---|
-| C ABI (`ilibx.h`) | App ↔ `libilibx.so` | Follows FR14-1–3 and TC02. In addition, there are no callbacks, and C function names use the `ilibx_` prefix | LLD §5.4 |
+| C ABI (`ilibx.h`) | App ↔ `libilibx.so` | Follows FR14-1–3 and TC02. In addition, there are no callbacks, and C function names are exposed unmangled, with the `ilibx_` prefix | LLD §5.4 |
 | `locale.bin` | datagen ↔ `libilibx.so` | Only datagen and the `.so` from the same release need to match. Data is never updated separately on the device | LLD §5.5 |
 
-**Compatibility**: Apps built earlier must be able to call a newer `.so`. Adding C functions is fine; changing or removing an existing function bumps the major version of the soname (`libilibx.so.1` → `libilibx.so.2`).
+**Compatibility**: Apps built earlier must be able to call a newer `.so`. Versions follow the Semantic Versioning (semver) rules. Backward compatibility is kept for as long as possible, and the major version changes only when an incompatible change occurs. Adding C functions is fine; changing or removing an existing function bumps the major version, together with the major version of the soname (`libilibx.so.1` → `libilibx.so.2`). Deprecated functionality is removed only at the start of a new major version.
 
 <a id="design-decisions"></a>
 ## 6. Design Decisions

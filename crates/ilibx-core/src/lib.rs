@@ -1,4 +1,4 @@
-//! ilibx core: the iLib-compatible i18n logic (ported from flutter_ilib).
+//! ilibx core: the iLib-compatible i18n logic (ported from iLib JS).
 //!
 //! Rules for this crate:
 //! - `#![no_std]`: no files, mmap, clock, threads or env. Anything that needs

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob a89375a0f438 -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob 7d63d79de925 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,7 +6,7 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
-| 2026-12-21 | Added to §6 #22 how to use a `locale.bin` outside the default location during development and testing (PR #1 review) |
+| 2026-12-22 | Applied the PR #1 review: §6 #10 now compares against iLib JS, and #22 adds how to use a `locale.bin` outside the default location |
 
 > **About this document**: This is the detailed design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
 >
@@ -267,7 +267,7 @@ The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#op
 | 7 | Decide which sections to exclude (features left out of the native API scope, MCU profile) | FR16-1, HLD §7 #1, #18 |
 | 8 | Case conversion method | FR12-1 |
 | 9 | Whether libm trigonometric results match Dart | FR4-2 |
-| 10 | How locales are given: whether there is a global current locale, and how locale changes and the default locale are handled. To be checked during implementation against iLib and flutter_ilib (which keep a global current locale) | FR1-2, FR1-3 |
+| 10 | How locales are given: whether there is a global current locale, and how locale changes and the default locale are handled. To be checked during implementation against iLib JS (which keeps a global current locale) | FR1-2, FR1-3 |
 | 11 | Scope of thread-safety guarantees for handles (`Send`/`Sync`) | §5.2.1 |
 | 12 | List of C functions, error codes, handling of buffers that are too small | §5.4 |
 | 13 | Whether to have a global chain cache | §5.2.4 (TBD) |

@@ -5,7 +5,7 @@
 | 날짜 | 변경 내용 |
 |---|---|
 | 2026-12-15 | 초안 |
-| 2026-12-21 | PR #1 리뷰 반영: 로직 원본, 결과 일치 기준, 지원 로케일을 iLib JS 기준으로 바꾸고 flutter_ilib은 보조 참고로 둠. 초기 대상에 Ubuntu 24.04 이상(x86_64) 추가. 언어 바인딩이 따를 조건 추가. 용어에 MCU 추가. QA03에서 첫 호출 제외. QA07을 Reliability로 옮기고 재진입성 정의. QA08 표현 보완 |
+| 2026-12-22 | PR #1 리뷰 반영: iLib JS를 이식 원본과 결과 기준으로 바꿈(flutter_ilib은 보조 참고). 초기 대상에 Ubuntu 24.04 이상 추가. 바인딩 조건, MCU 용어, semver 규칙, C 함수 이름 규칙 추가. BC03, QA03, QA07, QA08 보완 |
 
 > **이 문서에 대해**: ilibx의 상위 설계(HLD)다. 목표와 이 구성을 택한 이유, 구성 요소 사이의 경계를 정한다. 구성 요소 내부, 시퀀스, C 함수 목록, 데이터 형식 같은 세부는 [LLD](LLD_ilibx.md)에서 다룬다. 두 문서가 어긋나면 이 문서를 먼저 고치고 LLD를 맞춘다.
 >
@@ -118,7 +118,7 @@ ilibx는 다음 여섯 조건을 모두 만족하는 Native i18n 라이브러리
 |---|---|---|
 | BC01 | 오픈소스 라이선스 (Apache-2.0) | 저장소는 Apache License 2.0으로 배포한다. 기여와 재배포는 라이선스를 따른다 |
 | BC02 | iLib JS와 결과 일치 | 같은 로케일과 입력에 대해 iLib JS와 같은 결과를 낸다. 실제 규칙이나 다른 라이브러리(ICU 등)의 결과와 다르더라도 iLib JS의 결과를 따른다(예: 과거 날짜의 서머타임도 iLib JS와 같게 계산한다). 판단 기준은 iLib JS 테스트 중 Native API 범위(§7 #1)에 드는 기능의 기대값이다. flutter_ilib 테스트 기대값(21,527건)은 보조 검증으로 쓰고, iLib JS 기대값과 다르면 iLib JS를 따른다. 다만 webOS 커스텀 데이터가 iLib JS 데이터와 다른 부분은 그 기대값이 flutter_ilib에 적혀 있으므로 flutter_ilib 기대값을 쓴다. 기대값은 데이터 원본 형태(§7 #17)에 따라 바꾸지 않으며, 어느 형태를 고르든 이 기대값을 통과해야 한다. 기대값은 iLib JS 수정을 반영할 때만 갱신한다(BC04) |
-| BC03 | 지원 로케일 | iLib JS와 같은 로케일을 지원한다. flutter_ilib이 지원하는 로케일은 모두 여기에 포함된다. 로케일 목록 확정 TBD |
+| BC03 | 지원 로케일 | iLib JS와 같은 로케일을 지원한다. flutter_ilib이 지원하는 로케일은 모두 여기에 포함된다. 초기 버전에서 지원하는 로케일 목록은 flutter_ilib이 지원하는 로케일 세트를 목표로 한다 |
 | BC04 | 업스트림 버전 추종 | 현재 기준 버전은 iLib JS v15.0.0(CLDR 48.2 기준)이며, 로직은 여기서 옮긴다. 같은 버전을 옮긴 flutter_ilib v2.0은 보조로 참고한다. 데이터 원본(flutter_ilib `assets/locale/` / iLib JS 배포 패키지의 `locale/`)은 TBD(§7 #17). 기준 버전은 고정되어 있지 않다. iLib JS의 로직이나 데이터가 수정되면 그 수정을 기준으로 ilibx를 갱신한다. 이때 flutter_ilib도 함께 갱신해 두 라이브러리 사이에 누락되는 변경이 없게 한다. 로직과 데이터는 함께 갱신한다 |
 
 \*BC: Business Constraint
@@ -211,7 +211,7 @@ flutter_ilib LLD의 FR ID(FR1~FR13)를 그대로 써서 두 라이브러리의 �
 | QA08 | Consistency | 바인딩 간 결과 일치 | C에서 직접 호출할 때와 ilibx-rust(나중에 다른 바인딩)를 거쳐 호출할 때 같은 테스트 입력(BC02의 기대값)에 같은 결과를 낸다. 바인딩 계층(문자열·버퍼 변환)은 결과를 바꾸지 않아야 한다 | TBD | TBD |
 | QA09 | Portability | 이식성 | 새 Native OS를 지원할 때 ilibx-ffi의 OS별 부분(파일 매핑, 시스템 시간대, `locale.bin` 위치)만 바꾸고 ilibx-core와 C 함수는 바꾸지 않는다 | TBD | TBD |
 | QA10 | Flexibility | 데이터 커스터마이징 | 코드를 바꾸지 않고 datagen 입력(제외 목록, 오버레이, FR16-1)만으로 줄인 `locale.bin`이나 커스텀 `locale.bin`을 만든다 | TBD | TBD |
-| QA11 | Compatibility | C ABI 호환성 | 이전 `.so`로 빌드한 앱이 재빌드 없이 같은 soname의 새 `.so`에서 동작한다(§5.4) | TBD | TBD |
+| QA11 | Compatibility | C ABI 호환성 | 이전 `.so`로 빌드한 앱이 재빌드 없이 같은 soname의 새 `.so`에서 동작한다. 버전은 semver 규칙을 따른다(§5.4) | TBD | TBD |
 
 <a id="system-context"></a>
 ## 4. System Context
@@ -371,10 +371,10 @@ ilibx의 계약은 두 가지다.
 
 | 인터페이스 | 연결 대상 | 원칙 | 세부 |
 |---|---|---|---|
-| C ABI (`ilibx.h`) | 앱 ↔ `libilibx.so` | FR14-1~3과 TC02를 따른다. 그 밖에 콜백은 두지 않고, C 함수 이름에는 `ilibx_` 접두어를 붙인다 | LLD §5.4 |
+| C ABI (`ilibx.h`) | 앱 ↔ `libilibx.so` | FR14-1~3과 TC02를 따른다. 그 밖에 콜백은 두지 않고, C 함수 이름은 mangle하지 않고 `ilibx_` 접두어를 붙인 그대로 공개한다 | LLD §5.4 |
 | `locale.bin` | datagen ↔ `libilibx.so` | 같은 릴리스의 datagen과 `.so` 사이에서만 호환되면 된다. 기기에서 데이터만 따로 갱신하지 않는다 | LLD §5.5 |
 
-**호환성**: 이전에 빌드한 앱도 새 `.so`를 호출할 수 있어야 한다. C 함수 추가는 허용하며, 기존 함수를 바꾸거나 지울 때는 soname의 메이저 버전을 올린다(`libilibx.so.1` → `libilibx.so.2`).
+**호환성**: 이전에 빌드한 앱도 새 `.so`를 호출할 수 있어야 한다. 버전은 Semantic Versioning(semver) 규칙을 따른다. 하위 호환은 가능한 한 오래 유지하고, 메이저 버전은 호환되지 않는 변경이 있을 때만 올린다. C 함수 추가는 허용하며, 기존 함수를 바꾸거나 지울 때는 메이저 버전을 올리고 soname의 메이저 버전도 함께 올린다(`libilibx.so.1` → `libilibx.so.2`). 지원 중단(deprecated)한 기능은 새 메이저 버전을 시작할 때만 지운다.
 
 <a id="design-decisions"></a>
 ## 6. 주요 설계 결정 (Design Decisions)
