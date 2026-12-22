@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob 6836937df0af -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob b8c94658c88e -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,7 +6,7 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
-| 2026-12-22 | iLib JS is now the porting source and the baseline for results (flutter_ilib is a secondary reference). Added Ubuntu 24.04 or later to the initial targets. Added the binding rules, the MCU term, the semver rules and the C function naming rule. Refined BC03, QA03, QA07 and QA08. The porting rationale in AD02 and AD04 now refers to iLib JS. Added the first target of the native API scope. Chose JSON in the flutter_ilib form, generated with `ilib-assemble`, as the locale data source, and closed §7 #17. Closed §7 #19 after the PoC confirmed sharing |
+| 2026-12-22 | iLib JS is now the porting source and the baseline for results (flutter_ilib is a secondary reference). Added Ubuntu 24.04 or later to the initial targets. Added the binding rules, the MCU term, the semver rules (including 0.x versions) and the C function naming rule. Refined BC03, QA03, QA07 and QA08. The porting rationale in AD02 and AD04 now refers to iLib JS. Added the first target of the native API scope. Chose JSON in the flutter_ilib form, generated with `ilib-assemble`, as the locale data source, and closed §7 #17. Closed §7 #19 after the PoC confirmed sharing |
 
 > **About this document**: This is the high-level design (HLD) of ilibx. It sets out the goals of ilibx, the reasons for choosing this structure, and the boundaries between components. Details such as component internals, sequences, the list of C functions and the data format are covered in the [LLD](LLD_ilibx.md). If the two documents disagree, fix this document first and then align the LLD.
 >
@@ -19,7 +19,7 @@
 
 ilibx is an i18n library for native apps such as Rust apps, LVGL apps and C apps. JS apps and Flutter apps get locale-appropriate date, number and time zone formatting from iLib JS and flutter_ilib respectively. The purpose of ilibx is to let native apps get the same results as these.
 
-It is implemented by porting the logic of the original, iLib JS, to Rust, with flutter_ilib v2.0 (pure Dart) as a secondary reference. A device holds only one library and one data file, and all apps share them. Custom data needed for a platform or product is merged into the base locale data at build time.
+It is implemented by porting the logic of the original, iLib JS, to Rust, with flutter_ilib as a secondary reference. A device holds only one library and one data file, and all apps share them. Custom data needed for a platform or product is merged into the base locale data at build time.
 
 In the long term, the goal is a next-generation iLib that replaces iLib regardless of language or platform. The first version covered by this document, however, targets only native apps and does not include other environments such as JS/TS or browsers. Even so, the core, the C ABI and the `locale.bin` format make no assumptions about a particular platform such as webOS. This is so that the structure does not have to be redesigned when the targets widen later.
 
@@ -120,7 +120,7 @@ The structure that follows from these goals is **one shared `.so` + C ABI + one 
 | BC01 | Open-source license (Apache-2.0) | The repository is distributed under the Apache License 2.0. Contributions and redistribution follow the license |
 | BC02 | Same results as iLib JS | For the same locale and the same input, produce the same results as iLib JS. Follow the iLib JS results even where they differ from real-world rules or from other libraries such as ICU (e.g. daylight saving time for past dates is calculated the same way as iLib JS). The baseline is the expectations of the iLib JS tests for features within the native API scope (§3.2). The flutter_ilib test expectations (21,527 cases) serve as a secondary check; where they differ from the iLib JS expectations, iLib JS wins. The exception is data where the webOS custom data differs from the iLib JS data: its expectations are written in flutter_ilib, so the flutter_ilib expectations are used for it. The expectations are updated only when a change in iLib JS is applied (BC04) |
 | BC03 | Supported locales | Support the same locales as iLib JS. This includes every locale flutter_ilib supports. The locale list supported in the initial version targets the set of locales flutter_ilib supports |
-| BC04 | Upstream version tracking | The current baseline is iLib JS v15.0.0 (based on CLDR 48.2), and the logic is ported from it. flutter_ilib v2.0, which ports the same version, serves as a secondary reference. The data source is JSON in the flutter_ilib form, generated from the iLib JS data of this version with `ilib-assemble`. The baseline is not fixed. When the logic or data of iLib JS changes, ilibx is updated based on that change. flutter_ilib is updated at the same time, so that no change is missed between the two libraries. Logic and data are updated together |
+| BC04 | Upstream version tracking | The current baseline is iLib JS v15.0.0 (based on CLDR 48.2), and the logic is ported from it. flutter_ilib, which ports the same version, serves as a secondary reference. The data source is JSON in the flutter_ilib form, generated from the iLib JS data of this version with `ilib-assemble`. The baseline is not fixed. When the logic or data of iLib JS changes, ilibx is updated based on that change. flutter_ilib is updated at the same time, so that no change is missed between the two libraries. Logic and data are updated together |
 
 \*BC: Business Constraint
 
@@ -376,6 +376,8 @@ ilibx has two contracts.
 | `locale.bin` | datagen ↔ `libilibx.so` | Only datagen and the `.so` from the same release need to match. Data is never updated separately on the device | LLD §5.5 |
 
 **Compatibility**: Apps built earlier must be able to call a newer `.so`. Versions follow the Semantic Versioning (semver) rules. Backward compatibility is kept for as long as possible, and the major version changes only when an incompatible change occurs. Adding C functions is fine; changing or removing an existing function bumps the major version, together with the major version of the soname (`libilibx.so.1` → `libilibx.so.2`). Deprecated functionality is removed only at the start of a new major version.
+
+**0.x versions**: Before 1.0.0, incompatible changes and the removal of deprecated functionality are allowed, but the minor version and the soname version are bumped together. Compatibility within the same soname is therefore kept in 0.x as well. When moving to 1.0.0, the soname stays the same if there is no incompatible change. For this reason, the soname number may differ from the major version of the library.
 
 <a id="design-decisions"></a>
 ## 6. Design Decisions

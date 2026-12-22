@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob aecfeb9c3acd -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob 6a5fb30359c5 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -169,7 +169,7 @@ This chapter describes how the technical constraints of the HLD are kept in the 
 | QA05 | `unsafe` appears only at the C ABI boundary and in the mmap loader | Review. Automatic check TBD |
 | QA06 | — | In CI: measure coverage. Tool and threshold TBD (HLD §7 #15) |
 | QA07 | The only global mutable state is the one-time data mapping initialization and, if one is adopted, a global chain cache (§6 #13); both are synchronized. The system time zone is read with re-entrant functions (`localtime_r` and so on) | Review |
-| QA11 | Within a soname, existing C functions are not changed or removed. Deprecated functions also stay until the next major version (HLD §5.4) | The SONAME check of TC03. An automatic check that compares the list of public symbols with the previous release is TBD |
+| QA11 | Within a soname, existing C functions are not changed or removed. Deprecated functions also stay until the next major version (in 0.x, the next minor version that bumps the soname) (HLD §5.4) | The SONAME check of TC03. An automatic check that compares the list of public symbols with the previous release is TBD |
 
 <a id="detailed-design"></a>
 ## 5. Detailed Design

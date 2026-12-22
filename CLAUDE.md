@@ -2,7 +2,7 @@
 
 ## Project
 
-ilibx is an i18n library for native apps (Rust, C/LVGL). It ports the logic of iLib JS (v15.0.0) to Rust so that native apps get the same locale-specific results (dates, numbers, time zones, …) as iLib. flutter_ilib v2.0 (Dart), which ports the same version, is a secondary reference when porting. The design is in two documents: the HLD `docs/ko/HLD_ilibx.md` (goals, constraints BC/TC, requirements FR, quality attributes QA, components, design decisions AD) and the LLD `docs/ko/LLD_ilibx.md` (component internals, sequences, C ABI and `locale.bin` details, implementation rules). If this file and the design documents disagree, the design documents win; if the LLD and the HLD disagree, the HLD wins. IDs below are defined in the HLD.
+ilibx is an i18n library for native apps (Rust, C/LVGL). It ports the logic of iLib JS (v15.0.0) to Rust so that native apps get the same locale-specific results (dates, numbers, time zones, …) as iLib. flutter_ilib, which ports the same version, is a secondary reference when porting. The design is in two documents: the HLD `docs/ko/HLD_ilibx.md` (goals, constraints BC/TC, requirements FR, quality attributes QA, components, design decisions AD) and the LLD `docs/ko/LLD_ilibx.md` (component internals, sequences, C ABI and `locale.bin` details, implementation rules). If this file and the design documents disagree, the design documents win; if the LLD and the HLD disagree, the HLD wins. IDs below are defined in the HLD.
 
 Packages: `ilibx-core` (logic), `ilibx-ffi` (C ABI, built as the shared `libilibx.so`), `ilibx-rust` (safe wrapper for Rust apps), plus build tools `datagen` (locale JSON → `locale.bin`) and `ilibx-dump`.
 

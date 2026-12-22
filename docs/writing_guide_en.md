@@ -3,7 +3,7 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft, from the English review of the HLD, LLD and both review proposals |
-| 2026-12-22 | Added the rule on change logs and PR numbers (§2.5) |
+| 2026-12-22 | Added the rule on change logs and PR numbers (§2.5). Added the rule on mentioning flutter_ilib (§2.6) |
 
 > **Applies to**: the English editions under `docs/en/`. While a Korean source exists, these files are translations of it, so this guide covers how to translate; the Korean wording rules are in `docs/writing_guide_ko.md`. This guide is English-only and has no Korean edition.
 >
@@ -54,6 +54,10 @@ Do not state undecided work in the plain present tense, which reads as already d
 
 - Do not write PR numbers or PR links in the documents, including the change logs.
 - In a change log, state only what was added or changed. Do not start with a phrase such as "Applied review feedback".
+
+### 2.6 Mentioning flutter_ilib
+
+Refer to flutter_ilib by name only, without its version (v2.0) or a description such as "pure Dart". Give the version only where it records what was measured or which code or data was checked, as in "Based on flutter_ilib 2.0.0 (`de16084`)".
 
 ## 3. Terms
 
