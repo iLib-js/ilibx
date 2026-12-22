@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob 23e5c2e010fb -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob eb6a0157e3af -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,7 +6,7 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
-| 2026-12-22 | Applied the PR #1 review: iLib JS is now the porting source and the baseline for results (flutter_ilib is a secondary reference). Added Ubuntu 24.04 or later to the initial targets. Added the binding rules, the MCU term, the semver rules and the C function naming rule. Refined BC03, QA03, QA07 and QA08 |
+| 2026-12-22 | Applied the PR #1 review: iLib JS is now the porting source and the baseline for results (flutter_ilib is a secondary reference). Added Ubuntu 24.04 or later to the initial targets. Added the binding rules, the MCU term, the semver rules and the C function naming rule. Refined BC03, QA03, QA07 and QA08. The porting rationale in AD02 and AD04 now refers to iLib JS |
 
 > **About this document**: This is the high-level design (HLD) of ilibx. It sets out the goals of ilibx, the reasons for choosing this structure, and the boundaries between components. Details such as component internals, sequences, the list of C functions and the data format are covered in the [LLD](LLD_ilibx.md). If the two documents disagree, fix this document first and then align the LLD.
 >
@@ -208,7 +208,7 @@ The quality attributes are grouped into seven categories (Transparency, Consiste
 | QA04 | Performance | Size | Size of `libilibx.so` and `locale.bin`. Target TBD (measured after a real `locale.bin` is built) | TBD | TBD |
 | QA05 | Reliability | Safety | Invalid data or input returns an error code without a panic | TBD | TBD |
 | QA06 | Reliability | Test coverage | Test coverage of each package and file is at or above the target. Target TBD (reference: 80% in a review proposal) | TBD | TBD |
-| QA07 | Reliability | Thread safety and re-entrancy | The C functions of `libilibx.so` are thread-safe and re-entrant: they are safe to call at the same time from different threads, and do not depend on state left between calls, so they return the same result for the same input. No hidden global mutable state is kept. The exception is the one-time memory mapping of `locale.bin` (FR1-1), which is synchronized and does not affect results. Results for the `local` time zone (FR6-2) may change with the OS time zone setting and the current time; this is not treated as a violation of this attribute. The scope of thread-safety guarantees for handles is decided in LLD §6 #11. Async-signal safety is not guaranteed | TBD | TBD |
+| QA07 | Reliability | Thread safety and re-entrancy | The C functions of `libilibx.so` are thread-safe and re-entrant: they are safe to call at the same time from different threads, and use no internal static buffers or hidden global mutable state, taking all the state they need through arguments (handles and caller-supplied buffers), so they return the same result for the same input. The exception is the one-time memory mapping of `locale.bin` (FR1-1), which is synchronized and does not affect results. Results for the `local` time zone (FR6-2) may change with the OS time zone setting and the current time; this is not treated as a violation of this attribute. The scope of thread-safety guarantees for handles is decided in LLD §6 #11. Async-signal safety is not guaranteed | TBD | TBD |
 | QA08 | Consistency | Matching results across bindings | Calling the C functions directly from C and calling them through ilibx-rust (and other bindings later) give the same results for the same test inputs (the BC02 expectations). The binding layer (string and buffer conversion) should not change results | TBD | TBD |
 | QA09 | Portability | Portability | Supporting a new native OS changes only the OS-specific parts of ilibx-ffi (file mapping, system time zone, location of `locale.bin`), not ilibx-core or the C functions | TBD | TBD |
 | QA10 | Flexibility | Data customization | A reduced `locale.bin` or a custom `locale.bin` is built from datagen input alone (exclusion list, overlays, FR16-1), without code changes | TBD | TBD |
@@ -417,14 +417,14 @@ The candidates were narrowed to C and Rust. C++ would still need a C ABI layer a
 | Exposing the C ABI, shipping a `.so` | Supported natively | Needs an `extern "C"` layer and the cdylib setting (once) | C |
 | Memory safety | Managed by hand | Guaranteed by the compiler. `unsafe` only at the C ABI boundary and in the mmap loader | Rust |
 | Reading shared data (mmap) | Offsets and bounds checked by hand | Slice bounds checks and lifetime checks prevent most errors | Rust |
-| Porting effort (about 10,300 lines of Dart) | Large. String, map and pattern parsing all written by hand | Small. The Dart structure is ported almost as is (pilot: 1,000 lines → 590 lines) | Rust |
+| Porting effort | Large. String, map and pattern parsing all written by hand | Small. The code is ported while keeping the logic structure of the original (iLib JS) | Rust |
 | Keeping results matched | Hard, because the structure differs from the original | Easy, because the structure is similar to the original | Rust |
 | Unicode handling without ICU | Unicode tables (case mapping and so on) must be built in by hand | The standard library (`core`) has UTF-8 and case-mapping tables | Rust |
 | Binary size | Smallest | Larger. Only one per device, so independent of the number of apps | C |
 | OS-less MCU | Possible | Possible if the core is `no_std` | C |
 | Team familiarity | High | Needs learning | C |
 
-**Judgment**: Of the items where C is ahead, exposing the C ABI and shipping a `.so` are one-time setup costs, and the size difference does not grow with the number of apps in a shared setup. The difference that remains is safety. i18n code is mostly string and buffer handling, and a memory error in a shared `.so` used by many processes affects every app. Because matching results is a basic requirement, Rust, which can port the original structure almost as is, is also ahead in long-term maintenance cost.
+**Judgment**: Of the items where C is ahead, exposing the C ABI and shipping a `.so` are one-time setup costs, and the size difference does not grow with the number of apps in a shared setup. The difference that remains is safety. i18n code is mostly string and buffer handling, and a memory error in a shared `.so` used by many processes affects every app. Because matching results is a basic requirement, Rust, which allows porting while keeping the logic structure of the original, is also ahead in long-term maintenance cost.
 
 **When to reconsider**: if there is an organizational restriction on using the Rust toolchain in Yocto, if the long-term maintainers have only C experience, or if flash space is so tight that a few hundred KB matters.
 
@@ -445,7 +445,7 @@ The two-layer structure of a system library exposed through a C ABI plus languag
 ### 6.4 AD04 The Core Is `no_std` + alloc
 
 - MCUs are not in the current product plan (Rust, LVGL and C apps on webOS), but because they are a possibility, the core is `no_std` from the start. MCU support is decided in §7 #18. Using `std` inside the core is a compile error, so the rule is enforced at compile time, and when an MCU is needed only an MCU platform layer has to be added.
-- Heap allocation (alloc) is allowed. `String` and `Vec` can be used, so the Dart code structure can be ported almost as is. If a heapless MCU has to be supported, the alloc dependency will be removed then; the rules to follow for that are in LLD §4.
+- Heap allocation (alloc) is allowed. `String` and `Vec` can be used, so the code can be ported while keeping the logic structure of the original (iLib JS). If a heapless MCU has to be supported, the alloc dependency will be removed then; the rules to follow for that are in LLD §4.
 
 ### 6.5 AD05 Convert at Build Time, mmap on the Device
 
