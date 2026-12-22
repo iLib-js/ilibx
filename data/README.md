@@ -2,8 +2,8 @@
 
 Locale data input for ilibx.
 
-> **Provisional.** The generation approach is under review (HLD §7 #17). The
-> steps below may change with the review.
+> The locale JSON is generated with `ilib-assemble` (HLD BC04). Whether the
+> generated JSON is committed is still open (LLD §6 #16).
 
 ## Contents
 

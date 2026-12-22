@@ -5,11 +5,11 @@
 | 날짜 | 변경 내용 |
 |---|---|
 | 2026-12-15 | 초안 |
-| 2026-12-22 | PR #1 리뷰 반영: §6 #10의 비교 대상을 iLib JS로 바꾸고, #22에 기본 위치가 아닌 `locale.bin`을 쓰는 방법, #16에 기대값 대조 방법 추가. QA08, QA11 보완 |
+| 2026-12-22 | PR #1 리뷰 반영: §6 #9, #10의 비교 대상을 iLib JS로 바꾸고, #22에 기본 위치가 아닌 `locale.bin`을 쓰는 방법, #16에 기대값 대조 방법 추가. QA08, QA11 보완. 로케일 데이터 원본 형태를 HLD에 맞춤 |
 
 > **이 문서에 대해**: ilibx의 상세 설계(LLD)다. 목표, 제약, 요구사항, 구성 요소와 그 경계는 [HLD](HLD_ilibx.md)에서 정하고, 이 문서는 그 범위 안에서 구성 요소 내부, 시퀀스, 인터페이스와 데이터 형식, 구현 규칙을 정한다. ilibx는 아직 구현 전이라 측정값, 테스트 링크, 일부 설계 항목은 **TBD**로 둔다.
 >
-> **로케일 데이터 처리 방식은 미정이다(TBD, HLD §7 #17)**. 관련 절(§5.2.5, §5.2.8, §5.5)은 이것이 정해진 뒤 채운다.
+> **로케일 데이터 원본은 `ilib-assemble`로 생성한 flutter_ilib 형태의 JSON이다(HLD BC04).** 관련 절(§5.2.5, §5.2.8, §5.5)은 아직 채우지 않았다(TBD).
 
 <a id="document-descriptions"></a>
 ## 1. 문서 설명 (Document Descriptions)
@@ -20,7 +20,7 @@
 
 ### 1.2 문서의 범위
 
-대상: ilibx 초기 버전(v0.1.0 예정). 로케일 데이터 원본의 형태(flutter_ilib `assets/locale/` / iLib JS 배포 패키지의 `locale/`)는 TBD다(HLD §7 #17). 기존 검토는 flutter_ilib `assets/locale/`(2.0.0 `de16084`)을 기준으로 했다.
+대상: ilibx 초기 버전(v0.1.0 예정). 로케일 데이터 원본은 `ilib-assemble`로 생성한 flutter_ilib 형태의 JSON이다(HLD BC04). 기존 검토는 flutter_ilib `assets/locale/`(2.0.0 `de16084`)을 기준으로 했다.
 
 **포함**
 
@@ -82,7 +82,7 @@
 
 ### 3.1 기능 요구사항
 
-기능 요구사항의 정의는 [HLD §3.2](HLD_ilibx.md#architectural-drivers)에 있다. Native API 범위가 확정되지 않아(HLD §7 #1) 테스트 시나리오는 TBD다.
+기능 요구사항의 정의는 [HLD §3.2](HLD_ilibx.md#architectural-drivers)에 있다. Native API의 세부 범위가 확정되지 않아(HLD §7 #1) 테스트 시나리오는 TBD다.
 
 **[표 3-1]** 기능 요구사항 추적
 
@@ -213,7 +213,7 @@ TBD. 구현하면서 시퀀스 그림과 단계 표를 채운다.
 
 #### 5.2.5 로케일 데이터 조회
 
-TBD. 로케일 데이터 처리 방식(HLD §7 #17)을 정한 뒤 채운다.
+TBD. 조회 방식을 정한 뒤 채운다.
 
 검토 중인 안: 로케일 체인을 따라 구체적인 데이터부터 찾는다(FR1-4).
 
@@ -239,7 +239,7 @@ TBD. 배치 방향은 [HLD §5.3](HLD_ilibx.md#architecture-design)에 있고, �
 
 `locale.bin`의 위치: Linux에서는 `/usr/share/ilibx/locale.bin`이다(HLD TC03).
 
-공유 확인 방법: 앱의 동적 의존(NEEDED)에 `libilibx.so.1`이 있는지, 앱에 코어 심볼이 없는지, 여러 앱이 같은 `.so`와 `locale.bin`을 매핑하는지 본다(HLD §7 #19).
+공유 확인 방법: 앱의 동적 의존(NEEDED)에 `libilibx.so.1`이 있는지, 앱에 코어 심볼이 없는지, 여러 앱이 같은 `.so`와 `locale.bin`을 매핑하는지 본다. `locale.bin`을 뺀 나머지는 `scripts/poc-check-sharing.sh`로 확인한다.
 
 ### 5.4 인터페이스 명세 (C ABI)
 
@@ -254,7 +254,7 @@ TBD. 구현하면서 채운다.
 <a id="open-issues"></a>
 ## 6. 미결 사항 (Open Issues)
 
-미결 사항 번호는 이 문서와 [HLD §7](HLD_ilibx.md#open-issues)이 함께 쓴다. 이 표에는 세부 수준 항목만 두고, #1, #15, #17~#21은 HLD에 있다.
+미결 사항 번호는 이 문서와 [HLD §7](HLD_ilibx.md#open-issues)이 함께 쓴다. 이 표에는 세부 수준 항목만 두고, #1, #15, #18, #20, #21은 HLD에 있다.
 
 | # | 내용 | 관련 절 |
 |---|---|---|
@@ -265,7 +265,7 @@ TBD. 구현하면서 채운다.
 | 6 | `locale.bin`이 없거나 깨졌을 때 처리 | §5.2.2, §5.2.7 |
 | 7 | 제외할 섹션 결정 (Native API 범위에서 빠지는 기능, MCU 프로파일) | FR16-1, HLD §7 #1, #18 |
 | 8 | 대소문자 변환 방식 | FR12-1 |
-| 9 | libm 삼각함수 결과와 Dart 결과의 일치 여부 | FR4-2 |
+| 9 | libm 삼각함수 결과와 iLib JS 결과의 일치 여부 | FR4-2 |
 | 10 | 로케일 지정 방식: 전역 현재 로케일 유무, 로케일 변경과 기본 로케일 처리. 구현하면서 iLib JS(전역 현재 로케일을 둠)와 비교해 확인 | FR1-2, FR1-3 |
 | 11 | 핸들의 스레드 안전성 보장 범위 (`Send`/`Sync`) | §5.2.1 |
 | 12 | C 함수 목록, 오류 코드, 버퍼 부족 처리 | §5.4 |

@@ -5,7 +5,7 @@
 | 날짜 | 변경 내용 |
 |---|---|
 | 2026-12-15 | 초안 |
-| 2026-12-22 | 결과 기준을 iLib JS로 바꾼 HLD BC02에 맞춤. P12 추가 |
+| 2026-12-22 | 결과 기준을 iLib JS로 바꾼 HLD BC02에 맞춤. P14 추가 |
 
 > **이 문서의 성격**: 확정 명세가 아니라 **검토용 제안서**다. 결정 항목마다 선택지와 추천안을 적고, 관련 미결 사항 번호(LLD §6 #n, HLD §7 #n)를 표시한다. 리뷰에서 합의한 내용만 [LLD](LLD_ilibx.md) §5.4(인터페이스 명세)와 [HLD](HLD_ilibx.md) §3.2(FR)로 옮기고, 이 문서에서 정한 것만으로 미결 사항을 닫지 않는다.
 >
@@ -812,7 +812,7 @@ A를 따르면 LocaleInfo도 DateFmt와 같은 `new`/`free` 틀을 쓴다. 정�
 
 ## 7. flutter_ilib API 대응표
 
-flutter_ilib 2.0.0(`de16084`) 기준. BC02의 보조 검증으로 flutter_ilib 테스트를 쓸 때, 그 입력·옵션을 이 표대로 ilibx 호출로 옮긴다. BC02의 기준인 iLib JS 테스트와의 대응은 P12에서 정한다.
+flutter_ilib 2.0.0(`de16084`) 기준. BC02의 보조 검증으로 flutter_ilib 테스트를 쓸 때, 그 입력·옵션을 이 표대로 ilibx 호출로 옮긴다. BC02의 기준인 iLib JS 테스트와의 대응은 P14에서 정한다.
 
 | flutter_ilib | C ABI (가칭) | ilibx-rust (가칭) |
 |---|---|---|
@@ -841,6 +841,6 @@ flutter_ilib 2.0.0(`de16084`) 기준. BC02의 보조 검증으로 flutter_ilib �
 | P9 | ~~오전·오후 구간의 시작·끝 형식~~ flutter_ilib과 같은 `"HH:MM"` 문자열로 정함 (2026-11-30, §2.1 "결과와 형태") | FR4-4 |
 | P10 | 공개 헤더(`ilibx.h`)와 상수 정의의 원본 위치 (ilibx-ffi에서 생성 / 직접 작성). 구현을 시작할 때 정함 | D10, TC04 |
 | P11 | §2.1의 † 원칙(결과와 형태)과 FR14-1 문구 수정을 HLD에 반영. 호환성은 HLD §5.4에 이미 있음 | HLD §3.2, §5.4 |
-| P12 | 이 문서의 비교(§2.4, §3, §4, §7)는 flutter_ilib 2.0.0을 기준으로 적었다. BC02의 기준이 iLib JS로 바뀌었으므로, 같은 내용을 iLib JS와 다시 대조하고 iLib JS 테스트의 입력·옵션을 ilibx 호출로 옮기는 대응표를 정한다 | BC02, HLD §7 #1 |
 | P12 | 실행 중 `locale.bin` 갱신: 설치할 때의 rename 방식 교체를 배포 규칙으로 LLD 미결 사항에 추가 (§2.3) | LLD §5.3, §6 #6, HLD TC03 |
-| P13 | 로케일 체인 병합 방식: [로케일 데이터 조회 제안서](locale_data_lookup_proposal.md)에서 검토 (API 형태에는 영향 없음) | HLD FR1-4, §7 #17, LLD §5.2.5 |
+| P13 | 로케일 체인 병합 방식: [로케일 데이터 조회 제안서](locale_data_lookup_proposal.md)에서 검토 (API 형태에는 영향 없음) | HLD FR1-4, LLD §5.2.5 |
+| P14 | 이 문서의 비교(§2.4, §3, §4, §7)는 flutter_ilib 2.0.0을 기준으로 적었다. BC02의 기준이 iLib JS로 바뀌었으므로, 같은 내용을 iLib JS와 다시 대조하고 iLib JS 테스트의 입력·옵션을 ilibx 호출로 옮기는 대응표를 정한다 | BC02, HLD §7 #1 |

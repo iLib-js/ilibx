@@ -2,7 +2,7 @@
 # scripts/generate-locale-json.sh reads the versions below; change them here
 # when the baseline is raised (see data/README.md).
 #
-# Provisional: the generation approach is under review (HLD §7 #17).
+# Whether the generated JSON is committed is still open (LLD §6 #16).
 
 # npm package with the iLib JS locale data and assemble.mjs.
 ILIB_VERSION=15.0.0

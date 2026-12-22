@@ -23,9 +23,9 @@ On a device there is exactly one copy of the library and one copy of the data:
 | `crates/ilibx-ffi` | C ABI entry point; opens data, reads system time zone | `libilibx.so` (cdylib) |
 | `crates/ilibx-rust` | Thin Rust API for Rust apps; calls `libilibx.so`. Holds no logic and does **not** have the core as a Cargo dependency | compiled into each Rust app |
 | `include/` | C header `ilibx.h` (generated or hand-written: TBD, API proposal P10) | |
-| `tools/datagen` | Build-time converter: locale data source → `locale.bin` (source form TBD, HLD §7 #17) | build machine only |
+| `tools/datagen` | Build-time converter: locale data source → `locale.bin` (JSON in the flutter_ilib form, HLD BC04) | build machine only |
 | `tools/ilibx-dump` | Prints the contents of a `locale.bin` | build machine only |
-| `data/` | Locale data input: pinned versions (`SOURCE`) and the `ilib-assemble` inputs (`assemble/`). How to rebuild the data: `data/README.md` (provisional, HLD §7 #17) | generated JSON goes to `build/` (not committed) |
+| `data/` | Locale data input: pinned versions (`SOURCE`) and the `ilib-assemble` inputs (`assemble/`). How to rebuild the data: `data/README.md` | generated JSON goes to `build/` (not committed) |
 | `tests/` | Compatibility tests against iLib JS expected values (flutter_ilib expected values as a secondary check) | |
 | `scripts/` | `check-no-icu.sh`, `generate-locale-json.sh` (runs ilib-assemble; see `data/README.md`) | |
 | `docs/en/` | Design documents: HLD, LLD and review proposals (English) | |

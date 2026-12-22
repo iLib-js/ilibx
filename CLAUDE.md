@@ -8,7 +8,7 @@ Packages: `ilibx-core` (logic), `ilibx-ffi` (C ABI, built as the shared `libilib
 
 ### Rules that apply to every code change
 
-- **Match iLib JS, not "correctness"** (BC02). The baseline is the iLib JS test expectations for features within the native API scope (HLD §7 #1). The flutter_ilib expectations are a secondary check; where they differ, iLib JS wins, except where webOS custom data differs from the iLib JS data, which only flutter_ilib has expectations for. When ported behavior looks wrong but matches iLib JS, keep it.
+- **Match iLib JS, not "correctness"** (BC02). The baseline is the iLib JS test expectations for features within the native API scope (HLD §3.2). The flutter_ilib expectations are a secondary check; where they differ, iLib JS wins, except where webOS custom data differs from the iLib JS data, which only flutter_ilib has expectations for. When ported behavior looks wrong but matches iLib JS, keep it.
 - **No ICU in any form** (TC01): no ICU4C, no ICU4X-family crates (including zerovec, yoke), no ICU bindings. `deny.toml` and `scripts/check-no-icu.sh` enforce this.
 - **`ilibx-core` is `no_std` + `alloc`** (TC05). No files, mmap, time or threads there; it takes data only as `&[u8]`. OS work belongs in `ilibx-ffi`.
 - **`ilibx-rust` must not have `ilibx-core` or `ilibx-ffi` as Cargo dependencies** (TC04). It still uses ilibx, but only at runtime: it declares the C functions and links to `libilibx.so` dynamically, so apps never contain the core logic.

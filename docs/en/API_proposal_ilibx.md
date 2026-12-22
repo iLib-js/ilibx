@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/API_proposal_ilibx.md blob a46f042811c5 -->
+<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 2f4f1bb8b73a -->
 # (Proposal) ilibx API usage: LocaleInfo, DateFmt
 
 > **Korean version**: [ko/API_proposal_ilibx.md](../ko/API_proposal_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,7 +6,7 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
-| 2026-12-22 | Aligned with HLD BC02, which now uses iLib JS as the baseline for results. Added P12 |
+| 2026-12-22 | Aligned with HLD BC02, which now uses iLib JS as the baseline for results. Added P14 |
 
 > **About this document**: This is **a proposal for review**, not a final specification. Each decision item lists options and a recommendation, and marks the related open issue number (LLD §6 #n, HLD §7 #n). Only what is agreed in review moves to [LLD](LLD_ilibx.md) §5.4 (interface specification) and [HLD](HLD_ilibx.md) §3.2 (FR). A decision in this document alone does not close an open issue.
 >
@@ -813,7 +813,7 @@ Under A, LocaleInfo uses the same `new`/`free` pattern as DateFmt. Integer items
 
 ## 7. flutter_ilib API Mapping Table
 
-Based on flutter_ilib 2.0.0 (`de16084`). When flutter_ilib tests are used as the secondary check for BC02, their inputs and options are converted into ilibx calls following this table. The mapping for the iLib JS tests, the BC02 baseline, is decided in P12.
+Based on flutter_ilib 2.0.0 (`de16084`). When flutter_ilib tests are used as the secondary check for BC02, their inputs and options are converted into ilibx calls following this table. The mapping for the iLib JS tests, the BC02 baseline, is decided in P14.
 
 | flutter_ilib | C ABI (tentative) | ilibx-rust (tentative) |
 |---|---|---|
@@ -842,6 +842,6 @@ Based on flutter_ilib 2.0.0 (`de16084`). When flutter_ilib tests are used as the
 | P9 | ~~Format of the start and end of AM/PM ranges~~ Decided: `"HH:MM"` strings, as in flutter_ilib (2026-11-30, §2.1 "Results and shape") | FR4-4 |
 | P10 | Where the source of truth for the public header (`ilibx.h`) and constant definitions lives (generated from ilibx-ffi / written by hand). Decided when implementation starts | D10, TC04 |
 | P11 | Apply the † principles of §2.1 (results and shape) and the FR14-1 wording revision to the HLD. Compatibility is already in HLD §5.4 | HLD §3.2, §5.4 |
-| P12 | The comparisons in this document (§2.4, §3, §4, §7) were written against flutter_ilib 2.0.0. Since the BC02 baseline is now iLib JS, check the same points again against iLib JS, and define the mapping that converts the inputs and options of iLib JS tests into ilibx calls | BC02, HLD §7 #1 |
 | P12 | Updating `locale.bin` while running: add rename-based replacement at install time to the LLD open issues as a deployment rule (§2.3) | LLD §5.3, §6 #6, HLD TC03 |
-| P13 | Locale chain merging: reviewed in the [locale data lookup proposal](locale_data_lookup_proposal.md) (does not affect the API shape) | HLD FR1-4, §7 #17, LLD §5.2.5 |
+| P13 | Locale chain merging: reviewed in the [locale data lookup proposal](locale_data_lookup_proposal.md) (does not affect the API shape) | HLD FR1-4, LLD §5.2.5 |
+| P14 | The comparisons in this document (§2.4, §3, §4, §7) were written against flutter_ilib 2.0.0. Since the BC02 baseline is now iLib JS, check the same points again against iLib JS, and define the mapping that converts the inputs and options of iLib JS tests into ilibx calls | BC02, HLD §7 #1 |

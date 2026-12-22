@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob 79b906cb037d -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob 1dc30417dc51 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,11 +6,11 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
-| 2026-12-22 | Applied the PR #1 review: §6 #10 now compares against iLib JS, #22 adds how to use a `locale.bin` outside the default location, and #16 adds how to compare against the expectations. Refined QA08 and QA11 |
+| 2026-12-22 | Applied the PR #1 review: §6 #9 and #10 now compare against iLib JS, #22 adds how to use a `locale.bin` outside the default location, and #16 adds how to compare against the expectations. Refined QA08 and QA11. Aligned the locale data source form with the HLD |
 
 > **About this document**: This is the detailed design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
 >
-> **How locale data is handled is undecided (TBD, HLD §7 #17)**. The related sections (§5.2.5, §5.2.8, §5.5) will be filled in after it is decided.
+> **The locale data source is JSON in the flutter_ilib form, generated with `ilib-assemble` (HLD BC04).** The related sections (§5.2.5, §5.2.8, §5.5) are not filled in yet (TBD).
 
 <a id="document-descriptions"></a>
 ## 1. Document Descriptions
@@ -21,7 +21,7 @@ This document describes the detailed design that the implementation, verificatio
 
 ### 1.2 Scope
 
-Target: the first version of ilibx (planned as v0.1.0). The source form of locale data (flutter_ilib `assets/locale/` / the iLib JS release package's `locale/`) is TBD (HLD §7 #17). Earlier analysis was based on flutter_ilib `assets/locale/` (2.0.0 `de16084`).
+Target: the first version of ilibx (planned as v0.1.0). The locale data source is JSON in the flutter_ilib form, generated with `ilib-assemble` (HLD BC04). Earlier analysis was based on flutter_ilib `assets/locale/` (2.0.0 `de16084`).
 
 **In scope**
 
@@ -83,7 +83,7 @@ If this document disagrees with the HLD, fix the HLD first and then align this d
 
 ### 3.1 Functional Requirements
 
-The functional requirements are defined in [HLD §3.2](HLD_ilibx.md#architectural-drivers). The native API scope is not decided yet (HLD §7 #1), so the test scenarios are TBD.
+The functional requirements are defined in [HLD §3.2](HLD_ilibx.md#architectural-drivers). The detailed native API scope is not decided yet (HLD §7 #1), so the test scenarios are TBD.
 
 **[Table 3-1]** Functional requirement traceability
 
@@ -214,7 +214,7 @@ TBD. The sequence diagram and step table will be filled in during implementation
 
 #### 5.2.5 Locale Data Lookup
 
-TBD. To be filled in once the way locale data is handled (HLD §7 #17) is decided.
+TBD. To be filled in once the lookup method is decided.
 
 Option under review: follow the locale chain and look up the most specific data first (FR1-4).
 
@@ -240,7 +240,7 @@ TBD. The deployment direction is in [HLD §5.3](HLD_ilibx.md#architecture-design
 
 Location of `locale.bin`: on Linux, `/usr/share/ilibx/locale.bin` (HLD TC03).
 
-How to check sharing: confirm that `libilibx.so.1` is in the app's dynamic dependencies (NEEDED), that the app has no core symbols, and that several apps map the same `.so` and `locale.bin` (HLD §7 #19).
+How to check sharing: confirm that `libilibx.so.1` is in the app's dynamic dependencies (NEEDED), that the app has no core symbols, and that several apps map the same `.so` and `locale.bin`. Everything except `locale.bin` is checked with `scripts/poc-check-sharing.sh`.
 
 ### 5.4 Interface Specification (C ABI)
 
@@ -255,7 +255,7 @@ Option under review: the header holds source information (data source version, C
 <a id="open-issues"></a>
 ## 6. Open Issues
 
-The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#open-issues). This table lists only the detailed-level items; #1, #15 and #17–#21 are in the HLD.
+The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#open-issues). This table lists only the detailed-level items; #1, #15, #18, #20 and #21 are in the HLD.
 
 | # | Issue | Related sections |
 |---|---|---|
@@ -266,7 +266,7 @@ The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#op
 | 6 | Handling when `locale.bin` is missing or corrupt | §5.2.2, §5.2.7 |
 | 7 | Decide which sections to exclude (features left out of the native API scope, MCU profile) | FR16-1, HLD §7 #1, #18 |
 | 8 | Case conversion method | FR12-1 |
-| 9 | Whether libm trigonometric results match Dart | FR4-2 |
+| 9 | Whether libm trigonometric results match iLib JS | FR4-2 |
 | 10 | How locales are given: whether there is a global current locale, and how locale changes and the default locale are handled. To be checked during implementation against iLib JS (which keeps a global current locale) | FR1-2, FR1-3 |
 | 11 | Scope of thread-safety guarantees for handles (`Send`/`Sync`) | §5.2.1 |
 | 12 | List of C functions, error codes, handling of buffers that are too small | §5.4 |

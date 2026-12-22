@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob 3f9a9e74645d -->
+<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob 81b7d4be11c9 -->
 # (Proposal) Locale Data Lookup: Locale Chain and Merge
 
 > **Korean version**: [ko/locale_data_lookup_proposal.md](../ko/locale_data_lookup_proposal.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,11 +6,11 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
-| 2026-12-22 | Aligned with HLD BC02, which now uses iLib JS as the baseline for results. Refined Q5 |
+| 2026-12-22 | Aligned with HLD BC02, which now uses iLib JS as the baseline for results. Refined Q5. Simplified §7 now that the data source uses the flutter_ilib form |
 
-> **About this document**: This is **a proposal for review**, not a final specification. It is a draft to fill [HLD](HLD_ilibx.md) FR1-4 (locale data lookup) and [LLD](LLD_ilibx.md) §5.2.5 (currently TBD), and it is tied to HLD §7 #17 (how locale data is handled). Only what is agreed in review moves into the LLD. This document alone does not close any open issue.
+> **About this document**: This is **a proposal for review**, not a final specification. It is a draft to fill [HLD](HLD_ilibx.md) FR1-4 (locale data lookup) and [LLD](LLD_ilibx.md) §5.2.5 (currently TBD). Only what is agreed in review moves into the LLD. This document alone does not close any open issue.
 >
-> The flutter_ilib behavior was checked in flutter_ilib 2.0.0 (`de16084`): `lib/ilib_init.dart` (`ILibLoader`), `lib/internal/ilib_utils.dart` (`normalizeLocale`, `getJSONDataPaths`, `isValidLocale`) and `assets/locale/`. The data source is assumed to be in the flutter_ilib form (§7 covers the iLib JS form separately).
+> The flutter_ilib behavior was checked in flutter_ilib 2.0.0 (`de16084`): `lib/ilib_init.dart` (`ILibLoader`), `lib/internal/ilib_utils.dart` (`normalizeLocale`, `getJSONDataPaths`, `isValidLocale`) and `assets/locale/`. The data source is in the flutter_ilib form (§7).
 >
 > How the API is used is covered in the [API proposal](API_proposal_ilibx.md). Whichever option in this document is chosen, the functions that apps call do not change.
 
@@ -365,16 +365,11 @@ The BC02 test expectations check only final results, so a mistake in the lookup 
 
 This test also verifies chain computation (§2.2) and the `locale.bin` format (§5).
 
-## 7. Relation to HLD §7 #17 (Data Source Form)
+## 7. Relation to the Data Source Form
 
-HLD §7 #17 is about the form of the **source that datagen reads**. The `locale.bin` format is independent of it (§1.3). Whichever source is chosen, if datagen converts it to the same `locale.bin` format, the lookup on the device does not change.
+The **source that datagen reads** is JSON in the flutter_ilib form (`<locale>.json`), generated with `ilib-assemble` (HLD BC04). datagen turns one file into one chain-level document, so the approach in this document applies as is. The `locale.bin` format is independent of the source form (§1.3).
 
-| Source form | What datagen does | What to check |
-|---|---|---|
-| flutter_ilib form (`assets/locale/<locale>.json`) | One file becomes one chain-level document | This document as is |
-| iLib JS form (`locale/<locale>/<kind>.json` in the iLib JS release package) | Collect the per-kind files of the same locale into one chain-level document (or into per-section documents) | Whether the chain rules and merge rules give the same results as flutter_ilib (Q5) |
-
-In either case, the reference implementation of the §6 test is fixed to **the flutter_ilib merge result**. This keeps the baseline from shifting with the choice of source. The flutter_ilib data is reproduced byte for byte from the iLib JS distribution package with ilib-assemble, and its merge rules are ported from iLib JS, so its merge result is taken to be the same as that of iLib JS. Whether the two sets of rules are actually the same is checked in Q5; any differences are checked and applied case by case. Even for the same key, the value may have a different type on each side (for example, the string `"12"` on one side and the number `12` on the other), and such cases are checked as well.
+The reference implementation of the §6 test is fixed to **the flutter_ilib merge result**. The flutter_ilib data is reproduced byte for byte from the iLib JS distribution package with ilib-assemble, and its merge rules are ported from iLib JS, so its merge result is taken to be the same as that of iLib JS. Whether the two sets of rules are actually the same is checked in Q5; any differences are checked and applied case by case. Even for the same key, the value may have a different type on each side (for example, the string `"12"` on one side and the number `12` on the other), and such cases are checked as well.
 
 ## 8. Open Issues in This Document
 
@@ -384,5 +379,5 @@ In either case, the reference implementation of the §6 test is fixed to **the f
 | Q2 | Whether to add a process-wide cache of locale chains (§4.6 ②). Computing it per object without a cache also works; this matters only for usage patterns that create objects often | LLD §6 #13 |
 | Q3 | The target lookup cost of one getter call and how to measure it (binary searches: up to 7 documents × path depth) | HLD QA03, §7 #15 |
 | Q4 | How to keep both the search index and the original key order of maps in `locale.bin` | LLD §5.5, §6 #4 |
-| Q5 | Investigate whether the chain and merge rules are the same in iLib JS and flutter_ilib (any differences, including values of different types, are checked and applied case by case) | BC02, HLD §7 #17 |
+| Q5 | Investigate whether the chain and merge rules are the same in iLib JS and flutter_ilib (any differences, including values of different types, are checked and applied case by case) | BC02 |
 | Q6 | Whether to adopt the same accepted range as the `isValidLocale` regular expression (the expression only needs the end of the string to match, so a string with other characters in front, such as `xyz-ko-KR`, also passes) | BC02, API proposal P7 |

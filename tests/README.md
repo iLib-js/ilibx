@@ -3,7 +3,7 @@
 Result-compatibility tests against iLib JS (not added yet, HLD BC02).
 
 - The baseline is the iLib JS test expectations for features within the
-  native API scope (HLD §7 #1).
+  native API scope (HLD §3.2).
 - The flutter_ilib test expectations are a secondary check. Where they
   differ from iLib JS, iLib JS wins. The exception is where webOS custom
   data differs from the iLib JS data: those expectations exist only in
