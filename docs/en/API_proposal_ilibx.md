@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/API_proposal_ilibx.md blob b164a1911218 -->
+<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 2f4f1bb8b73a -->
 # (Proposal) ilibx API usage: LocaleInfo, DateFmt
 
 > **Korean version**: [ko/API_proposal_ilibx.md](../ko/API_proposal_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,6 +6,7 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
+| 2026-12-22 | Aligned with HLD BC02, which now uses iLib JS as the baseline for results. Added P14 |
 
 > **About this document**: This is **a proposal for review**, not a final specification. Each decision item lists options and a recommendation, and marks the related open issue number (LLD §6 #n, HLD §7 #n). Only what is agreed in review moves to [LLD](LLD_ilibx.md) §5.4 (interface specification) and [HLD](HLD_ilibx.md) §3.2 (FR). A decision in this document alone does not close an open issue.
 >
@@ -54,7 +55,7 @@ Every proposal in this document offers options only within the principles below.
 | | Strings, both input and output, are NUL-terminated UTF-8. Output is written to a buffer supplied by the caller | FR14-2 |
 | | Errors are reported as numeric codes. Panics do not cross the boundary | FR14-3, QA05 |
 | | There are no callbacks | HLD §5.4 |
-| Results and shape | For the same locale and the same input, produce the same result as flutter_ilib | BC02 |
+| Results and shape | For the same locale and the same input, produce the same result as iLib JS | BC02 |
 | | **The features provided and how they are called follow iLib and flutter_ilib.** This covers the set of objects and features, function and option names (only the letter case follows the language), option values, defaults and fallback behavior, and how result values are expressed | † |
 | | **How things are handled follows C and Rust conventions.** This covers memory management, error reporting, string passing and how "no value" is expressed | † |
 | | ilibx differs from iLib only where the language makes it unavoidable or where the principles above require it. Every such difference is recorded in §2.4 | † |
@@ -665,7 +666,7 @@ flutter_ilib keeps a global "current locale" and uses it when the locale is omit
 | B | If `NULL`, ilibx-ffi reads the system locale (`LANG`/`LC_ALL` and so on) |
 | C | A function that sets a global current locale, as in flutter_ilib (`ilibx_set_current_locale`). If a locale is passed to `new`, that locale is used; if `NULL` is passed, the current locale is used |
 
-With A, the library keeps no global state, and ilibx does not need to decide the path for getting the system locale on webOS. When the locale is specified, results are the same as flutter_ilib, so BC02 verification is not affected. With B, webOS apps may not be able to get the locale from an environment variable. With C, apps call the library the same way as with iLib and flutter_ilib, so it is closer to the §2.1 "Results and shape" principle and removes one difference from §2.4, but it adds global state, so rules are needed for changing and reading the current locale from several threads, and for the initial value (what happens when `NULL` is passed before a locale is set).
+With A, the library keeps no global state, and ilibx does not need to decide the path for getting the system locale on webOS. When the locale is specified, results are the same as iLib JS, so BC02 verification is not affected. With B, webOS apps may not be able to get the locale from an environment variable. With C, apps call the library the same way as with iLib and flutter_ilib, so it is closer to the §2.1 "Results and shape" principle and removes one difference from §2.4, but it adds global state, so rules are needed for changing and reading the current locale from several threads, and for the initial value (what happens when `NULL` is passed before a locale is set).
 
 ### D6. Input Form of the Time to Format
 
@@ -812,7 +813,7 @@ Under A, LocaleInfo uses the same `new`/`free` pattern as DateFmt. Integer items
 
 ## 7. flutter_ilib API Mapping Table
 
-Based on flutter_ilib 2.0.0 (`de16084`). For BC02 verification, the inputs and options of flutter_ilib tests are converted into ilibx calls following this table.
+Based on flutter_ilib 2.0.0 (`de16084`). When flutter_ilib tests are used as the secondary check for BC02, their inputs and options are converted into ilibx calls following this table. The mapping for the iLib JS tests, the BC02 baseline, is decided in P14.
 
 | flutter_ilib | C ABI (tentative) | ilibx-rust (tentative) |
 |---|---|---|
@@ -842,4 +843,5 @@ Based on flutter_ilib 2.0.0 (`de16084`). For BC02 verification, the inputs and o
 | P10 | Where the source of truth for the public header (`ilibx.h`) and constant definitions lives (generated from ilibx-ffi / written by hand). Decided when implementation starts | D10, TC04 |
 | P11 | Apply the † principles of §2.1 (results and shape) and the FR14-1 wording revision to the HLD. Compatibility is already in HLD §5.4 | HLD §3.2, §5.4 |
 | P12 | Updating `locale.bin` while running: add rename-based replacement at install time to the LLD open issues as a deployment rule (§2.3) | LLD §5.3, §6 #6, HLD TC03 |
-| P13 | Locale chain merging: reviewed in the [locale data lookup proposal](locale_data_lookup_proposal.md) (does not affect the API shape) | HLD FR1-4, §7 #17, LLD §5.2.5 |
+| P13 | Locale chain merging: reviewed in the [locale data lookup proposal](locale_data_lookup_proposal.md) (does not affect the API shape) | HLD FR1-4, LLD §5.2.5 |
+| P14 | The comparisons in this document (§2.4, §3, §4, §7) were written against flutter_ilib 2.0.0. Since the BC02 baseline is now iLib JS, check the same points again against iLib JS, and define the mapping that converts the inputs and options of iLib JS tests into ilibx calls | BC02, HLD §7 #1 |

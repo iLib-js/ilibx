@@ -3,7 +3,7 @@
 iLib-compatible native i18n library, written in Rust.
 
 ilibx gives native apps (Rust, C/C++, LVGL, and later others) the same
-results as iLib / flutter_ilib for the same locale and input. It has no
+results as iLib (iLib JS) for the same locale and input. It has no
 dependency on ICU (ICU4C, ICU4X or any ICU4X-project crate).
 
 On a device there is exactly one copy of the library and one copy of the data:
@@ -19,15 +19,15 @@ On a device there is exactly one copy of the library and one copy of the data:
 
 | Path | What | Output |
 |---|---|---|
-| `crates/ilibx-core` | All i18n logic (ported from flutter_ilib). `no_std` + `alloc`, no OS access | linked into `libilibx.so` |
+| `crates/ilibx-core` | All i18n logic (ported from iLib JS). `no_std` + `alloc`, no OS access | linked into `libilibx.so` |
 | `crates/ilibx-<platform>` | Small OS/MCU adapters (default locale, system TZ, `locale.bin` path/mmap, …). Not language bindings | linked into `libilibx.so` (one platform per build) |
 | `crates/ilibx-ffi` | C ABI entry point only (language bridge). Uses a platform crate for OS values | `libilibx.so` (cdylib) |
 | `crates/ilibx-rust` | Thin Rust API for Rust apps; calls `libilibx.so`. Holds no logic and does **not** have the core as a Cargo dependency | compiled into each Rust app |
 | `include/` | C header `ilibx.h` (generated or hand-written: TBD, API proposal P10) | |
-| `tools/datagen` | Build-time converter: locale data source → `locale.bin` (source form TBD, HLD §7 #17) | build machine only |
+| `tools/datagen` | Build-time converter: locale data source → `locale.bin` (JSON in the flutter_ilib form, HLD BC04) | build machine only |
 | `tools/ilibx-dump` | Prints the contents of a `locale.bin` | build machine only |
-| `data/` | Locale data input: pinned versions (`SOURCE`) and the `ilib-assemble` inputs (`assemble/`). How to rebuild the data: `data/README.md` (provisional, HLD §7 #17) | generated JSON goes to `build/` (not committed) |
-| `tests/` | Compatibility tests against flutter_ilib expected values | |
+| `data/` | Locale data input: pinned versions (`SOURCE`) and the `ilib-assemble` inputs (`assemble/`). How to rebuild the data: `data/README.md` | generated JSON goes to `build/` (not committed) |
+| `tests/` | Compatibility tests against iLib JS expected values (flutter_ilib expected values as a secondary check) | |
 | `scripts/` | `check-no-icu.sh`, `generate-locale-json.sh` (runs ilib-assemble; see `data/README.md`) | |
 | `docs/en/` | Design documents: HLD, LLD and review proposals (English) | |
 | `docs/ko/` | Korean sources of the documents above (whether they are kept after review is undecided) | |

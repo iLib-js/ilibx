@@ -1,4 +1,4 @@
-//! Sharing PoC app (HLD §7 #19). `scripts/poc-check-sharing.sh` runs
+//! Sharing PoC app (HLD §5.3). `scripts/poc-check-sharing.sh` runs
 //! `app_a` and `app_b` side by side and checks that both use the same
 //! `libilibx.so.1`.
 //!

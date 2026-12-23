@@ -7,7 +7,6 @@
 # does (scripts/assemble_ilib/generate_locale_json.sh). Give --overlay to
 # build the webOS edition.
 #
-# Provisional: the generation approach is under review (HLD §7 #17).
 # How to use it, and how to raise the baseline: data/README.md.
 #
 # Usage: scripts/generate-locale-json.sh [options]
