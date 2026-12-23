@@ -11,7 +11,7 @@ on:
       - "docs/**.md"
       - "tools/check_doc_sync.py"
   push:
-    branches: [develop, main]
+    branches: [main]
     paths:
       - "docs/**.md"
       - "tools/check_doc_sync.py"

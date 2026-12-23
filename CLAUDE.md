@@ -19,6 +19,10 @@ Packages: `ilibx-core` (logic), `ilibx-ffi` (C ABI, built as the shared `libilib
 
 Undecided items are listed in HLD §7 and LLD §6 (open issues; the numbers are shared). Do not settle one silently in code; point it out and ask.
 
+## Branches
+
+`main` is the only long-lived branch, and releases are made from it. Create feature branches from `main` and open PRs against `main`. Do not add a separate integration branch such as `develop`.
+
 ## Design documents
 
 Korean documents follow the writing rules in `docs/writing_guide_ko.md` (style, terms, expressions). When a review settles a new wording rule, add it there. That file is Korean-only and sits outside `docs/ko/`, so it has no English edition. English editions follow `docs/writing_guide_en.md` (translation, phrasing, terms), which is English-only in the same way; add new English wording rules there.
