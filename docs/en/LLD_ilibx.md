@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob 562183b310b7 -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob dc9ce87fca68 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -7,7 +7,7 @@
 |---|---|
 | 2026-12-15 | Initial draft |
 | 2026-12-22 | §6 #9 and #10 now compare against iLib JS, #22 adds how to use a `locale.bin` outside the default location, and #16 adds how to compare against the expectations. Refined QA08 and QA11. Aligned the locale data source form with the HLD |
-| 2026-12-23 | Aligned with the HLD, which separates the OS-specific work into platform packages (TC-QA09, TC04, QA05, §5.1, §5.2.1). Added the platform layer interface as open issue #23. Closed §6 #10 now that there is no global current locale, and added how to get the system locale to #23 |
+| 2026-12-23 | Reflected the split into platform packages and added their interface as §6 #23. Closed §6 #10, as there is no global current locale. Added partial generation of `locale.bin` for development and testing to §5.2.8 and §6 #22 |
 
 > **About this document**: This is the detailed design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
 >
@@ -239,6 +239,8 @@ TBD. To be filled in during implementation.
 
 Option under review: process the data in this order: selection (exclusion list), deduplication and encoding, then report the size of each kind of data (FR16-1).
 
+Option under review (for development and testing): generate a small `locale.bin` from scratch with only the locales a test needs and their parent locales. It uses the same code as the full generation, so there is no cache or partial update to maintain. CI also generates and checks the full `locale.bin` (§6 #22).
+
 ### 5.3 Physical Perspectives
 
 TBD. The deployment direction is in [HLD §5.3](HLD_ilibx.md#architecture-design); distribution and packaging details are not decided.
@@ -276,7 +278,7 @@ The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#op
 | 12 | List of C functions, error codes, handling of buffers that are too small | §5.4 |
 | 13 | Whether to have a global chain cache | §5.2.4 (TBD) |
 | 16 | How to bring the data source and expectations into the repository. This also covers how to extract inputs and expectations from the iLib JS tests (the baseline) and the flutter_ilib tests (the secondary check and the webOS exception) and compare them with ilibx results | §5.1.3, HLD BC02 |
-| 22 | Whether there is an initialization function: whether apps must call an initialization function before using the API, and whether a "ready" state is kept. Also decide how to use a `locale.bin` outside the default location during development and testing (a path argument to an initialization function, an environment variable and so on) | FR1-1, §5.2.2, §5.3 |
+| 22 | Whether there is an initialization function: whether apps must call an initialization function before using the API, and whether a "ready" state is kept. Also decide how to use a `locale.bin` outside the default location during development and testing (a path argument to an initialization function, an environment variable and so on). Small changes to locale data or lookup logic during development and testing must not require regenerating the full `locale.bin` each time; how to achieve this is also decided here | FR1-1, §5.2.2, §5.2.8, §5.3 |
 | 23 | The interface of the platform layer (`ilibx-<platform>`): the form (a trait, functions and so on) and scope in which it provides ilibx-ffi with the system time zone and offsets, the location and mapping of `locale.bin`, the system locale and so on. Also decide how to handle differences between webOS and Ubuntu, and how to select the platform package that matches the build target. For the system locale, also decide how to get the user's locale on webOS, and which locale to use when the system locale cannot be read (iLib JS uses `en-US`) | FR1-3, §5.2.1, HLD §5.1, QA09 |
 
 <a id="references"></a>
