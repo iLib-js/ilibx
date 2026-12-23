@@ -20,7 +20,8 @@ On a device there is exactly one copy of the library and one copy of the data:
 | Path | What | Output |
 |---|---|---|
 | `crates/ilibx-core` | All i18n logic (ported from flutter_ilib). `no_std` + `alloc`, no OS access | linked into `libilibx.so` |
-| `crates/ilibx-ffi` | C ABI entry point; opens data, reads system time zone | `libilibx.so` (cdylib) |
+| `crates/ilibx-<platform>` | Small OS/MCU adapters (default locale, system TZ, `locale.bin` path/mmap, …). Not language bindings | linked into `libilibx.so` (one platform per build) |
+| `crates/ilibx-ffi` | C ABI entry point only (language bridge). Uses a platform crate for OS values | `libilibx.so` (cdylib) |
 | `crates/ilibx-rust` | Thin Rust API for Rust apps; calls `libilibx.so`. Holds no logic and does **not** have the core as a Cargo dependency | compiled into each Rust app |
 | `include/` | C header `ilibx.h` (generated or hand-written: TBD, API proposal P10) | |
 | `tools/datagen` | Build-time converter: locale data source → `locale.bin` (source form TBD, HLD §7 #17) | build machine only |
@@ -32,6 +33,7 @@ On a device there is exactly one copy of the library and one copy of the data:
 | `docs/ko/` | Korean sources of the documents above (whether they are kept after review is undecided) | |
 | `tools/check_doc_sync.py` | Checks that each English doc matches its Korean source and that links stay within one language | |
 | `CLAUDE.md` | Rules for every code change and for editing the docs | |
+| `.cursor/rules/` | Always-on Cursor agent rules (constraints + TDD process) | |
 
 ## Prerequisites
 

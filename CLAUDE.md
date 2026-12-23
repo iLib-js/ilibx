@@ -4,18 +4,21 @@
 
 ilibx is an i18n library for native apps (Rust, C/LVGL). It ports the logic of flutter_ilib v2.0 (Dart) to Rust so that native apps get the same locale-specific results (dates, numbers, time zones, …) as iLib and flutter_ilib. The design is in two documents: the HLD `docs/ko/HLD_ilibx.md` (goals, constraints BC/TC, requirements FR, quality attributes QA, components, design decisions AD) and the LLD `docs/ko/LLD_ilibx.md` (component internals, sequences, C ABI and `locale.bin` details, implementation rules). If this file and the design documents disagree, the design documents win; if the LLD and the HLD disagree, the HLD wins. IDs below are defined in the HLD.
 
-Packages: `ilibx-core` (logic), `ilibx-ffi` (C ABI, built as the shared `libilibx.so`), `ilibx-rust` (safe wrapper for Rust apps), plus build tools `datagen` (locale JSON → `locale.bin`) and `ilibx-dump`.
+Packages: `ilibx-core` (logic), `ilibx-<platform>` (small OS/MCU adapters), `ilibx-ffi` (C ABI / `libilibx.so` language bridge), `ilibx-rust` (Rust binding), plus build tools `datagen` (locale JSON → `locale.bin`) and `ilibx-dump`.
+
+**Cursor agents:** always-on rules also live under [`.cursor/rules/`](.cursor/rules/) (`project-constraints.mdc`, `development-process.mdc`). Keep those files aligned with the bullets below. The HLD still equates the “platform layer” with `ilibx-ffi` in places; agent rules separate platform crates from FFI—prefer that in new code and ask before rewriting the HLD/LLD. Document editing rules in this file are not duplicated under `.cursor/rules/`.
 
 ### Rules that apply to every code change
 
 - **Match flutter_ilib, not "correctness"** (BC02). The baseline is the flutter_ilib test expectations. When ported behavior looks wrong but matches flutter_ilib, keep it.
 - **No ICU in any form** (TC01): no ICU4C, no ICU4X-family crates (including zerovec, yoke), no ICU bindings. `deny.toml` and `scripts/check-no-icu.sh` enforce this.
-- **`ilibx-core` is `no_std` + `alloc`** (TC05). No files, mmap, time or threads there; it takes data only as `&[u8]`. OS work belongs in `ilibx-ffi`.
-- **`ilibx-rust` must not have `ilibx-core` or `ilibx-ffi` as Cargo dependencies** (TC04). It still uses ilibx, but only at runtime: it declares the C functions and links to `libilibx.so` dynamically, so apps never contain the core logic.
-- **The C ABI is the only public interface** (TC02, FR14): create/use/free functions, UTF-8 into caller-supplied buffers, numeric error codes, no callbacks, no panic across the boundary. Within a soname, do not change or remove existing C functions; add new ones. Changing or removing one requires a major soname bump (`libilibx.so.1` → `libilibx.so.2`) (HLD §5.4).
+- **`ilibx-core` is `no_std` + `alloc`** (TC05). No files, mmap, time, time zone, environment, or threads there; it takes data only as `&[u8]` and other values the caller passes in. A **platform crate** obtains OS/MCU values and supplies them; core never calls the OS.
+- **Platform crates ≠ FFI crates.** A platform crate (`ilibx-linux`, `ilibx-windows`, …) knows how **this OS** provides default locale, system time zone / offsets, `locale.bin` location and mapping, and similar small host facts. An FFI crate knows how to talk to **another language** (C ABI / `ilibx-ffi` today; Node, Dart, … later). Do not put OS lookup logic in an FFI crate or language-bridge logic in a platform crate. The same platform crate is reusable by any FFI on that OS. Platform crates stay small.
+- **`ilibx-rust` must not have `ilibx-core`, `ilibx-ffi`, or platform crates as Cargo dependencies** (TC04). It still uses ilibx, but only at runtime: it declares the C functions and links to `libilibx.so` dynamically, so apps never contain the core logic.
+- **The C ABI is the only public interface** for the shared library today (TC02, FR14): create/use/free functions, UTF-8 into caller-supplied buffers, numeric error codes, no callbacks, no panic across the boundary. Within a soname, do not change or remove existing C functions; add new ones. Changing or removing one requires a major soname bump (`libilibx.so.1` → `libilibx.so.2`) (HLD §5.4). Building `libilibx.so` links `ilibx-core` + **one** target platform crate + `ilibx-ffi` (select the platform crate from the **Cargo target**, not from the build host’s `uname` when cross-compiling).
 - **Minimum Rust 1.85, edition 2024** (TC06). Do not use features stabilized after 1.85. Follow the edition 2024 unsafe rules: `#[unsafe(no_mangle)]`, `unsafe extern "C" { ... }`, and `unsafe {}` blocks inside `unsafe fn`. New dependencies must support this version and `no_std` where needed (TC08); keep `Cargo.lock` pinned.
 - **No JSON parsing on the device** (TC09). Only `datagen` reads JSON.
-- Keep `unsafe` to the C ABI boundary and the mmap loader (QA05).
+- Keep `unsafe` to the FFI boundary and the platform data-mapping / OS glue (QA05)—not in `ilibx-core` formatting logic.
 
 Undecided items are listed in HLD §7 and LLD §6 (open issues; the numbers are shared). Do not settle one silently in code; point it out and ask.
 

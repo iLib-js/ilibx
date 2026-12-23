@@ -1,0 +1,51 @@
+---
+description: TDD workflow, approval gates, and test-first fixes for ilibx
+alwaysApply: true
+---
+
+# Development process (agent)
+
+Follow **test-driven development** unless the user explicitly directs otherwise.
+
+Behaviour expectations come from **flutter_ilib** (BC02), not from a general notion of “correctness.” See `.cursor/rules/project-constraints.mdc`.
+
+## New type, C ABI surface, or substantial new API
+
+1. Add the **API skeleton** only: public Rust signatures and rustdoc in the right crate (`ilibx-core`, `ilibx-<platform>`, `ilibx-ffi`, or `ilibx-rust`), and/or matching declarations in `include/ilibx.h` when the change is part of the C ABI; stub the body enough to compile if needed. Keep OS lookup in platform crates and language-bridge work in FFI crates (see `project-constraints.mdc`).
+2. **Stop and wait** for explicit user approval before continuing.
+3. After approval, write **unit or compatibility tests** that define the intended behaviour (crate tests and/or `tests/` against flutter_ilib expectations).
+4. **Stop and wait** for user approval of the tests.
+5. Only after tests are approved, implement code until tests pass.
+6. Prefer **changing implementation** to satisfy tests. **Do not** weaken or rewrite tests just to turn them green.
+7. If a test likely reflects a wrong expectation, **stop and ask the user** before changing the test—especially when the expectation matches flutter_ilib.
+
+## Bug fixes or behaviour changes in existing code
+
+1. **Add or adjust tests first** so the bug or gap is **reproduced** (failing test).
+2. **Stop and wait** for user approval of that test (or test change) before editing production code.
+3. Then fix the relevant crate(s) so tests pass, using the same rules as above about not “fixing” tests without user confirmation.
+
+## Pull requests and CI
+
+- **All checks must pass** in CI before a PR is merge-ready (enforced by GitHub Actions).
+- **Local verification** (same as CI in `.github/workflows/ci.yml` and `README.md`):
+
+  ```sh
+  cargo fmt --all --check
+  cargo clippy --workspace --all-targets -- -D warnings
+  cargo test --workspace --locked
+  ./scripts/check-no-icu.sh
+  cargo deny check
+  rustup target add thumbv7em-none-eabi
+  cargo build --locked -p ilibx-core --target thumbv7em-none-eabi
+  ```
+
+- When editing `docs/`, also run the doc sync checks (see `CLAUDE.md` and `.github/workflows/docs-sync.yml`).
+
+## Git branches (summary)
+
+- **`main`** is the only long-lived branch.
+- **Feature branches** branch from **`main`** and merge back via PR to **`main`**.
+- Do not maintain a parallel integration branch (`develop` or similar); short-lived feature branches are enough.
+
+For layout, packages, and design authority (HLD/LLD), see **`CLAUDE.md`** and **`README.md`**.
