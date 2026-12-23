@@ -2,13 +2,13 @@
 
 ## Project
 
-ilibx is an i18n library for native apps (Rust, C/LVGL). It ports the logic of flutter_ilib v2.0 (Dart) to Rust so that native apps get the same locale-specific results (dates, numbers, time zones, …) as iLib and flutter_ilib. The design is in two documents: the HLD `docs/ko/HLD_ilibx.md` (goals, constraints BC/TC, requirements FR, quality attributes QA, components, design decisions AD) and the LLD `docs/ko/LLD_ilibx.md` (component internals, sequences, C ABI and `locale.bin` details, implementation rules). If this file and the design documents disagree, the design documents win; if the LLD and the HLD disagree, the HLD wins. IDs below are defined in the HLD.
+ilibx is an i18n library for native apps (Rust, C/LVGL). It ports the logic of iLib JS (v15.0.0) to Rust so that native apps get the same locale-specific results (dates, numbers, time zones, …) as iLib. flutter_ilib, which ports the same version, is a secondary reference when porting. The design is in two documents: the HLD `docs/ko/HLD_ilibx.md` (goals, constraints BC/TC, requirements FR, quality attributes QA, components, design decisions AD) and the LLD `docs/ko/LLD_ilibx.md` (component internals, sequences, C ABI and `locale.bin` details, implementation rules). If this file and the design documents disagree, the design documents win; if the LLD and the HLD disagree, the HLD wins. IDs below are defined in the HLD.
 
 Packages: `ilibx-core` (logic), `ilibx-ffi` (C ABI, built as the shared `libilibx.so`), `ilibx-rust` (safe wrapper for Rust apps), plus build tools `datagen` (locale JSON → `locale.bin`) and `ilibx-dump`.
 
 ### Rules that apply to every code change
 
-- **Match flutter_ilib, not "correctness"** (BC02). The baseline is the flutter_ilib test expectations. When ported behavior looks wrong but matches flutter_ilib, keep it.
+- **Match iLib JS, not "correctness"** (BC02). The baseline is the iLib JS test expectations for features within the native API scope (HLD §3.2). The flutter_ilib expectations are a secondary check; where they differ, iLib JS wins, except where webOS custom data differs from the iLib JS data, which only flutter_ilib has expectations for. When ported behavior looks wrong but matches iLib JS, keep it.
 - **No ICU in any form** (TC01): no ICU4C, no ICU4X-family crates (including zerovec, yoke), no ICU bindings. `deny.toml` and `scripts/check-no-icu.sh` enforce this.
 - **`ilibx-core` is `no_std` + `alloc`** (TC05). No files, mmap, time or threads there; it takes data only as `&[u8]`. OS work belongs in `ilibx-ffi`.
 - **`ilibx-rust` must not have `ilibx-core` or `ilibx-ffi` as Cargo dependencies** (TC04). It still uses ilibx, but only at runtime: it declares the C functions and links to `libilibx.so` dynamically, so apps never contain the core logic.

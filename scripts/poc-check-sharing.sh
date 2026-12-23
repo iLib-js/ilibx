@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sharing PoC (HLD §7 #19, LLD §5.3): checks that two Rust apps built with
+# Sharing PoC (HLD §5.3, LLD §5.3): checks that two Rust apps built with
 # ilibx-rust share one libilibx.so.1.
 #
 #   1. Each app's dynamic dependencies (NEEDED) include libilibx.so.1.

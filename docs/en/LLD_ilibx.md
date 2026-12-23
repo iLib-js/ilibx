@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob 61df10728a0d -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob 6a5fb30359c5 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -6,10 +6,11 @@
 | Date | Changes |
 |---|---|
 | 2026-12-15 | Initial draft |
+| 2026-12-22 | §6 #9 and #10 now compare against iLib JS, #22 adds how to use a `locale.bin` outside the default location, and #16 adds how to compare against the expectations. Refined QA08 and QA11. Aligned the locale data source form with the HLD |
 
 > **About this document**: This is the detailed design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
 >
-> **How locale data is handled is undecided (TBD, HLD §7 #17)**. The related sections (§5.2.5, §5.2.8, §5.5) will be filled in after it is decided.
+> **The locale data source is JSON in the flutter_ilib form, generated with `ilib-assemble` (HLD BC04).** The related sections (§5.2.5, §5.2.8, §5.5) are not filled in yet (TBD).
 
 <a id="document-descriptions"></a>
 ## 1. Document Descriptions
@@ -20,7 +21,7 @@ This document describes the detailed design that the implementation, verificatio
 
 ### 1.2 Scope
 
-Target: the first version of ilibx (planned as v0.1.0). The source form of locale data (flutter_ilib `assets/locale/` / the iLib JS release package's `locale/`) is TBD (HLD §7 #17). Earlier analysis was based on flutter_ilib `assets/locale/` (2.0.0 `de16084`).
+Target: the first version of ilibx (planned as v0.1.0). The locale data source is JSON in the flutter_ilib form, generated with `ilib-assemble` (HLD BC04). Earlier analysis was based on flutter_ilib `assets/locale/` (2.0.0 `de16084`).
 
 **In scope**
 
@@ -82,7 +83,7 @@ If this document disagrees with the HLD, fix the HLD first and then align this d
 
 ### 3.1 Functional Requirements
 
-The functional requirements are defined in [HLD §3.2](HLD_ilibx.md#architectural-drivers). The native API scope is not decided yet (HLD §7 #1), so the test scenarios are TBD.
+The functional requirements are defined in [HLD §3.2](HLD_ilibx.md#architectural-drivers). The detailed native API scope is not decided yet (HLD §7 #1), so the test scenarios are TBD.
 
 **[Table 3-1]** Functional requirement traceability
 
@@ -139,7 +140,7 @@ The quality attribute scenarios are in [HLD §3.3](HLD_ilibx.md#architectural-dr
 | QA05 | TC-QA05 | §4 |
 | QA06 | TC-QA06 | §4. Measurement tool TBD |
 | QA07 | TC-QA07 | TBD (a test that calls from several threads at the same time) |
-| QA08 | TC-QA08 | TBD (run the same test vectors as a C test and as an ilibx-rust test; how the test vectors are brought in is decided in §6 #16) |
+| QA08 | TC-QA08 | TBD (run the same test inputs as a C test and as an ilibx-rust test; how the test inputs and expectations are brought in is decided in §6 #16) |
 | QA09 | TC-QA09 | Review (no OS-specific code outside ilibx-ffi) |
 | QA10 | TC-QA10 | TBD (check datagen output with an exclusion list and overlays) |
 | QA11 | TC-QA11 | §4 |
@@ -168,7 +169,7 @@ This chapter describes how the technical constraints of the HLD are kept in the 
 | QA05 | `unsafe` appears only at the C ABI boundary and in the mmap loader | Review. Automatic check TBD |
 | QA06 | — | In CI: measure coverage. Tool and threshold TBD (HLD §7 #15) |
 | QA07 | The only global mutable state is the one-time data mapping initialization and, if one is adopted, a global chain cache (§6 #13); both are synchronized. The system time zone is read with re-entrant functions (`localtime_r` and so on) | Review |
-| QA11 | Within a soname, existing C functions are not changed or removed (HLD §5.4) | The SONAME check of TC03. An automatic check that compares the list of public symbols with the previous release is TBD |
+| QA11 | Within a soname, existing C functions are not changed or removed. Deprecated functions also stay until the next major version (in 0.x, the next minor version that bumps the soname) (HLD §5.4) | The SONAME check of TC03. An automatic check that compares the list of public symbols with the previous release is TBD |
 
 <a id="detailed-design"></a>
 ## 5. Detailed Design
@@ -213,7 +214,7 @@ TBD. The sequence diagram and step table will be filled in during implementation
 
 #### 5.2.5 Locale Data Lookup
 
-TBD. To be filled in once the way locale data is handled (HLD §7 #17) is decided.
+TBD. To be filled in once the lookup method is decided.
 
 Option under review: follow the locale chain and look up the most specific data first (FR1-4).
 
@@ -239,7 +240,7 @@ TBD. The deployment direction is in [HLD §5.3](HLD_ilibx.md#architecture-design
 
 Location of `locale.bin`: on Linux, `/usr/share/ilibx/locale.bin` (HLD TC03).
 
-How to check sharing: confirm that `libilibx.so.1` is in the app's dynamic dependencies (NEEDED), that the app has no core symbols, and that several apps map the same `.so` and `locale.bin` (HLD §7 #19).
+How to check sharing: confirm that `libilibx.so.1` is in the app's dynamic dependencies (NEEDED), that the app has no core symbols, and that several apps map the same `.so` and `locale.bin`. Everything except `locale.bin` is checked with `scripts/poc-check-sharing.sh`.
 
 ### 5.4 Interface Specification (C ABI)
 
@@ -254,7 +255,7 @@ Option under review: the header holds source information (data source version, C
 <a id="open-issues"></a>
 ## 6. Open Issues
 
-The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#open-issues). This table lists only the detailed-level items; #1, #15 and #17–#21 are in the HLD.
+The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#open-issues). This table lists only the detailed-level items; #1, #15, #18, #20 and #21 are in the HLD.
 
 | # | Issue | Related sections |
 |---|---|---|
@@ -265,13 +266,13 @@ The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#op
 | 6 | Handling when `locale.bin` is missing or corrupt | §5.2.2, §5.2.7 |
 | 7 | Decide which sections to exclude (features left out of the native API scope, MCU profile) | FR16-1, HLD §7 #1, #18 |
 | 8 | Case conversion method | FR12-1 |
-| 9 | Whether libm trigonometric results match Dart | FR4-2 |
-| 10 | How locales are given: whether there is a global current locale, and how locale changes and the default locale are handled. To be checked during implementation against iLib and flutter_ilib (which keep a global current locale) | FR1-2, FR1-3 |
+| 9 | Whether libm trigonometric results match iLib JS | FR4-2 |
+| 10 | How locales are given: whether there is a global current locale, and how locale changes and the default locale are handled. To be checked during implementation against iLib JS (which keeps a global current locale) | FR1-2, FR1-3 |
 | 11 | Scope of thread-safety guarantees for handles (`Send`/`Sync`) | §5.2.1 |
 | 12 | List of C functions, error codes, handling of buffers that are too small | §5.4 |
 | 13 | Whether to have a global chain cache | §5.2.4 (TBD) |
-| 16 | How to bring the data source and expectations into the repository | §5.1.3 |
-| 22 | Whether there is an initialization function: whether apps must call an initialization function before using the API, and whether a "ready" state is kept | FR1-1, §5.2.2 |
+| 16 | How to bring the data source and expectations into the repository. This also covers how to extract inputs and expectations from the iLib JS tests (the baseline) and the flutter_ilib tests (the secondary check and the webOS exception) and compare them with ilibx results | §5.1.3, HLD BC02 |
+| 22 | Whether there is an initialization function: whether apps must call an initialization function before using the API, and whether a "ready" state is kept. Also decide how to use a `locale.bin` outside the default location during development and testing (a path argument to an initialization function, an environment variable and so on) | FR1-1, §5.2.2, §5.3 |
 
 <a id="references"></a>
 ## 7. References
