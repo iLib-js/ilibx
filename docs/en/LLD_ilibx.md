@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob 7c9ee257b58e -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob 562183b310b7 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -7,7 +7,7 @@
 |---|---|
 | 2026-12-15 | Initial draft |
 | 2026-12-22 | §6 #9 and #10 now compare against iLib JS, #22 adds how to use a `locale.bin` outside the default location, and #16 adds how to compare against the expectations. Refined QA08 and QA11. Aligned the locale data source form with the HLD |
-| 2026-12-23 | Aligned with the HLD, which separates the OS-specific work into platform packages (TC-QA09, TC04, QA05, §5.1, §5.2.1). Added the platform layer interface as open issue #23 |
+| 2026-12-23 | Aligned with the HLD, which separates the OS-specific work into platform packages (TC-QA09, TC04, QA05, §5.1, §5.2.1). Added the platform layer interface as open issue #23. Closed §6 #10 now that there is no global current locale, and added how to get the system locale to #23 |
 
 > **About this document**: This is the detailed design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
 >
@@ -91,8 +91,8 @@ The functional requirements are defined in [HLD §3.2](HLD_ilibx.md#architectura
 | Group | ID | LLD section | Test scenario |
 |---|---|---|---|
 | Data loading | FR1-1 | §5.2.2, §5.2.7 | TBD |
-| | FR1-2 | §5.2.3 (§6 #10) | TBD |
-| | FR1-3 | §5.4 (§6 #10) | TBD |
+| | FR1-2 | §5.2.3 | TBD |
+| | FR1-3 | §5.2.1, §5.4 (§6 #23) | TBD |
 | | FR1-4 | §5.2.5 | TBD |
 | | FR1-5 | §5.2.7 | — |
 | Locale | FR2-1 | §5.1.2 | TBD |
@@ -199,6 +199,8 @@ The call flow and connection responsibilities are in [HLD §5.2](HLD_ilibx.md#ar
 
 Option under review: ilibx-linux gets the system time zone (`local`) from libc `localtime_r` or reads `/etc/localtime` (TZif) directly (FR6-2).
 
+How to get the system locale, used when the caller does not pass a locale (FR1-3), is decided in §6 #23.
+
 Option under review: unless specified otherwise, the platform package is selected by the OS of the build target, and Linux (webOS, Ubuntu) uses ilibx-linux. If there is no matching package, the build fails (§6 #23).
 
 #### 5.2.2 Initialization Sequence
@@ -209,7 +211,7 @@ Option under review: on the first API call, map `locale.bin` and check its heade
 
 #### 5.2.3 Locale Change Sequence
 
-TBD. To be filled in during implementation.
+TBD. To be filled in during implementation. There is no global current locale; when the locale changes, the app creates a new object (FR1-2).
 
 #### 5.2.4 Date Formatting Sequence
 
@@ -270,13 +272,12 @@ The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#op
 | 7 | Decide which sections to exclude (features left out of the native API scope, MCU profile) | FR16-1, HLD §7 #1, #18 |
 | 8 | Case conversion method | FR12-1 |
 | 9 | Whether libm trigonometric results match iLib JS | FR4-2 |
-| 10 | How locales are given: whether there is a global current locale, and how locale changes and the default locale are handled. To be checked during implementation against iLib JS (which keeps a global current locale) | FR1-2, FR1-3 |
 | 11 | Scope of thread-safety guarantees for handles (`Send`/`Sync`) | §5.2.1 |
 | 12 | List of C functions, error codes, handling of buffers that are too small | §5.4 |
 | 13 | Whether to have a global chain cache | §5.2.4 (TBD) |
 | 16 | How to bring the data source and expectations into the repository. This also covers how to extract inputs and expectations from the iLib JS tests (the baseline) and the flutter_ilib tests (the secondary check and the webOS exception) and compare them with ilibx results | §5.1.3, HLD BC02 |
 | 22 | Whether there is an initialization function: whether apps must call an initialization function before using the API, and whether a "ready" state is kept. Also decide how to use a `locale.bin` outside the default location during development and testing (a path argument to an initialization function, an environment variable and so on) | FR1-1, §5.2.2, §5.3 |
-| 23 | The interface of the platform layer (`ilibx-<platform>`): the form (a trait, functions and so on) and scope in which it provides ilibx-ffi with the system time zone and offsets, the location and mapping of `locale.bin`, the system locale and so on. Also decide how to handle differences between webOS and Ubuntu, and how to select the platform package that matches the build target | §5.2.1, HLD §5.1, QA09 |
+| 23 | The interface of the platform layer (`ilibx-<platform>`): the form (a trait, functions and so on) and scope in which it provides ilibx-ffi with the system time zone and offsets, the location and mapping of `locale.bin`, the system locale and so on. Also decide how to handle differences between webOS and Ubuntu, and how to select the platform package that matches the build target. For the system locale, also decide how to get the user's locale on webOS, and which locale to use when the system locale cannot be read (iLib JS uses `en-US`) | FR1-3, §5.2.1, HLD §5.1, QA09 |
 
 <a id="references"></a>
 ## 7. References

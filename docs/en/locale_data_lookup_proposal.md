@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob 45e843d493d3 -->
+<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob d8c6b6de7efa -->
 # (Proposal) Locale Data Lookup: Locale Chain and Merge
 
 > **Korean version**: [ko/locale_data_lookup_proposal.md](../ko/locale_data_lookup_proposal.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -28,7 +28,7 @@ Mapping `locale.bin` (API proposal §2.3) and finding a value for a locale are s
 | Rules for computing the locale chain | Byte-level format of `locale.bin` (LLD §5.5, §6 #4) |
 | Lookup rules that give the same results as the merge | Interpretation per kind of data (interpreting date format templates, etc.) |
 | What `locale.bin` must provide for lookup | Deciding which sections to exclude (LLD §6 #7) |
-| Storage location of chain information (related to LLD §6 #13) | Handling of the default locale (LLD §6 #10, API proposal D5) |
+| Storage location of chain information (related to LLD §6 #13) | Handling of the default locale (HLD FR1-3, API proposal D5) |
 | How to verify that results match iLib JS (BC02) | |
 
 ### 1.3 Premises
