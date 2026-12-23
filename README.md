@@ -70,6 +70,11 @@ for ko in docs/ko/*.md; do
 done
 ```
 
+## Branches
+
+`main` is the only long-lived branch, and releases are made from it. Create feature
+branches from `main` and merge them back into `main` through a PR.
+
 ## C ABI conventions
 
 - Functions are named `ilibx_*`, types `Ilibx*`. Strings are UTF-8.
