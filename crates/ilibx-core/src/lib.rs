@@ -2,7 +2,7 @@
 //!
 //! Rules for this crate:
 //! - `#![no_std]`: no files, mmap, clock, threads or env. Anything that needs
-//!   the OS lives in an entry crate (`ilibx-ffi`, later `ilibx-mcu`).
+//!   the OS lives in a platform crate (`ilibx-<platform>`, HLD §5.1).
 //! - `alloc` is allowed (String, Vec) for intermediate work.
 //! - Locale data comes in as borrowed bytes/views; the core never opens files.
 //! - Must not panic across the C ABI; return errors instead.

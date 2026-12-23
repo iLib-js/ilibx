@@ -6,6 +6,7 @@
 |---|---|
 | 2026-12-15 | 초안 |
 | 2026-12-22 | §6 #9, #10의 비교 대상을 iLib JS로 바꾸고, #22에 기본 위치가 아닌 `locale.bin`을 쓰는 방법, #16에 기대값 대조 방법 추가. QA08, QA11 보완. 로케일 데이터 원본 형태를 HLD에 맞춤 |
+| 2026-12-23 | OS별 기능을 플랫폼 패키지로 분리한 HLD에 맞춤(TC-QA09, TC04, QA05, §5.1, §5.2.1). 플랫폼 계층의 인터페이스를 미결 사항 #23으로 추가 |
 
 > **이 문서에 대해**: ilibx의 상세 설계(LLD)다. 목표, 제약, 요구사항, 구성 요소와 그 경계는 [HLD](HLD_ilibx.md)에서 정하고, 이 문서는 그 범위 안에서 구성 요소 내부, 시퀀스, 인터페이스와 데이터 형식, 구현 규칙을 정한다. ilibx는 아직 구현 전이라 측정값, 테스트 링크, 일부 설계 항목은 **TBD**로 둔다.
 >
@@ -140,7 +141,7 @@
 | QA06 | TC-QA06 | §4. 측정 도구 TBD |
 | QA07 | TC-QA07 | TBD (여러 스레드에서 동시 호출하는 테스트) |
 | QA08 | TC-QA08 | TBD (같은 테스트 입력을 C 테스트와 ilibx-rust 테스트로 실행. 테스트 입력과 기대값을 가져오는 방식은 §6 #16) |
-| QA09 | TC-QA09 | 리뷰 (OS별 코드가 ilibx-ffi 밖에 없는지) |
+| QA09 | TC-QA09 | 리뷰에서 OS별 코드가 플랫폼 패키지에만 있는지 확인한다. ilibx-core, ilibx-ffi, 언어 바인딩에는 OS별 코드를 두지 않는다. 구체적인 확인 방법은 §6 #23과 함께 정한다 |
 | QA10 | TC-QA10 | TBD (제외 목록·오버레이를 준 datagen 출력 확인) |
 | QA11 | TC-QA11 | §4 |
 
@@ -159,16 +160,16 @@ HLD의 기술 제약을 코드와 CI에서 지키는 방법이다. 제약 자체
 |---|---|---|
 | TC01 | — | CI에서 `cargo deny check`(`deny.toml`의 금지 목록)와 `scripts/check-no-icu.sh`(이름 접두어 검사), `readelf -d`로 `libilibx.so`가 `libicu*`를 참조하지 않는지 확인 |
 | TC03 | `libilibx.so`는 soname `libilibx.so.1`을 가진다 | CI에서 `readelf -d`로 SONAME 확인 |
-| TC04 | ilibx-rust의 의존 그래프에 ilibx-core·ilibx-ffi가 없어야 한다. `Cargo.toml`의 직접 의존뿐 아니라 다른 crate를 거친 간접 의존도 포함한다 | 리뷰. 자동 검사 TBD (예: `cargo tree -p ilibx-rust`로 전체 그래프 확인) |
+| TC04 | ilibx-rust의 의존 그래프에 ilibx-core, ilibx-ffi, 플랫폼 패키지가 없어야 한다. `Cargo.toml`의 직접 의존뿐 아니라 다른 crate를 거친 간접 의존도 포함한다 | 리뷰로 확인. 자동 검사 방법은 TBD (예: `cargo tree -p ilibx-rust`로 전체 그래프 확인) |
 | TC05 | — | CI에서 OS 없는 대상(`thumbv7em-none-eabi`)으로 ilibx-core를 빌드 |
 | TC05 | 나중에 alloc을 걷어낼 때 고칠 범위가 코어 내부로 좁혀지도록 세 가지를 지킨다: 결과는 호출자 버퍼에 쓴다, 데이터는 `locale.bin`에서 복사하지 않고 빌려 쓴다, alloc은 중간 계산에만 쓴다 (HLD AD04) | 리뷰 |
 | TC06 | edition 2024의 unsafe 규칙(`#[unsafe(no_mangle)]`, `unsafe extern "C"`, `unsafe fn` 안의 `unsafe {}`)을 따른다. 참고로 1.85는 edition 2024와 MSRV를 고려하는 resolver(v3)를 쓸 수 있는 최소 버전이며, `c"..."` 리터럴, `offset_of!`, `&raw` 포인터, `unsafe extern` 같은 FFI 관련 기능을 포함한다 | `rust-toolchain.toml`로 1.85.0을 고정하고 CI의 모든 작업을 1.85.0으로 실행 |
 | TC08 | — | CI에서 `--locked`로 빌드·테스트 |
 | TC09 | — | 리뷰 |
-| QA05 | `unsafe`는 C ABI 경계와 mmap 로더에만 둔다 | 리뷰. 자동 검사 TBD |
+| QA05 | `unsafe`는 C ABI 경계(ilibx-ffi, ilibx-rust)와 플랫폼 패키지의 mmap·OS 호출에만 둔다 | 리뷰로 확인. 자동 검사 방법은 TBD |
 | QA06 | — | CI에서 커버리지 측정. 도구와 기준값 TBD (HLD §7 #15) |
 | QA07 | 전역 가변 상태는 한 번만 수행하는 데이터 매핑 초기화와, 두기로 한다면 체인 전역 캐시(§6 #13)만 두고, 둘 다 동기화한다. 시스템 시간대는 재진입 가능한 함수(`localtime_r` 등)로 읽는다 | 리뷰 |
-| QA11 | 같은 soname 안에서 기존 C 함수를 바꾸거나 지우지 않는다. 지원 중단(deprecated)한 함수도 다음 메이저 버전(0.x에서는 soname을 올리는 다음 마이너 버전) 전까지 남겨 둔다(HLD §5.4) | TC03의 SONAME 확인. 공개 심볼 목록을 이전 릴리스와 비교하는 자동 검사 TBD |
+| QA11 | 같은 soname 안에서 기존 C 함수를 바꾸거나 지우지 않는다. 지원 중단(deprecated)한 함수도 다음 메이저 버전(0.x에서는 soname을 올리는 다음 마이너 버전) 전까지 남겨 둔다(HLD §5.4) | TC03의 SONAME 확인. 공개 심볼 목록을 이전 릴리스와 비교하는 자동 검사 방법은 TBD |
 
 <a id="detailed-design"></a>
 ## 5. 상세 설계 (Detailed Design)
@@ -177,7 +178,7 @@ HLD의 기술 제약을 코드와 CI에서 지키는 방법이다. 제약 자체
 
 #### 5.1.1 1차 분해 다이어그램
 
-1차 분해(패키지 세 개와 도구 두 개), 요소별 책임, 의존 규칙은 [HLD §5.1](HLD_ilibx.md#architecture-design)에 있다. 패키지별 세부(crate-type, 도구·테스트 구성)는 TBD다.
+1차 분해(패키지 네 개와 도구 두 개), 요소별 책임, 의존 규칙은 [HLD §5.1](HLD_ilibx.md#architecture-design)에 있다. 패키지별 세부(crate-type, 도구·테스트 구성)는 TBD다.
 
 #### 5.1.2 2차 분해 다이어그램 (ilibx-core 내부)
 
@@ -187,7 +188,7 @@ TBD. 구현하면서 채운다.
 
 #### 5.1.3 저장소 구조
 
-TBD. 패키지 세 개를 한 저장소에 두는 것 외에는 정하지 않았다.
+TBD. 패키지 네 개를 한 저장소에 두는 것 외에는 정하지 않았다.
 
 ### 5.2 동적 관점 (Dynamic Perspectives)
 
@@ -195,7 +196,9 @@ TBD. 패키지 세 개를 한 저장소에 두는 것 외에는 정하지 않았
 
 호출 흐름과 연결 책임은 [HLD §5.2](HLD_ilibx.md#architecture-design)에 있다. 데이터 로딩, 값 변환, 오류 처리, 스레드 안전성 등 세부 동작은 TBD.
 
-검토 중인 안: 시스템 시간대(`local`)는 ilibx-ffi가 libc `localtime_r`로 얻거나 `/etc/localtime`(TZif)을 직접 읽는다(FR6-2).
+검토 중인 안: 시스템 시간대(`local`)는 ilibx-linux가 libc `localtime_r`로 얻거나 `/etc/localtime`(TZif)을 직접 읽는다(FR6-2).
+
+검토 중인 안: 플랫폼 패키지는 따로 지정하지 않으면 빌드 대상 OS로 고르며, Linux(webOS, Ubuntu)에서는 ilibx-linux를 쓴다. 맞는 패키지가 없으면 빌드가 실패하게 한다(§6 #23).
 
 #### 5.2.2 초기화 시퀀스
 
@@ -272,6 +275,7 @@ TBD. 구현하면서 채운다.
 | 13 | 체인 전역 캐시 도입 여부 | §5.2.4 (TBD) |
 | 16 | 데이터 원본·기대값을 저장소에 가져오는 방식. iLib JS 테스트(기준)와 flutter_ilib 테스트(보조, webOS 예외)에서 입력과 기대값을 뽑아 ilibx 결과와 대조하는 방법도 함께 정한다 | §5.1.3, HLD BC02 |
 | 22 | 초기화 함수 유무: 앱이 API를 쓰기 전에 초기화 함수를 호출해야 하는지, "준비 완료" 상태를 두는지. 개발·테스트 중 기본 위치가 아닌 `locale.bin`을 쓰는 방법(초기화 함수의 경로 인자, 환경 변수 등)도 함께 정한다 | FR1-1, §5.2.2, §5.3 |
+| 23 | 플랫폼 계층(`ilibx-<platform>`)의 인터페이스: 시스템 시간대와 오프셋, `locale.bin`의 위치와 매핑, 시스템 로케일 등을 ilibx-ffi에 제공하는 형태(trait, 함수 등)와 범위. webOS와 Ubuntu의 차이를 다루는 방법과, 빌드 대상에 맞는 플랫폼 패키지를 고르는 방법도 함께 정한다 | §5.2.1, HLD §5.1, QA09 |
 
 <a id="references"></a>
 ## 7. 참고 자료 (References)

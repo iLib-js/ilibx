@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob b8c94658c88e -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob c68625d4128f -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -7,6 +7,7 @@
 |---|---|
 | 2026-12-15 | Initial draft |
 | 2026-12-22 | iLib JS is now the porting source and the baseline for results (flutter_ilib is a secondary reference). Added Ubuntu 24.04 or later to the initial targets. Added the binding rules, the MCU term, the semver rules (including 0.x versions) and the C function naming rule. Refined BC03, QA03, QA07 and QA08. The porting rationale in AD02 and AD04 now refers to iLib JS. Added the first target of the native API scope. Chose JSON in the flutter_ilib form, generated with `ilib-assemble`, as the locale data source, and closed §7 #17. Closed §7 #19 after the PoC confirmed sharing |
+| 2026-12-23 | Separated the OS-specific work from ilibx-ffi into platform packages (`ilibx-<platform>`). Aligned the platform layer and core terms, TC03–TC05, FR6-2, QA09, §5.1, §5.2, AD01, AD06 and §7 #21 with this |
 
 > **About this document**: This is the high-level design (HLD) of ilibx. It sets out the goals of ilibx, the reasons for choosing this structure, and the boundaries between components. Details such as component internals, sequences, the list of C functions and the data format are covered in the [LLD](LLD_ilibx.md). If the two documents disagree, fix this document first and then align the LLD.
 >
@@ -75,9 +76,10 @@ Terms about the internal structure of `locale.bin` (document, locale chain, valu
 | BCP-47 | The standard for locale tags (e.g. `ko-KR`, `zh-Hant-TW`) |
 | Script | The writing system used to write a language. In a locale tag it is written as an ISO 15924 code (e.g. `Hant` in `zh-Hant-TW`) |
 | C ABI | The C-style function calling convention. Almost every language can call other libraries this way, so it is used as the public interface of a shared library |
+| Core, core logic | The logic ported from iLib JS: date and number formatting, calendar, time zone and plural calculation, and locale data lookup. It is in the ilibx-core package and does not depend on apps or the OS |
 | Language binding | Code that lets an app's language call the C ABI. Examples: ilibx-rust, the Dart FFI binding. C / LVGL apps use `ilibx.h` directly and do not need it |
-| Platform layer | The package that wraps ilibx-core and passes it the values obtained from the platform (an OS or an MCU environment). In the initial version this is ilibx-ffi; the MCU one is decided in §7 #18 |
-| OS | The operating system from which ilibx-ffi obtains values such as files, the clock and the time zone. Examples: webOS and Ubuntu (initial targets), other Linux distributions, macOS, Windows |
+| Platform layer, platform package | The platform layer is the layer that provides the values obtained from the platform (an OS or an MCU environment). The small package that implements it for each platform is called a platform package (`ilibx-<platform>`), and it is separate from ilibx-ffi, which handles the C ABI. The initial version has only ilibx-linux, shared by webOS and Ubuntu; the MCU one is decided in §7 #18 |
+| OS | The operating system from which the platform layer obtains values such as files, the clock and the time zone. Examples: webOS and Ubuntu (initial targets), other Linux distributions, macOS, Windows |
 | MCU | Microcontroller unit. A small processor with little memory and storage, where programs run without an OS or on a small real-time OS (RTOS). The initial version does not support MCUs, but keeps the core separate from the OS so that they can be supported later (AD04, §7 #18) |
 | crate / Cargo package | A unit of code that the Rust build tool (Cargo) builds as one unit |
 | cdylib | The form of a Rust shared library exposed through the C ABI. `libilibx.so` takes this form |
@@ -134,9 +136,9 @@ The implementation rules for keeping each constraint, and how they are checked, 
 |---|---|---|
 | TC01 | Implemented in Rust, no ICU dependency | The main language is Rust. ICU4C, ICU4X-family crates (including general utilities such as zerovec and yoke) and ICU bindings are not used anywhere in the build, linking or data |
 | TC02 | Exposed through the C ABI | The only public interface is the C ABI. Rust apps also call the C ABI through ilibx-rust |
-| TC03 | Shared library + one shared data file | One shared library (`libilibx.so`, cdylib) and one `locale.bin` per device. Both are shipped in the same release and the same package. ilibx-ffi sets the location of `locale.bin` per OS (LLD §5.3) |
-| TC04 | Single version | Apps do not statically include the core logic. ilibx-rust does not have ilibx-core or ilibx-ffi as Cargo dependencies; it holds only the C function declarations and links to `libilibx.so` dynamically at runtime |
-| TC05 | Core is `no_std` + alloc | ilibx-core does not use OS features (files, mmap, clock, time zone, environment variables, threads) directly. The platform layer obtains such values and passes them in as arguments, and data comes in only as `&[u8]`. Of the Rust standard library, only `core` and `alloc` are used |
+| TC03 | Shared library + one shared data file | One shared library (`libilibx.so`, cdylib) and one `locale.bin` per device. Both are shipped in the same release and the same package. The platform layer sets the location of `locale.bin` per OS (LLD §5.3) |
+| TC04 | Single version | Apps do not statically include the core logic. ilibx-rust does not have ilibx-core, ilibx-ffi or a platform package as Cargo dependencies; it holds only the C function declarations and links to `libilibx.so` dynamically at runtime |
+| TC05 | Core is `no_std` + alloc | ilibx-core does not use OS features (files, mmap, clock, time zone, environment variables, threads) directly. Values that must come from the OS, such as the clock and the time zone, are looked up by the platform layer and passed to ilibx-core as arguments. Locale data comes in only as `&[u8]`. Of the Rust standard library, only `core` and `alloc` are used |
 | TC06 | Minimum Rust version | The minimum supported version (`rust-version`) is 1.85 and the edition is 2024 |
 | TC07 | Target platform | The initial targets are webOS Linux (armv7) and Ubuntu 24.04 or later (x86_64). Ubuntu is included so that ilibx can be developed and used without a webOS device. Other native platforms (other Linux distributions, macOS, Windows and so on) are kept supportable by the structure but are outside the initial scope (§7 #21). MCUs are outside the initial scope (§7 #18) |
 | TC08 | Minimal dependencies | Keep external crates to a minimum. Before adding one, first check whether it supports `no_std` and whether it depends on ICU, and pin `Cargo.lock` |
@@ -168,7 +170,7 @@ The FR IDs of the flutter_ilib LLD (FR1–FR13) are reused as they are, so the r
 | | FR5-2 | Conversion between calendars | Convert a date into a date of another calendar |
 | | FR5-3 | Unsupported calendars | Report with an error code |
 | Time zone | FR6-1 | Offset and daylight saving time | Compute offsets, daylight saving time and display names from iLib zoneinfo data. Not delegated to ICU |
-| | FR6-2 | System time zone | `local` follows the system time zone of the OS. It does not use zoneinfo; it uses the offsets the OS gives (as iLib and flutter_ilib do). The platform layer (ilibx-ffi) reads it in the way of each OS |
+| | FR6-2 | System time zone | `local` follows the system time zone of the OS. It does not use zoneinfo; it uses the offsets the OS gives (as iLib and flutter_ilib do). The platform layer reads it in the way of each OS |
 | | FR6-3 | Time zone list | Return the list of time zone IDs (optionally by country) |
 | Number format | FR7-1 | Number formatting | Format numbers according to options |
 | | FR7-2 | Percent formatting | Use the locale percent pattern |
@@ -210,7 +212,7 @@ The quality attributes are grouped into seven categories (Transparency, Consiste
 | QA06 | Reliability | Test coverage | Test coverage of each package and file is at or above the target. Target TBD (reference: 80% in a review proposal) | TBD | TBD |
 | QA07 | Reliability | Thread safety and re-entrancy | The C functions of `libilibx.so` are thread-safe and re-entrant: they are safe to call at the same time from different threads, and use no internal static buffers or hidden global mutable state, taking all the state they need through arguments (handles and caller-supplied buffers), so they return the same result for the same input. The exception is the one-time memory mapping of `locale.bin` (FR1-1), which is synchronized and does not affect results. Results for the `local` time zone (FR6-2) may change with the OS time zone setting and the current time; this is not treated as a violation of this attribute. The scope of thread-safety guarantees for handles is decided in LLD §6 #11. Async-signal safety is not guaranteed | TBD | TBD |
 | QA08 | Consistency | Matching results across bindings | Calling the C functions directly from C and calling them through ilibx-rust (and other bindings later) give the same results for the same test inputs (the BC02 expectations). The binding layer (string and buffer conversion) should not change results | TBD | TBD |
-| QA09 | Portability | Portability | Supporting a new native OS changes only the OS-specific parts of ilibx-ffi (file mapping, system time zone, location of `locale.bin`), not ilibx-core or the C functions | TBD | TBD |
+| QA09 | Portability | Portability | Supporting a new native OS only adds the platform package (`ilibx-<platform>`) of that OS. It does not change ilibx-core, the logic of ilibx-ffi or the C functions | TBD | TBD |
 | QA10 | Flexibility | Data customization | A reduced `locale.bin` or a custom `locale.bin` is built from datagen input alone (exclusion list, overlays, FR16-1), without code changes | TBD | TBD |
 | QA11 | Compatibility | C ABI compatibility | An app built against an older `.so` runs on a newer `.so` with the same soname without being rebuilt. Versions follow the semver rules (§5.4) | TBD | TBD |
 
@@ -278,7 +280,7 @@ graph LR
 
 ### 5.1 Static Perspectives
 
-ilibx consists of three Cargo packages and two tools used on the build machine (the data generator datagen and the data dump tool ilibx-dump) in one repository. The three packages are released together with the same version number. Package internals and the repository structure are covered in [LLD §5.1](LLD_ilibx.md#detailed-design).
+ilibx consists of four Cargo packages and two tools used on the build machine (the data generator datagen and the data dump tool ilibx-dump) in one repository. The four packages are released together with the same version number. Package internals and the repository structure are covered in [LLD §5.1](LLD_ilibx.md#detailed-design).
 
 **[Figure 5-1]** First Decomposition Diagram
 
@@ -288,6 +290,7 @@ graph TD
     CAPP["C / LVGL app"]
     RS["ilibx-rust<br/>Rust binding"]
     FFI["ilibx-ffi<br/>C ABI layer"]
+    PLAT["ilibx-linux<br/>platform layer"]
     CORE["ilibx-core<br/>core logic"]
     GEN["datagen<br/>locale.bin generator"]
     DUMP["ilibx-dump<br/>locale.bin dump tool"]
@@ -296,6 +299,7 @@ graph TD
     RS -->|C ABI| FFI
     CAPP -->|C ABI| FFI
     FFI --> CORE
+    FFI --> PLAT
     DUMP -.-> CORE
 ```
 
@@ -306,19 +310,21 @@ graph TD
 | Element | Responsibility | Output |
 |---|---|---|
 | ilibx-core | Core logic: formatting, calendars, time zones, plurals, looking up values in `locale.bin`. All logic ported from iLib JS lives here. Does not use OS features directly (TC05) | None. Built into `libilibx.so` together with ilibx-ffi |
-| ilibx-ffi | The C ABI layer. The entry point every app calls: it exposes the C functions and converts input values into the form the core uses. It also opens `locale.bin` (mmap) and reads the system time zone. Everything that differs by OS lives here | `libilibx.so` (cdylib) |
+| ilibx-ffi | The C ABI layer. The entry point every app calls: it exposes the C functions and converts input values into the form the core uses. It receives the values obtained from the OS from the platform layer and passes them to the core, and holds no OS-specific code | `libilibx.so` (cdylib) |
+| ilibx-linux (platform layer) | Provides OS-specific functionality: locating and mapping (mmap) `locale.bin`, and looking up the system time zone. If the system locale is needed, looking it up is included as well (LLD §6 #10). Everything that differs by OS lives in the platform layer. The interface is decided in LLD §6 #23 | None. Built into `libilibx.so` together with ilibx-ffi |
 | ilibx-rust | A binding that lets Rust apps use ilibx without handling the C ABI directly. It handles string conversion, result buffer management and freeing. It holds no logic | None. Compiled into each Rust app executable |
 | datagen | Data generator. Converts the locale data source into `locale.bin` (FR16-1) | Executable (used only on the build machine) |
 | ilibx-dump | Data dump tool. Prints the contents of `locale.bin`, used to compare the generated result and looked-up values with the source JSON (FR16-2) | Executable (used only on the build machine) |
 
 **Dependency rules**
 
-- ilibx-rust does not have ilibx-core or ilibx-ffi as Cargo dependencies (TC04). It uses ilibx features by calling the C functions of `libilibx.so` through dynamic linking. If they were Cargo dependencies, the core logic would be copied statically into apps, breaking sharing and the single version.
+- ilibx-rust does not have ilibx-core, ilibx-ffi or a platform package as Cargo dependencies (TC04). It uses ilibx features by calling the C functions of `libilibx.so` through dynamic linking. If they were Cargo dependencies, the core logic would be copied statically into apps, breaking sharing and the single version.
 - ilibx-rust holds no logic. If decisions such as choosing defaults or interpreting locales were copied into each app, results could differ depending on when the app was built.
-- ilibx-core does not use OS features directly and receives data only as `&[u8]` (TC05). Values obtained from the OS, such as files, mmap, the clock and the time zone, are obtained and passed in by the platform layer (ilibx-ffi, and later an MCU package).
+- ilibx-core does not use OS features directly and receives data only as `&[u8]` (TC05). The platform layer provides the values that must come from the OS, such as the clock and the time zone, and the mapped `locale.bin`, and ilibx-ffi passes them to ilibx-core.
+- The C ABI and language bindings (ilibx-ffi, ilibx-rust and so on) are kept in separate packages from OS-specific functionality (the platform layer). `libilibx.so` contains ilibx-core, ilibx-ffi and the one platform package that matches the build target. The platform package is included only in `libilibx.so`, not in apps or language bindings.
 - Tests and tools built in the same repository with the same version may use ilibx-core directly, because they are not apps installed on the device.
 
-**Extension**: Because language bindings sit on top of one C ABI entry point, ilibx-core and ilibx-ffi stay as they are when targets are added.
+**Extension**: To support a new programming language, add a language binding; to support a new OS, add a platform package. Language bindings and platform packages do not affect each other, and adding either one does not change ilibx-core or the logic of ilibx-ffi.
 
 | Target | What is newly built |
 |---|---|
@@ -326,10 +332,12 @@ graph TD
 | Rust app | ilibx-rust |
 | Flutter app (later) | Dart binding (Dart FFI) |
 | Python, Node, etc. (later) | A binding for that language |
-| Other native OSes (macOS, Windows and others, later) | The OS-specific parts of ilibx-ffi (QA09). The C functions and the core stay as they are |
-| MCU (possibility) | An MCU platform layer (§7 #18) |
+| Other native OSes (macOS, Windows and others, later) | The platform package of that OS (e.g. `ilibx-macos`, QA09). The C functions and the core stay as they are |
+| MCU (possibility) | An MCU platform package (§7 #18) |
 
-The only language binding built in the initial version is ilibx-rust. C / LVGL apps use `ilibx.h` without a binding. How to bind another language is decided when supporting that language is decided (§7 #21). A binding for any language follows the same rules as ilibx-rust: it holds no logic, does not build the core into its own output, and only calls the C functions of the shared `libilibx.so`.
+The only language binding built in the initial version is ilibx-rust. C / LVGL apps use `ilibx.h` without a binding. How to bind another language is decided when supporting that language is decided (§7 #21). A binding for any language follows the same rules as ilibx-rust: it holds no logic, does not include ilibx-core or a platform package, and only calls the C functions of the shared `libilibx.so`.
+
+The same applies to the OS: there is one platform package per OS, and it is used no matter which language makes the call. For example, even if a Dart or Node binding is added later, calls on Linux still use the ilibx-linux inside `libilibx.so`.
 
 ### 5.2 Dynamic Perspectives
 
@@ -340,8 +348,10 @@ graph LR
     RAPP["Rust app"] --> RS["ilibx-rust"]
     RS -->|C ABI| FFI["ilibx-ffi"]
     CAPP["C / LVGL app"] -->|C ABI| FFI
-    FFI --> CORE["ilibx-core"]
-    FFI -->|mmap| BIN[("locale.bin")]
+    FFI -->|requests, locale data| CORE["ilibx-core"]
+    FFI -->|requests for OS values| PLAT["ilibx-linux"]
+    PLAT -->|mmap| BIN[("locale.bin")]
+    PLAT -->|system time zone| OSTZ["OS time zone"]
 ```
 
 **[Table 5-2]** Connection Responsibilities
@@ -350,7 +360,9 @@ graph LR
 |---|---|
 | Rust app → ilibx-rust → ilibx-ffi | Rust apps call the C ABI through ilibx-rust. ilibx-rust is code inside the app executable, so at runtime it is the same as the app calling the functions of the `.so` directly |
 | C / LVGL app → ilibx-ffi | C apps call the C ABI directly. Every app runs the same code in the same `.so`, so the results are the same |
-| ilibx-ffi → ilibx-core | Passes requests received through the C ABI to the core logic, and hands over the mapped `locale.bin` as `&[u8]` |
+| ilibx-ffi → ilibx-core | Passes requests received through the C ABI to the core logic, and hands over the `locale.bin` received from the platform layer as `&[u8]`. ilibx-core looks up and interprets the values in `locale.bin` |
+| ilibx-ffi → ilibx-linux | Requests the values obtained from the OS, such as the mapped `locale.bin` and the system time zone |
+| ilibx-linux → `locale.bin`, OS time zone | Maps `locale.bin` read-only and reads the system time zone of the OS |
 
 Sequences for initialization, formatting and data lookup, error handling and thread safety are covered in [LLD §5.2](LLD_ilibx.md#detailed-design).
 
@@ -403,9 +415,9 @@ The structure is decided before the language. Only one structure meets all six g
 
 | Goal | How this structure meets it |
 |---|---|
-| 1. Extensibility | The public interface is the C ABI. A new platform only adds a binding for its language, and the core stays as it is. MCUs are prepared for by separating the core from the OS (AD04) |
+| 1. Extensibility | The public interface is the C ABI. A new language only adds a binding and a new OS only adds a platform package, and the core stays as it is. MCUs are prepared for by separating the core from the OS (AD04) |
 | 2. Custom data | Overlays are merged at build time to produce `locale.bin`. There is no runtime merge logic |
-| 3. Sharing | Only one core `.so` and one data file. This follows the same webOS convention as libwebosi18n (`.so` + a shared data directory) |
+| 3. Sharing | Only one `libilibx.so` and one data file. This follows the same webOS convention as libwebosi18n (`.so` + a shared data directory) |
 | 4. Memory | Unused data is left out, and read-only mmap lets processes share the page cache and removes parsing costs. Memory safety comes from the implementation language (AD02) |
 | 5. No ICU dependency | iLib-family locale data and the ported code take over what ICU would do. Only the system time zone is read from the OS |
 | 6. Single version | All apps dynamically link the same `.so` and share the same data file. The versions of the `.so` and `locale.bin` are tied together as well (TC03) |
@@ -446,7 +458,7 @@ The two-layer structure of a system library exposed through a C ABI plus languag
 
 ### 6.4 AD04 The Core Is `no_std` + alloc
 
-- MCUs are not in the current product plan (Rust, LVGL and C apps on webOS), but because they are a possibility, the core is `no_std` from the start. MCU support is decided in §7 #18. Using `std` inside the core is a compile error, so the rule is enforced at compile time, and when an MCU is needed only an MCU platform layer has to be added.
+- MCUs are not in the current product plan (Rust, LVGL and C apps on webOS), but because they are a possibility, the core is `no_std` from the start. MCU support is decided in §7 #18. Using `std` inside the core is a compile error, so the rule is enforced at compile time, and when an MCU is needed only an MCU platform package has to be added.
 - Heap allocation (alloc) is allowed. `String` and `Vec` can be used, so the code can be ported while keeping the logic structure of the original (iLib JS). If a heapless MCU has to be supported, the alloc dependency will be removed then; the rules to follow for that are in LLD §4.
 
 ### 6.5 AD05 Convert at Build Time, mmap on the Device
@@ -460,11 +472,12 @@ The two-layer structure of a system library exposed through a C ABI plus languag
 - The library is named ilibx. The name shows that it belongs to the iLib family without being tied to a platform (webOS) or a language (Rust).
 - Identifiers are always the lowercase `ilibx`. In documents, iLibX may be used as the human-readable form.
 - The package for Rust apps is ilibx-rust. As bindings for other languages are added, the language name can be appended in the same way so they are managed consistently.
+- Platform packages are named after the OS, as in `ilibx-<platform>`. The initial version has only ilibx-linux.
 
 | Target | Name |
 |---|---|
 | Whole library / repository / Yocto recipe | `ilibx` |
-| Packages | `ilibx-core`, `ilibx-ffi`, `ilibx-rust` |
+| Packages | `ilibx-core`, `ilibx-ffi`, `ilibx-linux`, `ilibx-rust` |
 | Shared library | `libilibx.so.1` |
 | C header | `ilibx.h` |
 | C function and type prefixes | `ilibx_`, `Ilibx` |
@@ -484,7 +497,7 @@ The open-issue numbers are shared by the HLD and [LLD §6](LLD_ilibx.md#open-iss
 | 15 | Quality attribute targets, the criteria for setting them, and the benchmark procedure | §3.3, LLD §3.2 |
 | 18 | Whether to support MCUs and, if so, the feature scope to provide on them | §2.1, TC07, §6.4 |
 | 20 | Check for name clashes of ilibx (npm, crates.io, internal repositories) and of the C symbol prefix `ilibx_` | §5.4, §6.6 |
-| 21 | Order and timing of widening support beyond the initial targets (webOS Linux, and Ubuntu 24.04 or later on x86_64) and the initial binding (ilibx-rust). Platforms: other Linux distributions, other architectures, macOS, Windows and so on. Language bindings: Dart, Go, Java and so on. Other languages and platforms of the long-term goal (§1.1), such as JS/TS and browsers/WASM, are decided after that | §1.1, TC07, §5.1 |
+| 21 | Order and timing of widening support beyond the initial targets (webOS Linux, and Ubuntu 24.04 or later on x86_64) and the initial binding (ilibx-rust). Platforms: other Linux distributions, other architectures, macOS, Windows and so on. Language bindings: Dart, Go, Java and so on. A new OS is supported by adding a platform package (§5.1). Other languages and platforms of the long-term goal (§1.1), such as JS/TS and browsers/WASM, are decided after that | §1.1, TC07, §5.1 |
 
 <a id="references"></a>
 ## 8. Reference

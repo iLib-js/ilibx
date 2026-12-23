@@ -4,6 +4,7 @@
 |---|---|
 | 2026-12-15 | Initial draft, from the English review of the HLD, LLD and both review proposals |
 | 2026-12-22 | Added the rule on change logs and PR numbers (§2.5). Added the rule on mentioning flutter_ilib (§2.6) |
+| 2026-12-23 | Added the rule on unclear references (§2.7) and the term "programming language" (§3) |
 
 > **Applies to**: the English editions under `docs/en/`. While a Korean source exists, these files are translations of it, so this guide covers how to translate; the Korean wording rules are in `docs/writing_guide_ko.md`. This guide is English-only and has no Korean edition.
 >
@@ -59,6 +60,10 @@ Do not state undecided work in the plain present tense, which reads as already d
 
 Refer to flutter_ilib by name only, without its version (v2.0) or a description such as "pure Dart". Give the version only where it records what was measured or which code or data was checked, as in "Based on flutter_ilib 2.0.0 (`de16084`)".
 
+### 2.7 Unclear References
+
+Use "such values", "this" or "it" only when the reference is clear. If the previous sentence lists several kinds of items, name them again or give an example: "values that must come from the OS, such as the clock and the time zone", not "such values".
+
 ## 3. Terms
 
 Use the same word for the same concept across all English editions.
@@ -71,6 +76,7 @@ Use the same word for the same concept across all English editions.
 | a buffer supplied by the caller / caller-supplied buffer / caller's buffer | — | Korean 호출자 버퍼 |
 | Rust apps, LVGL apps and C apps | apps written in Rust, C/LVGL | LVGL is a GUI library, not a language. The component name "C / LVGL app" stays as it is |
 | create, use and free | make, use and release | The three steps of an object |
+| programming language | language (on its own) | Avoids confusion with human languages. "language binding" stays as it is |
 | lifecycle | lifetime | For objects. Rust lifetimes are the exception |
 
 Within one document, use either "and so on" or "etc.", not both.

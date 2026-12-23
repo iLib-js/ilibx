@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob 81b7d4be11c9 -->
+<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob 45e843d493d3 -->
 # (Proposal) Locale Data Lookup: Locale Chain and Merge
 
 > **Korean version**: [ko/locale_data_lookup_proposal.md](../ko/locale_data_lookup_proposal.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -7,6 +7,7 @@
 |---|---|
 | 2026-12-15 | Initial draft |
 | 2026-12-22 | Aligned with HLD BC02, which now uses iLib JS as the baseline for results. Refined Q5. Simplified §7 now that the data source uses the flutter_ilib form |
+| 2026-12-23 | Aligned with HLD §5.1, which separates the OS-specific work into platform packages |
 
 > **About this document**: This is **a proposal for review**, not a final specification. It is a draft to fill [HLD](HLD_ilibx.md) FR1-4 (locale data lookup) and [LLD](LLD_ilibx.md) §5.2.5 (currently TBD). Only what is agreed in review moves into the LLD. This document alone does not close any open issue.
 >
@@ -321,7 +322,7 @@ Lookup layer (common) normalize locale → compute chain → merged view lookup 
 Data layer (common)   read locale.bin: header, document index, decode map/list/value references
                         │ takes only &[u8] (TC05, no_std)
                         ▼
-ilibx-ffi             mmap → pass &[u8]
+Platform layer        mmap → ilibx-ffi passes &[u8]
 ```
 
 | Common (implemented once) | Differs per feature |

@@ -6,6 +6,7 @@
 |---|---|
 | 2026-12-15 | 초안 |
 | 2026-12-22 | 결과 기준을 iLib JS로 바꾼 HLD BC02에 맞춤. P14 추가 |
+| 2026-12-23 | OS별 기능을 플랫폼 패키지로 분리한 HLD §5.1에 맞춤 |
 
 > **이 문서의 성격**: 확정 명세가 아니라 **검토용 제안서**다. 결정 항목마다 선택지와 추천안을 적고, 관련 미결 사항 번호(LLD §6 #n, HLD §7 #n)를 표시한다. 리뷰에서 합의한 내용만 [LLD](LLD_ilibx.md) §5.4(인터페이스 명세)와 [HLD](HLD_ilibx.md) §3.2(FR)로 옮기고, 이 문서에서 정한 것만으로 미결 사항을 닫지 않는다.
 >
@@ -49,7 +50,7 @@ LocaleInfo(로케일 정보)와 DateFmt(날짜 포맷)는 ilibx에서 **가장 �
 | 묶음 | 원칙 | 출처 |
 |---|---|---|
 | 공개 범위 | 공개 인터페이스는 C ABI 하나다 | TC02 |
-| | ilibx-rust는 C ABI 위의 얇은 래퍼다. ilibx-core·ilibx-ffi를 Cargo 의존성으로 두지 않고 `libilibx.so`에 동적 링크한다 | TC04, FR15-1 |
+| | ilibx-rust는 C ABI 위의 얇은 래퍼다. ilibx-core, ilibx-ffi, 플랫폼 패키지를 Cargo 의존성으로 두지 않고 `libilibx.so`에 동적 링크한다 | TC04, FR15-1 |
 | 호출 규칙 | 객체는 생성(`_new`)과 해제(`_free`)를 한 쌍으로 다루고, 그 사이에 사용 함수를 호출한다. 상태가 필요 없는 기능(`ilibx_version` 등)은 객체 없이 호출한다 | FR14-1 (HLD 문구 수정 필요) |
 | | 문자열은 입력과 출력 모두 NUL로 끝나는 UTF-8이다. 출력은 호출자 버퍼에 쓴다 | FR14-2 |
 | | 오류는 숫자 코드로 알린다. panic은 경계를 넘지 않는다 | FR14-3, QA05 |
@@ -79,7 +80,8 @@ C 앱과 Rust 앱은 코드 형태가 다르지만, 둘 다 `libilibx.so`의 **�
                         │ ③ C ABI 호출 (같은 함수, 같은 인자)                  │
                         ▼                                                     ▼
  ┌──────────────────────────────── libilibx.so (기기에 하나) ───────────────────────────────┐
- │ ④ ilibx-ffi : 포인터·버퍼·오류 코드 변환, panic 차단, locale.bin mmap                     │
+ │ ④ ilibx-ffi : 포인터·버퍼·오류 코드 변환, panic 차단                                      │
+ │    ilibx-linux (플랫폼 계층): locale.bin mmap, 시스템 시간대 읽기                         │
  │ ⑤ ilibx-core: 실제 포맷 로직 (no_std, 데이터는 &[u8]로만 받음)                             │
  └──────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -375,7 +377,7 @@ flutter_ilib이 지원하는 달력은 `gregorian`, `thaisolar`, `julian`, `isla
 
 ```c
 opts.timezone = NULL;                 /* 로케일 기본 시간대 (ko-KR → Asia/Seoul). flutter_ilib과 같음 */
-opts.timezone = "local";              /* 시스템 시간대. ilibx-ffi가 libc 또는 /etc/localtime으로 읽음 (FR6-2, LLD §5.2.1) */
+opts.timezone = "local";              /* 시스템 시간대. ilibx-linux가 libc 또는 /etc/localtime으로 읽음 (FR6-2, LLD §5.2.1) */
 opts.timezone = "Europe/Berlin";      /* 지정 */
 opts.timezone = "Mars/Olympus";       /* 알 수 없는 ID: 오류 없이 Etc/UTC로 대체 (flutter_ilib과 같음, D12) */
 ```
@@ -662,7 +664,7 @@ flutter_ilib은 전역 "현재 로케일"을 두고, `ILibDateFmtOptions.locale`
 | 선택지 | 내용 |
 |---|---|
 | **A (추천)** | `new`에 로케일을 항상 명시한다. `NULL`은 `ILIBX_ERR_INVALID_ARG` |
-| B | `NULL`이면 ilibx-ffi가 시스템 로케일(`LANG`/`LC_ALL` 등)을 읽는다 |
+| B | `NULL`이면 플랫폼 계층이 시스템 로케일(`LANG`/`LC_ALL` 등)을 읽는다 |
 | C | flutter_ilib처럼 전역 현재 로케일 설정 함수 (`ilibx_set_current_locale`). `new`에 로케일을 주면 그 값을, `NULL`이면 현재 로케일을 쓴다 |
 
 A는 라이브러리가 전역 상태를 두지 않고, webOS에서 시스템 로케일을 얻는 경로를 ilibx가 정할 필요가 없다. 로케일을 명시하면 결과는 iLib JS와 같으므로 BC02 검증에는 영향이 없다. B는 webOS 앱의 로케일을 환경 변수에서 얻지 못할 수 있다. C는 호출 방식이 iLib·flutter_ilib과 같아 §2.1 "결과와 형태" 원칙에 더 가깝고 §2.4의 차이가 하나 줄지만, 전역 상태가 생기므로 여러 스레드에서 현재 로케일을 바꾸고 읽을 때의 규칙과 초깃값(설정 전 `NULL`을 받았을 때의 동작)을 정해야 한다.
@@ -758,7 +760,7 @@ A는 할당이 없고 D3의 버퍼 규칙을 그대로 쓴다. ilibx-rust는 이
 
 | 항목 | 제안 |
 |---|---|
-| 링크 | `unsafe extern "C"` 선언 + `#[link(name = "ilibx")]` 동적 링크. ilibx-core·ilibx-ffi를 Cargo 의존성으로 두지 않음(TC04) |
+| 링크 | `unsafe extern "C"` 선언 + `#[link(name = "ilibx")]` 동적 링크. ilibx-core, ilibx-ffi, 플랫폼 패키지를 Cargo 의존성으로 두지 않음(TC04) |
 | 선언 | 직접 작성한다 / `bindgen` 결과를 저장소에 넣는다 중 TBD. 빌드 시점에 bindgen을 실행하지 않음(TC08) (P6) |
 | 타입 | `DateFmt`, `LocaleInfo`. `Drop`에서 `free` |
 | 옵션 | `#[derive(Default)]`인 `DateFmtOpts`. 모든 필드가 `Option`이고 `None`은 C의 0·`NULL`로 바뀐다. 실제 기본값은 갖지 않는다 |

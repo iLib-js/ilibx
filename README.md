@@ -20,7 +20,8 @@ On a device there is exactly one copy of the library and one copy of the data:
 | Path | What | Output |
 |---|---|---|
 | `crates/ilibx-core` | All i18n logic (ported from iLib JS). `no_std` + `alloc`, no OS access | linked into `libilibx.so` |
-| `crates/ilibx-ffi` | C ABI entry point; opens data, reads system time zone | `libilibx.so` (cdylib) |
+| `crates/ilibx-ffi` | C ABI entry point: exposes the C functions and converts values. No OS-specific code | `libilibx.so` (cdylib) |
+| `crates/ilibx-<platform>` (planned, first `ilibx-linux`) | Platform layer: gets values from the OS (location and mmap of `locale.bin`, system time zone) | linked into `libilibx.so`, one per build target |
 | `crates/ilibx-rust` | Thin Rust API for Rust apps; calls `libilibx.so`. Holds no logic and does **not** have the core as a Cargo dependency | compiled into each Rust app |
 | `include/` | C header `ilibx.h` (generated or hand-written: TBD, API proposal P10) | |
 | `tools/datagen` | Build-time converter: locale data source → `locale.bin` (JSON in the flutter_ilib form, HLD BC04) | build machine only |

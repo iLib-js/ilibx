@@ -11,8 +11,8 @@
 //! - No panic may cross the boundary.
 //! - Existing functions never change; only additions within soname 1.
 //!
-//! This crate also owns everything that needs the OS: opening/mmapping
-//! `locale.bin` and reading the system time zone.
+//! This crate has no OS-specific code. Mapping `locale.bin` and reading the
+//! system time zone belong in a platform crate (`ilibx-<platform>`, HLD §5.1).
 //!
 //! The header is generated with:
 //! `cbindgen --config cbindgen.toml --crate ilibx-ffi --output include/ilibx.h`

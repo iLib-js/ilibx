@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 2f4f1bb8b73a -->
+<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 7a6ee3f1690f -->
 # (Proposal) ilibx API usage: LocaleInfo, DateFmt
 
 > **Korean version**: [ko/API_proposal_ilibx.md](../ko/API_proposal_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -7,6 +7,7 @@
 |---|---|
 | 2026-12-15 | Initial draft |
 | 2026-12-22 | Aligned with HLD BC02, which now uses iLib JS as the baseline for results. Added P14 |
+| 2026-12-23 | Aligned with HLD §5.1, which separates the OS-specific work into platform packages |
 
 > **About this document**: This is **a proposal for review**, not a final specification. Each decision item lists options and a recommendation, and marks the related open issue number (LLD §6 #n, HLD §7 #n). Only what is agreed in review moves to [LLD](LLD_ilibx.md) §5.4 (interface specification) and [HLD](HLD_ilibx.md) §3.2 (FR). A decision in this document alone does not close an open issue.
 >
@@ -50,7 +51,7 @@ Every proposal in this document offers options only within the principles below.
 | Group | Principle | Source |
 |---|---|---|
 | Public scope | The only public interface is the C ABI | TC02 |
-| | ilibx-rust is a thin wrapper on top of the C ABI. It does not have ilibx-core or ilibx-ffi as Cargo dependencies and links dynamically to `libilibx.so` | TC04, FR15-1 |
+| | ilibx-rust is a thin wrapper on top of the C ABI. It does not have ilibx-core, ilibx-ffi or a platform package as Cargo dependencies and links dynamically to `libilibx.so` | TC04, FR15-1 |
 | Calling rules | An object is handled as a create (`_new`) and free (`_free`) pair, and usage functions are called in between. Features that need no state (`ilibx_version` and so on) are called without an object | FR14-1 (HLD wording needs revision) |
 | | Strings, both input and output, are NUL-terminated UTF-8. Output is written to a buffer supplied by the caller | FR14-2 |
 | | Errors are reported as numeric codes. Panics do not cross the boundary | FR14-3, QA05 |
@@ -80,7 +81,8 @@ C apps and Rust apps look different on the surface, but both call **the same C f
                         │ ③ C ABI call (same function, same arguments)       │
                         ▼                                                    ▼
  ┌─────────────────────────────────── libilibx.so (one per device) ─────────────────────────────────────┐
- │ ④ ilibx-ffi : converts pointers, buffers and error codes; blocks panics; mmaps locale.bin            │
+ │ ④ ilibx-ffi : converts pointers, buffers and error codes; blocks panics                              │
+ │    ilibx-linux (platform layer): mmaps locale.bin, reads the system time zone                        │
  │ ⑤ ilibx-core: the actual format logic (no_std, takes data only as &[u8])                             │
  └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -376,7 +378,7 @@ The calendars flutter_ilib supports are `gregorian`, `thaisolar`, `julian`, `isl
 
 ```c
 opts.timezone = NULL;                 /* the locale's default time zone (ko-KR → Asia/Seoul). Same as flutter_ilib */
-opts.timezone = "local";              /* the system time zone. ilibx-ffi reads it from libc or /etc/localtime (FR6-2, LLD §5.2.1) */
+opts.timezone = "local";              /* the system time zone. ilibx-linux reads it from libc or /etc/localtime (FR6-2, LLD §5.2.1) */
 opts.timezone = "Europe/Berlin";      /* explicit */
 opts.timezone = "Mars/Olympus";       /* unknown ID: falls back to Etc/UTC without an error (same as flutter_ilib, D12) */
 ```
@@ -663,7 +665,7 @@ flutter_ilib keeps a global "current locale" and uses it when the locale is omit
 | Option | Contents |
 |---|---|
 | **A (recommended)** | Always specify the locale in `new`. Passing `NULL` returns `ILIBX_ERR_INVALID_ARG` |
-| B | If `NULL`, ilibx-ffi reads the system locale (`LANG`/`LC_ALL` and so on) |
+| B | If `NULL`, the platform layer reads the system locale (`LANG`/`LC_ALL` and so on) |
 | C | A function that sets a global current locale, as in flutter_ilib (`ilibx_set_current_locale`). If a locale is passed to `new`, that locale is used; if `NULL` is passed, the current locale is used |
 
 With A, the library keeps no global state, and ilibx does not need to decide the path for getting the system locale on webOS. When the locale is specified, results are the same as iLib JS, so BC02 verification is not affected. With B, webOS apps may not be able to get the locale from an environment variable. With C, apps call the library the same way as with iLib and flutter_ilib, so it is closer to the §2.1 "Results and shape" principle and removes one difference from §2.4, but it adds global state, so rules are needed for changing and reading the current locale from several threads, and for the initial value (what happens when `NULL` is passed before a locale is set).
@@ -759,7 +761,7 @@ A needs no allocation and uses the D3 buffer rules as they are. ilibx-rust wraps
 
 | Item | Proposal |
 |---|---|
-| Linking | `unsafe extern "C"` declarations + `#[link(name = "ilibx")]` dynamic linking. Does not have ilibx-core or ilibx-ffi as Cargo dependencies (TC04) |
+| Linking | `unsafe extern "C"` declarations + `#[link(name = "ilibx")]` dynamic linking. Does not have ilibx-core, ilibx-ffi or a platform package as Cargo dependencies (TC04) |
 | Declarations | TBD: write them by hand, or commit `bindgen` output to the repository. bindgen is not run at build time (TC08) (P6) |
 | Types | `DateFmt`, `LocaleInfo`. `free` in `Drop` |
 | Options | `DateFmtOpts` with `#[derive(Default)]`. Every field is an `Option`, and `None` becomes 0 or `NULL` in C. It holds no actual default values |
