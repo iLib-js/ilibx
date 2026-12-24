@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob 524d741ee948 -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob 93ceb0923acd -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -8,6 +8,7 @@
 | 2026-12-15 | Initial draft |
 | 2026-12-22 | iLib JS is now the porting source and the baseline for results (flutter_ilib is a secondary reference). Added Ubuntu 24.04 or later to the initial targets. Added the binding rules, the MCU term, the semver rules (including 0.x versions) and the C function naming rule. Refined BC03, QA03, QA07 and QA08. The porting rationale in AD02 and AD04 now refers to iLib JS. Added the first target of the native API scope. Chose JSON in the flutter_ilib form, generated with `ilib-assemble`, as the locale data source, and closed §7 #17. Closed §7 #19 after the PoC confirmed sharing |
 | 2026-12-23 | Separated the OS-specific work from ilibx-ffi into platform packages (`ilibx-<platform>`). Aligned the platform layer and core terms, TC03–TC05, FR6-2, QA09, §5.1, §5.2, AD01, AD06 and §7 #21 with this. Decided to keep no global current locale and to use the system locale only when the caller does not pass one (FR1-2, FR1-3). Aligned QA07, Figure 4-1 and Figure 5-2 with this |
+| 2026-12-24 | Moved data selection and custom data merging to `ilib-assemble`, and removed the exclusion list of datagen (FR16-1, QA10, AD01, Table 4-2) |
 
 > **About this document**: This is the high-level design (HLD) of ilibx. It sets out the goals of ilibx, the reasons for choosing this structure, and the boundaries between components. Details such as component internals, sequences, the list of C functions and the data format are covered in the [LLD](LLD_ilibx.md). If the two documents disagree, fix this document first and then align the LLD.
 >
@@ -66,7 +67,7 @@ Target: the first version of ilibx (planned as v0.1.0).
 
 ### 1.4 Terminology and Definitions
 
-Terms about the internal structure of `locale.bin` (document, locale chain, value reference, exclusion list) are in [LLD §1.4](LLD_ilibx.md#document-descriptions).
+Terms about the internal structure of `locale.bin` (document, locale chain, value reference) are in [LLD §1.4](LLD_ilibx.md#document-descriptions).
 
 | Term | Description |
 |---|---|
@@ -187,7 +188,7 @@ The FR IDs of the flutter_ilib LLD (FR1–FR13) are reused as they are, so the r
 | | FR14-2 | Returning results | Results are written as UTF-8 into a buffer supplied by the caller. Behavior when the buffer is too small is TBD |
 | | FR14-3 | Reporting errors | Errors are reported as numeric codes. A panic never crosses the C ABI boundary |
 | Rust apps | FR15-1 | ilibx-rust | Rust apps use ilibx through a safe Rust API without handling the C ABI directly |
-| Data tools | FR16-1 | Data generation | Convert the locale data source into `locale.bin`. Data in the exclusion list, if given, is left out. Overlays (custom data for a platform or product), if given, are merged on top of the base data (§2.1 goal 2). The overlay format and merge rules are TBD |
+| Data tools | FR16-1 | Data generation | Convert all data in the locale data source (JSON) into `locale.bin`. Selecting the data to include and merging custom data for a platform or product (§2.1 goal 2) are done by `ilib-assemble` when the source is generated |
 | | FR16-2 | Data dump | Print the contents of `locale.bin` (`ilibx-dump`) |
 
 ### 3.3 Quality Attribute
@@ -213,7 +214,7 @@ The quality attributes are grouped into seven categories (Transparency, Consiste
 | QA07 | Reliability | Thread safety and re-entrancy | The C functions of `libilibx.so` are thread-safe and re-entrant: they are safe to call at the same time from different threads, and use no internal static buffers or hidden global mutable state, taking all the state they need through arguments (handles and caller-supplied buffers), so they return the same result for the same input. The exception is the one-time memory mapping of `locale.bin` (FR1-1), which is synchronized and does not affect results. Results for the `local` time zone (FR6-2) may change with the OS time zone setting and the current time, and results when the caller does not pass a locale (FR1-3) may change with the system locale; this is not treated as a violation of this attribute. The scope of thread-safety guarantees for handles is decided in LLD §6 #11. Async-signal safety is not guaranteed | TBD | TBD |
 | QA08 | Consistency | Matching results across bindings | Calling the C functions directly from C and calling them through ilibx-rust (and other bindings later) give the same results for the same test inputs (the BC02 expectations). The binding layer (string and buffer conversion) should not change results | TBD | TBD |
 | QA09 | Portability | Portability | Supporting a new native OS only adds the platform package (`ilibx-<platform>`) of that OS. It does not change ilibx-core, the logic of ilibx-ffi or the C functions | TBD | TBD |
-| QA10 | Flexibility | Data customization | A reduced `locale.bin` or a custom `locale.bin` is built from datagen input alone (exclusion list, overlays, FR16-1), without code changes | TBD | TBD |
+| QA10 | Flexibility | Data customization | A `locale.bin` that fits a platform or product can be built by changing only the input of `ilib-assemble` (module list, locale list, custom data), without code changes (FR16-1) | TBD | TBD |
 | QA11 | Compatibility | C ABI compatibility | An app built against an older `.so` runs on a newer `.so` with the same soname without being rebuilt. Versions follow the semver rules (§5.4) | TBD | TBD |
 
 <a id="system-context"></a>
@@ -273,7 +274,7 @@ graph LR
 | App → `libilibx.so` | C ABI function calls. Dynamic linking within the same process, with no IPC |
 | `libilibx.so` → `locale.bin` | Read-only mmap. Multiple processes share the page cache |
 | `libilibx.so` → OS settings | System time zone lookup, and system locale lookup when the caller does not pass a locale |
-| Data source → datagen → `locale.bin` | Data selection and conversion at build time. Data is never updated separately on the device |
+| Data source → datagen → `locale.bin` | Data conversion at build time. Data is never updated separately on the device |
 
 <a id="architecture-design"></a>
 ## 5. Architecture Design
@@ -416,7 +417,7 @@ The structure is decided before the language. Only one structure meets all six g
 | Goal | How this structure meets it |
 |---|---|
 | 1. Extensibility | The public interface is the C ABI. A new language only adds a binding and a new OS only adds a platform package, and the core stays as it is. MCUs are prepared for by separating the core from the OS (AD04) |
-| 2. Custom data | Overlays are merged at build time to produce `locale.bin`. There is no runtime merge logic |
+| 2. Custom data | At build time, `ilib-assemble` generates JSON with the custom data merged in, and datagen converts it into `locale.bin`. There is no logic that merges custom data at runtime |
 | 3. Sharing | Only one `libilibx.so` and one data file. This follows the same webOS convention as libwebosi18n (`.so` + a shared data directory) |
 | 4. Memory | Unused data is left out, and read-only mmap lets processes share the page cache and removes parsing costs. Memory safety comes from the implementation language (AD02) |
 | 5. No ICU dependency | iLib-family locale data and the ported code take over what ICU would do. Only the system time zone and the system locale are read from the OS |

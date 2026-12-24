@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob dd16b38022a6 -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob 774a477ad553 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -8,6 +8,7 @@
 | 2026-12-15 | Initial draft |
 | 2026-12-22 | §6 #9 and #10 now compare against iLib JS, #22 adds how to use a `locale.bin` outside the default location, and #16 adds how to compare against the expectations. Refined QA08 and QA11. Aligned the locale data source form with the HLD |
 | 2026-12-23 | Reflected the split into platform packages and added their interface as §6 #23. Closed §6 #10, as there is no global current locale. Added partial generation of `locale.bin` for development and testing to §5.2.8 and §6 #22 |
+| 2026-12-24 | Removed the term exclusion list, and aligned TC-QA10, §5.2.8 and §6 #7 with HLD FR16-1 |
 
 > **About this document**: This is the detailed design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
 >
@@ -61,7 +62,6 @@ The terms of [HLD §1.4](HLD_ilibx.md#document-descriptions) are used as they ar
 | document | The value tree in `locale.bin` that corresponds to one source JSON file (`root`, `ko`, `und-KR` and so on) |
 | locale chain | The list of documents visited when looking up data for a locale (root → lang → … → lang-script-region) |
 | value reference | A 32-bit integer in `locale.bin` that points to one value (low 3 bits for the kind + 29 bits for the value or position) |
-| exclusion list | The list of data sections the generator leaves out of `locale.bin`. Optional; if none is given, every section is included |
 
 <a id="hld-relation"></a>
 ## 2. Relation to the HLD
@@ -143,7 +143,7 @@ The quality attribute scenarios are in [HLD §3.3](HLD_ilibx.md#architectural-dr
 | QA07 | TC-QA07 | TBD (a test that calls from several threads at the same time) |
 | QA08 | TC-QA08 | TBD (run the same test inputs as a C test and as an ilibx-rust test; how the test inputs and expectations are brought in is decided in §6 #16) |
 | QA09 | TC-QA09 | A code review checks that OS-specific code is only in the platform package. ilibx-core, ilibx-ffi and language bindings hold no OS-specific code. The exact check is decided together with §6 #23 |
-| QA10 | TC-QA10 | TBD (check datagen output with an exclusion list and overlays) |
+| QA10 | TC-QA10 | Check that a `locale.bin` built with a changed module list, locale list or custom data contains the changes. The check method is TBD |
 | QA11 | TC-QA11 | §4 |
 
 #### 3.2.1 Benchmark Test Cases
@@ -237,7 +237,7 @@ Option under review: the mapping is kept until the process ends and is never rel
 
 TBD. To be filled in during implementation.
 
-Option under review: process the data in this order: selection (exclusion list), deduplication and encoding, then report the size of each kind of data (FR16-1).
+Option under review: read the JSON, remove duplicate data, then convert the result into the `locale.bin` format and save it (FR16-1).
 
 Option under review (for development and testing): generate a small `locale.bin` from scratch with only the locales a test needs and their parent locales. It uses the same code as the full generation, so there is no cache or partial update to maintain. CI also generates and checks the full `locale.bin` (§6 #22).
 
@@ -271,7 +271,7 @@ The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#op
 | 4 | Width of key numbers (u16 / u32) | §5.5 |
 | 5 | Whether to check CRC32 when mapping | §5.2.2 |
 | 6 | Handling when `locale.bin` is missing or corrupt | §5.2.2, §5.2.7 |
-| 7 | Decide which sections to exclude (features left out of the native API scope, MCU profile) | FR16-1, HLD §7 #1, #18 |
+| 7 | Scope of the data included in `locale.bin`. The current baseline is the flutter_ilib module list (`data/assemble/ilib-inc.js`), which contains only the required modules. Decide what further data to exclude, depending on the native API scope and MCU support | FR16-1, HLD §7 #1, #18 |
 | 8 | Case conversion method | FR12-1 |
 | 9 | Whether libm trigonometric results match iLib JS | FR4-2 |
 | 11 | Scope of thread-safety guarantees for handles (`Send`/`Sync`) | §5.2.1 |

@@ -7,6 +7,7 @@
 | 2026-12-15 | 초안 |
 | 2026-12-22 | iLib JS를 이식 원본과 결과 기준으로 바꿈(flutter_ilib은 보조 참고). 초기 대상에 Ubuntu 24.04 이상 추가. 바인딩 조건, MCU 용어, semver 규칙(0.x 버전 포함), C 함수 이름 규칙 추가. BC03, QA03, QA07, QA08 보완. AD02, AD04의 이식 근거를 iLib JS 기준으로 고침. Native API 범위의 1차 목표 추가. 로케일 데이터 원본을 `ilib-assemble`로 생성한 flutter_ilib 형태의 JSON으로 정하고 §7 #17을 닫음. PoC로 공유를 확인해 §7 #19를 닫음 |
 | 2026-12-23 | OS별 기능을 ilibx-ffi에서 분리해 플랫폼 패키지(`ilibx-<platform>`)로 정함. 플랫폼 계층과 코어 용어, TC03~TC05, FR6-2, QA09, §5.1, §5.2, AD01, AD06, §7 #21을 이에 맞춤. 전역 현재 로케일을 두지 않고, 호출자가 로케일을 주지 않을 때만 시스템 로케일을 쓰기로 정함(FR1-2, FR1-3). QA07, 그림 4-1, 그림 5-2를 이에 맞춤 |
+| 2026-12-24 | 데이터 선택과 커스텀 데이터 병합을 `ilib-assemble`로 옮기고, datagen의 제외 목록을 삭제함(FR16-1, QA10, AD01, 표 4-2) |
 
 > **이 문서에 대해**: ilibx의 상위 설계(HLD)다. 목표와 이 구성을 택한 이유, 구성 요소 사이의 경계를 정한다. 구성 요소 내부, 시퀀스, C 함수 목록, 데이터 형식 같은 세부는 [LLD](LLD_ilibx.md)에서 다룬다. 두 문서가 어긋나면 이 문서를 먼저 고치고 LLD를 맞춘다.
 >
@@ -65,7 +66,7 @@ ilibx는 Rust 앱, LVGL 앱, C 앱 같은 Native 앱을 위한 i18n 라이브러
 
 ### 1.4 Terminology and Definitions
 
-`locale.bin` 내부 구조에 관한 용어(문서, 로케일 체인, 값 참조, 제외 목록)는 [LLD §1.4](LLD_ilibx.md#document-descriptions)에 있다.
+`locale.bin` 내부 구조에 관한 용어(문서, 로케일 체인, 값 참조)는 [LLD §1.4](LLD_ilibx.md#document-descriptions)에 있다.
 
 | 용어 | 설명 |
 |---|---|
@@ -186,7 +187,7 @@ flutter_ilib LLD의 FR ID(FR1~FR13)를 그대로 써서 두 라이브러리의 �
 | | FR14-2 | 결과 전달 | 결과는 호출자 버퍼에 UTF-8로 쓴다. 버퍼가 부족할 때의 동작 TBD |
 | | FR14-3 | 오류 전달 | 오류는 숫자 코드로 알린다. panic은 C ABI 경계를 넘지 않는다 |
 | Rust 앱 | FR15-1 | ilibx-rust | Rust 앱은 C ABI를 직접 다루지 않고 안전한 Rust API로 ilibx를 쓴다 |
-| 데이터 도구 | FR16-1 | 데이터 생성 | 로케일 데이터 원본을 `locale.bin`으로 변환한다. 제외 목록을 주면 해당 데이터는 뺀다. 오버레이(플랫폼·제품용 커스텀 데이터)를 주면 기본 데이터 위에 합친다(§2.1 조건 2). 오버레이 형식과 병합 규칙은 TBD |
+| 데이터 도구 | FR16-1 | 데이터 생성 | 로케일 데이터 원본(JSON)에 있는 데이터를 모두 `locale.bin`으로 변환한다. 넣을 데이터를 고르고 플랫폼·제품용 커스텀 데이터(§2.1 조건 2)를 합치는 일은 원본을 생성할 때 `ilib-assemble`이 한다 |
 | | FR16-2 | 데이터 덤프 | `locale.bin`의 내용을 출력한다 (`ilibx-dump`) |
 
 ### 3.3 Quality Attribute
@@ -212,7 +213,7 @@ flutter_ilib LLD의 FR ID(FR1~FR13)를 그대로 써서 두 라이브러리의 �
 | QA07 | Reliability | 스레드 안전성·재진입성 | `libilibx.so`의 C 함수는 스레드 안전하고 재진입 가능하다. 즉 여러 스레드에서 동시에 호출해도 안전하며, 내부 정적 버퍼나 숨은 전역 가변 상태를 쓰지 않고 필요한 상태를 모두 인자(핸들, 호출자 버퍼)로 받아 같은 입력에 같은 결과를 낸다. 예외는 최초 한 번 수행하는 `locale.bin` 메모리 매핑 초기화(FR1-1)로, 동기화되어 있으며 결과에 영향을 주지 않는다. `local` 시간대(FR6-2)의 결과는 OS의 시간대 설정과 현재 시각에 따라, 호출자가 로케일을 주지 않았을 때(FR1-3)의 결과는 시스템 로케일에 따라 달라질 수 있으며, 이는 이 속성의 위반으로 보지 않는다. 핸들의 스레드 안전성 보장 범위는 LLD §6 #11에서 정한다. async-signal-safe는 보장하지 않는다 | TBD | TBD |
 | QA08 | Consistency | 바인딩 간 결과 일치 | C에서 직접 호출할 때와 ilibx-rust(나중에 다른 바인딩)를 거쳐 호출할 때 같은 테스트 입력(BC02의 기대값)에 같은 결과를 낸다. 바인딩 계층(문자열·버퍼 변환)은 결과를 바꾸지 않아야 한다 | TBD | TBD |
 | QA09 | Portability | 이식성 | 새 Native OS를 지원할 때는 해당 OS의 플랫폼 패키지(`ilibx-<platform>`)만 추가하고, ilibx-core와 ilibx-ffi의 로직 및 C 함수는 바꾸지 않는다 | TBD | TBD |
-| QA10 | Flexibility | 데이터 커스터마이징 | 코드를 바꾸지 않고 datagen 입력(제외 목록, 오버레이, FR16-1)만으로 줄인 `locale.bin`이나 커스텀 `locale.bin`을 만든다 | TBD | TBD |
+| QA10 | Flexibility | 데이터 커스터마이징 | 코드를 바꾸지 않고 `ilib-assemble`의 입력(모듈 목록, 로케일 목록, 커스텀 데이터)만 바꿔 플랫폼이나 제품에 맞는 `locale.bin`을 만들 수 있다(FR16-1) | TBD | TBD |
 | QA11 | Compatibility | C ABI 호환성 | 이전 `.so`로 빌드한 앱이 재빌드 없이 같은 soname의 새 `.so`에서 동작한다. 버전은 semver 규칙을 따른다(§5.4) | TBD | TBD |
 
 <a id="system-context"></a>
@@ -272,7 +273,7 @@ graph LR
 | 앱 → `libilibx.so` | C ABI 함수 호출. 같은 프로세스 안에서 동적 링크로 호출하며 IPC는 거치지 않는다 |
 | `libilibx.so` → `locale.bin` | 읽기 전용 mmap. 여러 프로세스가 페이지 캐시를 공유한다 |
 | `libilibx.so` → OS 설정 | 시스템 시간대 조회, 호출자가 로케일을 주지 않았을 때의 시스템 로케일 조회 |
-| 데이터 원본 → datagen → `locale.bin` | 빌드 시점의 데이터 선택과 변환. 기기에서는 데이터만 따로 갱신하지 않는다 |
+| 데이터 원본 → datagen → `locale.bin` | 빌드 시점의 데이터 변환. 기기에서는 데이터만 따로 갱신하지 않는다 |
 
 <a id="architecture-design"></a>
 ## 5. Architecture Design
@@ -415,7 +416,7 @@ ilibx의 계약은 두 가지다.
 | 조건 | 이 구성에서 만족하는 방법 |
 |---|---|
 | 1. 확장성 | 공개 인터페이스를 C ABI로 둔다. 새 언어는 바인딩만, 새 OS는 플랫폼 패키지만 추가하고 코어는 그대로 둔다. MCU는 코어를 OS와 분리해 대비한다(AD04) |
-| 2. 커스텀 데이터 | 빌드 시점에 오버레이를 합쳐 `locale.bin`을 만든다. 런타임 병합 로직은 두지 않는다 |
+| 2. 커스텀 데이터 | 빌드 시점에 `ilib-assemble`이 커스텀 데이터를 합친 JSON을 만들고, datagen이 이를 `locale.bin`으로 변환한다. 커스텀 데이터를 런타임에 합치는 로직은 두지 않는다 |
 | 3. 공유 | `libilibx.so`와 데이터 파일을 각각 하나만 둔다. libwebosi18n(`.so` + 공용 데이터 디렉터리)과 같은 webOS 관례를 따른다 |
 | 4. 메모리 | 쓰지 않는 데이터를 빼고, 읽기 전용 mmap으로 프로세스끼리 페이지 캐시를 공유하며 파싱 비용을 없앤다. 메모리 안전성은 구현 언어로 확보한다(AD02) |
 | 5. ICU 비의존 | iLib 계열 로케일 데이터와 이식한 코드로 ICU가 하던 일을 대신한다. 시스템 시간대와 시스템 로케일만 OS에서 읽는다 |
