@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob 6a5fb30359c5 -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob 774a477ad553 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -7,6 +7,8 @@
 |---|---|
 | 2026-12-15 | Initial draft |
 | 2026-12-22 | §6 #9 and #10 now compare against iLib JS, #22 adds how to use a `locale.bin` outside the default location, and #16 adds how to compare against the expectations. Refined QA08 and QA11. Aligned the locale data source form with the HLD |
+| 2026-12-23 | Reflected the split into platform packages and added their interface as §6 #23. Closed §6 #10, as there is no global current locale. Added partial generation of `locale.bin` for development and testing to §5.2.8 and §6 #22 |
+| 2026-12-24 | Removed the term exclusion list, and aligned TC-QA10, §5.2.8 and §6 #7 with HLD FR16-1 |
 
 > **About this document**: This is the detailed design (LLD) of ilibx. The goals, constraints, requirements, components and their boundaries are decided in the [HLD](HLD_ilibx.md); within that scope, this document decides component internals, sequences, interfaces and data format, and implementation rules. Because ilibx is not implemented yet, measurements, test links and some design items are left as **TBD**.
 >
@@ -60,7 +62,6 @@ The terms of [HLD §1.4](HLD_ilibx.md#document-descriptions) are used as they ar
 | document | The value tree in `locale.bin` that corresponds to one source JSON file (`root`, `ko`, `und-KR` and so on) |
 | locale chain | The list of documents visited when looking up data for a locale (root → lang → … → lang-script-region) |
 | value reference | A 32-bit integer in `locale.bin` that points to one value (low 3 bits for the kind + 29 bits for the value or position) |
-| exclusion list | The list of data sections the generator leaves out of `locale.bin`. Optional; if none is given, every section is included |
 
 <a id="hld-relation"></a>
 ## 2. Relation to the HLD
@@ -90,8 +91,8 @@ The functional requirements are defined in [HLD §3.2](HLD_ilibx.md#architectura
 | Group | ID | LLD section | Test scenario |
 |---|---|---|---|
 | Data loading | FR1-1 | §5.2.2, §5.2.7 | TBD |
-| | FR1-2 | §5.2.3 (§6 #10) | TBD |
-| | FR1-3 | §5.4 (§6 #10) | TBD |
+| | FR1-2 | §5.2.3 | TBD |
+| | FR1-3 | §5.2.1, §5.4 (§6 #23) | TBD |
 | | FR1-4 | §5.2.5 | TBD |
 | | FR1-5 | §5.2.7 | — |
 | Locale | FR2-1 | §5.1.2 | TBD |
@@ -141,8 +142,8 @@ The quality attribute scenarios are in [HLD §3.3](HLD_ilibx.md#architectural-dr
 | QA06 | TC-QA06 | §4. Measurement tool TBD |
 | QA07 | TC-QA07 | TBD (a test that calls from several threads at the same time) |
 | QA08 | TC-QA08 | TBD (run the same test inputs as a C test and as an ilibx-rust test; how the test inputs and expectations are brought in is decided in §6 #16) |
-| QA09 | TC-QA09 | Review (no OS-specific code outside ilibx-ffi) |
-| QA10 | TC-QA10 | TBD (check datagen output with an exclusion list and overlays) |
+| QA09 | TC-QA09 | A code review checks that OS-specific code is only in the platform package. ilibx-core, ilibx-ffi and language bindings hold no OS-specific code. The exact check is decided together with §6 #23 |
+| QA10 | TC-QA10 | Check that a `locale.bin` built with a changed module list, locale list or custom data contains the changes. The check method is TBD |
 | QA11 | TC-QA11 | §4 |
 
 #### 3.2.1 Benchmark Test Cases
@@ -160,16 +161,16 @@ This chapter describes how the technical constraints of the HLD are kept in the 
 |---|---|---|
 | TC01 | — | In CI: `cargo deny check` (the ban list in `deny.toml`), `scripts/check-no-icu.sh` (name prefix check), and `readelf -d` to confirm that `libilibx.so` does not reference `libicu*` |
 | TC03 | `libilibx.so` has the soname `libilibx.so.1` | In CI: check SONAME with `readelf -d` |
-| TC04 | ilibx-core and ilibx-ffi must not appear in the dependency graph of ilibx-rust. This covers not only direct dependencies in `Cargo.toml` but also indirect dependencies through another crate | Review. Automatic check TBD (e.g. check the whole graph with `cargo tree -p ilibx-rust`) |
+| TC04 | ilibx-core, ilibx-ffi and platform packages must not appear in the dependency graph of ilibx-rust. This covers not only direct dependencies in `Cargo.toml` but also indirect dependencies through another crate | Checked in code review. The automatic check method is TBD (e.g. check the whole graph with `cargo tree -p ilibx-rust`) |
 | TC05 | — | In CI: build ilibx-core for a target with no OS (`thumbv7em-none-eabi`) |
-| TC05 | So that removing alloc later stays inside the core, follow three rules: results are written into a buffer supplied by the caller, data is borrowed from `locale.bin` rather than copied, and alloc is used only for intermediate computation (HLD AD04) | Review |
+| TC05 | So that removing alloc later stays inside the core, follow three rules: results are written into a buffer supplied by the caller, data is borrowed from `locale.bin` rather than copied, and alloc is used only for intermediate computation (HLD AD04) | Code review |
 | TC06 | Follow the edition 2024 unsafe rules (`#[unsafe(no_mangle)]`, `unsafe extern "C"`, `unsafe {}` inside `unsafe fn`). For reference, 1.85 is the earliest version with edition 2024 and the MSRV-aware resolver (v3), and it includes FFI-related features such as `c"..."` literals, `offset_of!`, `&raw` pointers and `unsafe extern` | `rust-toolchain.toml` pins 1.85.0, and every CI job runs with 1.85.0 |
 | TC08 | — | In CI: build and test with `--locked` |
-| TC09 | — | Review |
-| QA05 | `unsafe` appears only at the C ABI boundary and in the mmap loader | Review. Automatic check TBD |
+| TC09 | — | Code review |
+| QA05 | `unsafe` appears only at the C ABI boundary (ilibx-ffi, ilibx-rust) and in the mmap and OS calls of the platform package | Checked in code review. The automatic check method is TBD |
 | QA06 | — | In CI: measure coverage. Tool and threshold TBD (HLD §7 #15) |
-| QA07 | The only global mutable state is the one-time data mapping initialization and, if one is adopted, a global chain cache (§6 #13); both are synchronized. The system time zone is read with re-entrant functions (`localtime_r` and so on) | Review |
-| QA11 | Within a soname, existing C functions are not changed or removed. Deprecated functions also stay until the next major version (in 0.x, the next minor version that bumps the soname) (HLD §5.4) | The SONAME check of TC03. An automatic check that compares the list of public symbols with the previous release is TBD |
+| QA07 | The only global mutable state is the one-time data mapping initialization and, if one is adopted, a global chain cache (§6 #13); both are synchronized. The system time zone is read with re-entrant functions (`localtime_r` and so on) | Code review |
+| QA11 | Within a soname, existing C functions are not changed or removed. Deprecated functions also stay until the next major version (in 0.x, the next minor version that bumps the soname) (HLD §5.4) | The SONAME check of TC03. The method for automatically comparing the list of public symbols with the previous release is TBD |
 
 <a id="detailed-design"></a>
 ## 5. Detailed Design
@@ -178,7 +179,7 @@ This chapter describes how the technical constraints of the HLD are kept in the 
 
 #### 5.1.1 First-Level Decomposition
 
-The first-level decomposition (three packages and two tools), the responsibilities of each element and the dependency rules are in [HLD §5.1](HLD_ilibx.md#architecture-design). Package details (crate-type, tools and test layout) are TBD.
+The first-level decomposition (four packages and two tools), the responsibilities of each element and the dependency rules are in [HLD §5.1](HLD_ilibx.md#architecture-design). Package details (crate-type, tools and test layout) are TBD.
 
 #### 5.1.2 Second-Level Decomposition (inside ilibx-core)
 
@@ -188,7 +189,7 @@ Option under review: as in flutter_ilib, conversion between calendars goes throu
 
 #### 5.1.3 Repository Structure
 
-TBD. Nothing is decided beyond keeping the three packages in one repository.
+TBD. Nothing is decided beyond keeping the four packages in one repository.
 
 ### 5.2 Dynamic Perspectives
 
@@ -196,7 +197,11 @@ TBD. Nothing is decided beyond keeping the three packages in one repository.
 
 The call flow and connection responsibilities are in [HLD §5.2](HLD_ilibx.md#architecture-design). Detailed behavior such as data loading, value conversion, error handling and thread safety is TBD.
 
-Option under review: ilibx-ffi gets the system time zone (`local`) from libc `localtime_r` or reads `/etc/localtime` (TZif) directly (FR6-2).
+Option under review: ilibx-linux gets the system time zone (`local`) from libc `localtime_r` or reads `/etc/localtime` (TZif) directly (FR6-2).
+
+How to get the system locale, used when the caller does not pass a locale (FR1-3), is decided in §6 #23.
+
+Option under review: unless specified otherwise, the platform package is selected by the OS of the build target, and Linux (webOS, Ubuntu) uses ilibx-linux. If there is no matching package, the build fails (§6 #23).
 
 #### 5.2.2 Initialization Sequence
 
@@ -206,7 +211,7 @@ Option under review: on the first API call, map `locale.bin` and check its heade
 
 #### 5.2.3 Locale Change Sequence
 
-TBD. To be filled in during implementation.
+TBD. To be filled in during implementation. There is no global current locale; when the locale changes, the app creates a new object (FR1-2).
 
 #### 5.2.4 Date Formatting Sequence
 
@@ -232,7 +237,9 @@ Option under review: the mapping is kept until the process ends and is never rel
 
 TBD. To be filled in during implementation.
 
-Option under review: process the data in this order: selection (exclusion list), deduplication and encoding, then report the size of each kind of data (FR16-1).
+Option under review: read the JSON, remove duplicate data, then convert the result into the `locale.bin` format and save it (FR16-1).
+
+Option under review (for development and testing): generate a small `locale.bin` from scratch with only the locales a test needs and their parent locales. It uses the same code as the full generation, so there is no cache or partial update to maintain. CI also generates and checks the full `locale.bin` (§6 #22).
 
 ### 5.3 Physical Perspectives
 
@@ -264,15 +271,15 @@ The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#op
 | 4 | Width of key numbers (u16 / u32) | §5.5 |
 | 5 | Whether to check CRC32 when mapping | §5.2.2 |
 | 6 | Handling when `locale.bin` is missing or corrupt | §5.2.2, §5.2.7 |
-| 7 | Decide which sections to exclude (features left out of the native API scope, MCU profile) | FR16-1, HLD §7 #1, #18 |
+| 7 | Scope of the data included in `locale.bin`. The current baseline is the flutter_ilib module list (`data/assemble/ilib-inc.js`), which contains only the required modules. Decide what further data to exclude, depending on the native API scope and MCU support | FR16-1, HLD §7 #1, #18 |
 | 8 | Case conversion method | FR12-1 |
 | 9 | Whether libm trigonometric results match iLib JS | FR4-2 |
-| 10 | How locales are given: whether there is a global current locale, and how locale changes and the default locale are handled. To be checked during implementation against iLib JS (which keeps a global current locale) | FR1-2, FR1-3 |
 | 11 | Scope of thread-safety guarantees for handles (`Send`/`Sync`) | §5.2.1 |
 | 12 | List of C functions, error codes, handling of buffers that are too small | §5.4 |
 | 13 | Whether to have a global chain cache | §5.2.4 (TBD) |
 | 16 | How to bring the data source and expectations into the repository. This also covers how to extract inputs and expectations from the iLib JS tests (the baseline) and the flutter_ilib tests (the secondary check and the webOS exception) and compare them with ilibx results | §5.1.3, HLD BC02 |
-| 22 | Whether there is an initialization function: whether apps must call an initialization function before using the API, and whether a "ready" state is kept. Also decide how to use a `locale.bin` outside the default location during development and testing (a path argument to an initialization function, an environment variable and so on) | FR1-1, §5.2.2, §5.3 |
+| 22 | Whether there is an initialization function: whether apps must call an initialization function before using the API, and whether a "ready" state is kept. Also decide how to use a `locale.bin` outside the default location during development and testing (a path argument to an initialization function, an environment variable and so on). Small changes to locale data or lookup logic during development and testing must not require regenerating the full `locale.bin` each time; how to achieve this is also decided here | FR1-1, §5.2.2, §5.2.8, §5.3 |
+| 23 | The interface of the platform layer (`ilibx-<platform>`): the form (a trait, functions and so on) and scope in which it provides ilibx-ffi with the system time zone and offsets, the location and mapping of `locale.bin`, the system locale and so on. Also decide how to handle differences between webOS and Ubuntu, and how to select the platform package that matches the build target. For the system locale, also decide how to get the user's locale on webOS, which locale to use when the system locale cannot be read (iLib JS uses `en-US`), and when to read the system locale (each time an object is created, or only once; iLib JS keeps using the value it read first) | FR1-3, §5.2.1, HLD §5.1, QA09 |
 
 <a id="references"></a>
 ## 7. References

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 2f4f1bb8b73a -->
+<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 1a82d3ee0c1a -->
 # (Proposal) ilibx API usage: LocaleInfo, DateFmt
 
 > **Korean version**: [ko/API_proposal_ilibx.md](../ko/API_proposal_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -7,6 +7,7 @@
 |---|---|
 | 2026-12-15 | Initial draft |
 | 2026-12-22 | Aligned with HLD BC02, which now uses iLib JS as the baseline for results. Added P14 |
+| 2026-12-23 | Aligned with HLD §5.1, which separates the OS-specific work into platform packages. Settled D5 on option B to match HLD FR1-2 and FR1-3, and added P15 |
 
 > **About this document**: This is **a proposal for review**, not a final specification. Each decision item lists options and a recommendation, and marks the related open issue number (LLD §6 #n, HLD §7 #n). Only what is agreed in review moves to [LLD](LLD_ilibx.md) §5.4 (interface specification) and [HLD](HLD_ilibx.md) §3.2 (FR). A decision in this document alone does not close an open issue.
 >
@@ -32,7 +33,6 @@ LocaleInfo (locale information) and DateFmt (date formatting) are **the first fe
 |---|---|
 | LLD §6 #6 When `locale.bin` is missing or corrupt | D8 |
 | LLD §6 #22 Whether there is an initialization function | §2.3, D8 |
-| LLD §6 #10 How locales are given (whether there is a global current locale, the default locale) | D5 |
 | LLD §6 #11 Thread safety of handles | D7 |
 | LLD §6 #12 C function list, error codes, handling of short buffers | D3, D4, §5 |
 | HLD §7 #20 Clashes with the C symbol prefix `ilibx_` | D10 |
@@ -50,7 +50,7 @@ Every proposal in this document offers options only within the principles below.
 | Group | Principle | Source |
 |---|---|---|
 | Public scope | The only public interface is the C ABI | TC02 |
-| | ilibx-rust is a thin wrapper on top of the C ABI. It does not have ilibx-core or ilibx-ffi as Cargo dependencies and links dynamically to `libilibx.so` | TC04, FR15-1 |
+| | ilibx-rust is a thin wrapper on top of the C ABI. It does not have ilibx-core, ilibx-ffi or a platform package as Cargo dependencies and links dynamically to `libilibx.so` | TC04, FR15-1 |
 | Calling rules | An object is handled as a create (`_new`) and free (`_free`) pair, and usage functions are called in between. Features that need no state (`ilibx_version` and so on) are called without an object | FR14-1 (HLD wording needs revision) |
 | | Strings, both input and output, are NUL-terminated UTF-8. Output is written to a buffer supplied by the caller | FR14-2 |
 | | Errors are reported as numeric codes. Panics do not cross the boundary | FR14-3, QA05 |
@@ -80,7 +80,8 @@ C apps and Rust apps look different on the surface, but both call **the same C f
                         │ ③ C ABI call (same function, same arguments)       │
                         ▼                                                    ▼
  ┌─────────────────────────────────── libilibx.so (one per device) ─────────────────────────────────────┐
- │ ④ ilibx-ffi : converts pointers, buffers and error codes; blocks panics; mmaps locale.bin            │
+ │ ④ ilibx-ffi : converts pointers, buffers and error codes; blocks panics                              │
+ │    ilibx-linux (platform layer): mmaps locale.bin, reads the system time zone and locale             │
  │ ⑤ ilibx-core: the actual format logic (no_std, takes data only as &[u8])                             │
  └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -250,7 +251,7 @@ This is the full list of differences made under the §2.1 "Results and shape" pr
 | `ILibDateFmt.getCalendar()` returns an `ILibCalendar` object | Calendar name string | Language: the calendar object is not public (§4.3) |
 | Option field `template` | `template_str` | Language: `template` is a C++ reserved word, so C++ apps could not use the header (§4.2) |
 | `ILibLocaleInfo.getClock()` returns the string `'12'`/`'24'` | Integer 12/24 | flutter_ilib `ILibDateFmt.getClock()` already returns an integer, so ilibx matches that (§4.1) |
-| Locale taken from `ILibDateFmtOptions.locale`; if omitted, the global current locale | Required argument of `_new` (D5's recommended option A; LLD §6 #10 open) | Applies if D5's recommended option A is chosen. If option C is chosen, this difference goes away |
+| Locale taken from `ILibDateFmtOptions.locale`; if omitted, the global current locale | Argument of `_new`; if `NULL`, the system locale. There is no global current locale | No global state is kept (HLD FR1-2, FR1-3, D5) |
 
 ## 3. Usability Scenarios
 
@@ -375,13 +376,13 @@ The calendars flutter_ilib supports are `gregorian`, `thaisolar`, `julian`, `isl
 ### 3.5 S5: Time Zones
 
 ```c
-opts.timezone = NULL;                 /* the locale's default time zone (ko-KR → Asia/Seoul). Same as flutter_ilib */
-opts.timezone = "local";              /* the system time zone. ilibx-ffi reads it from libc or /etc/localtime (FR6-2, LLD §5.2.1) */
+opts.timezone = NULL;                 /* if a locale is given, its default time zone (ko-KR → Asia/Seoul). Same as flutter_ilib */
+opts.timezone = "local";              /* the system time zone. ilibx-linux reads it from libc or /etc/localtime (FR6-2, LLD §5.2.1) */
 opts.timezone = "Europe/Berlin";      /* explicit */
 opts.timezone = "Mars/Olympus";       /* unknown ID: falls back to Etc/UTC without an error (same as flutter_ilib, D12) */
 ```
 
-`NULL` (not specified) means **the locale's default time zone**, not the system time zone. An app that shows the device clock must specify `"local"` explicitly. App developers can easily get this difference wrong, so the header comments and the guide stress it (U9).
+`NULL` (not specified) means **the locale's default time zone**, not the system time zone. An app that shows the device clock must specify `"local"` explicitly. App developers can easily get this difference wrong, so the header comments and the guide stress it (U9). However, if neither the locale nor the time zone is specified, `"local"` is used, as in iLib JS (BC02, D5).
 
 ### 3.6 S6: Date Picker UI
 
@@ -495,7 +496,7 @@ Matched one to one with the fields of flutter_ilib `ILibDateFmtOptions`. `locale
 | `date` | `date` | `"dmy"`, `"dm"`, `"my"`, `"y"`, `"wdmy"` and so on | `"dmy"` |
 | `time` | `time` | `"ahm"`, `"hm"`, `"ahms"` and so on | `"ahm"` |
 | `clock` | `clock` | 12 / 24 | LocaleInfo's clock |
-| `timezone` | `timezone` | IANA ID or `"local"` (system) | **LocaleInfo's time zone** |
+| `timezone` | `timezone` | IANA ID or `"local"` (system) | **LocaleInfo's time zone**. If the locale is not specified either, `"local"` (D5) |
 | `calendar` | `calendar` | A calendar name from §3.4 | LocaleInfo's calendar |
 | `meridiems` | `meridiems` | `"gregorian"`, `"chinese"`, `"ethiopic"` | LocaleInfo's meridiem style |
 | `useNative` | `use_native` | `ILIBX_TRUE / ILIBX_FALSE` | The locale's digit setting |
@@ -540,6 +541,7 @@ void ilibx_<obj>_free(ilibx_<obj> *obj);
 
 - The return value is always an `int` error code (except for `free`). Result values are returned through out arguments.
 - String input is NUL-terminated UTF-8 `const char *`.
+- If `locale` is `NULL`, the system locale is used (D5).
 - If `opts` is `NULL`, every option is treated as not specified.
 - `free(NULL)` does nothing.
 
@@ -553,7 +555,7 @@ void ilibx_<obj>_free(ilibx_<obj> *obj);
 
 ## 6. Decision Items
 
-The **recommendation** for each item is a proposal, and every item has the status "under review".
+The **recommendation** for each item is a proposal with the status "under review". Only D5 is settled, as it is now in the HLD.
 
 ### D1. Object Lifecycle and Ownership
 
@@ -589,7 +591,7 @@ typedef struct {
     int32_t      type;          /* ILIBX_DATEFMT_*       */
     const char  *date;          /* "dmy" etc.            */
     const char  *time;          /* "ahm" etc.            */
-    const char  *timezone;      /* NULL = locale default, "local" = system */
+    const char  *timezone;      /* NULL = locale default ("local" if the locale is also NULL), "local" = system */
     const char  *calendar;
     int32_t      clock;         /* 0 / 12 / 24           */
     int32_t      use_native;    /* ILIBX_BOOL_*          */
@@ -633,7 +635,7 @@ Details of A:
 | Code | Value | Meaning | flutter_ilib counterpart |
 |---|---|---|---|
 | `ILIBX_OK` | 0 | Success | |
-| `ILIBX_ERR_INVALID_ARG` | -1 | NULL pointer, invalid UTF-8, option out of range, unknown calendar name | `ArgumentError` |
+| `ILIBX_ERR_INVALID_ARG` | -1 | `NULL` for an argument that does not allow it, invalid UTF-8, option out of range, unknown calendar name | `ArgumentError` |
 | `ILIBX_ERR_INVALID_LOCALE` | -2 | Syntax error in the locale tag. flutter_ilib does not throw for string locales, so whether to introduce it is decided in P7 | (none) |
 | `ILIBX_ERR_UNSUPPORTED` | -3 | Calendar not implemented (`han`) | `UnimplementedError` (FR5-3) |
 | `ILIBX_ERR_BUFFER_TOO_SMALL` | -6 | Result buffer too short | |
@@ -656,17 +658,21 @@ The approach where `new` never fails (returning an object with built-in defaults
 
 Out of memory is not reported with an error code. When allocation fails, Rust ends the process instead of returning an error.
 
-### D5. Specifying the Locale and the Default Locale (§6 #10, FR1-3)
+### D5. Specifying the Locale and the Default Locale (FR1-2, FR1-3)
 
 flutter_ilib keeps a global "current locale" and uses it when the locale is omitted from `ILibDateFmtOptions.locale` or `ILibLocaleInfo()`.
 
 | Option | Contents |
 |---|---|
-| **A (recommended)** | Always specify the locale in `new`. Passing `NULL` returns `ILIBX_ERR_INVALID_ARG` |
-| B | If `NULL`, ilibx-ffi reads the system locale (`LANG`/`LC_ALL` and so on) |
+| A | Always specify the locale in `new`. Passing `NULL` returns `ILIBX_ERR_INVALID_ARG` |
+| **B (decided)** | If a locale is passed to `new`, that locale is used; if `NULL` is passed, the system locale read by the platform layer is used. There is no function to set a global current locale |
 | C | A function that sets a global current locale, as in flutter_ilib (`ilibx_set_current_locale`). If a locale is passed to `new`, that locale is used; if `NULL` is passed, the current locale is used |
 
-With A, the library keeps no global state, and ilibx does not need to decide the path for getting the system locale on webOS. When the locale is specified, results are the same as iLib JS, so BC02 verification is not affected. With B, webOS apps may not be able to get the locale from an environment variable. With C, apps call the library the same way as with iLib and flutter_ilib, so it is closer to the §2.1 "Results and shape" principle and removes one difference from §2.4, but it adds global state, so rules are needed for changing and reading the current locale from several threads, and for the initial value (what happens when `NULL` is passed before a locale is set).
+With B, the library keeps no global state, while keeping the iLib JS behavior of using the locale of the OS when the locale is omitted. A test that needs a specific locale passes it explicitly; the results are then the same as iLib JS, so BC02 verification is not affected. With A, every app that wants the system locale has to get it by itself. With C, apps call the library the same way as with iLib and flutter_ilib, but it adds global state, so rules are needed for changing and reading the current locale from several threads.
+
+When both the locale and the time zone are omitted, iLib JS DateFmt uses `local`, not the locale's default time zone. ilibx does the same (BC02). To apply this rule, ilibx-core must know whether the locale was omitted, so when ilibx-ffi passes the system locale in place of `NULL`, it also tells ilibx-core that the locale was omitted.
+
+How to get the user's locale on webOS, and which locale to use when the system locale cannot be read, are decided in LLD §6 #23. How Rust expresses an omitted locale is decided in P15.
 
 ### D6. Input Form of the Time to Format
 
@@ -759,7 +765,7 @@ A needs no allocation and uses the D3 buffer rules as they are. ilibx-rust wraps
 
 | Item | Proposal |
 |---|---|
-| Linking | `unsafe extern "C"` declarations + `#[link(name = "ilibx")]` dynamic linking. Does not have ilibx-core or ilibx-ffi as Cargo dependencies (TC04) |
+| Linking | `unsafe extern "C"` declarations + `#[link(name = "ilibx")]` dynamic linking. Does not have ilibx-core, ilibx-ffi or a platform package as Cargo dependencies (TC04) |
 | Declarations | TBD: write them by hand, or commit `bindgen` output to the repository. bindgen is not run at build time (TC08) (P6) |
 | Types | `DateFmt`, `LocaleInfo`. `free` in `Drop` |
 | Options | `DateFmtOpts` with `#[derive(Default)]`. Every field is an `Option`, and `None` becomes 0 or `NULL` in C. It holds no actual default values |
@@ -775,7 +781,7 @@ pub struct DateFmtOpts<'a> {
     pub kind: Option<DateFmtType>,
     pub date: Option<&'a str>,
     pub time: Option<&'a str>,
-    pub timezone: Option<&'a str>,     // None = locale default, Some("local") = system
+    pub timezone: Option<&'a str>,     // None = locale default ("local" if the locale is also omitted), Some("local") = system
     pub calendar: Option<&'a str>,
     pub clock: Option<Clock>,
     pub use_native: Option<bool>,
@@ -831,7 +837,7 @@ Based on flutter_ilib 2.0.0 (`de16084`). When flutter_ilib tests are used as the
 
 | # | Contents | Related |
 |---|---|---|
-| P1 | Whether to adopt each recommendation in D1–D13 | LLD §6 #10, #11, #12, #22 |
+| P1 | Whether to adopt each recommendation in D1–D13, except D5 | LLD §6 #11, #12, #22 |
 | P2 | ~~Check flutter_ilib names, fields and defaults~~ Done (2026-11-30, `de16084`) | BC02 |
 | P3 | Whether to add lookups for lists of month and weekday names that only ilibx has (flutter_ilib has none, S6) | FR4-4, BC02 |
 | P4 | `panic = "unwind"` / `"abort"` (D4) | QA04, QA05 |
@@ -845,3 +851,4 @@ Based on flutter_ilib 2.0.0 (`de16084`). When flutter_ilib tests are used as the
 | P12 | Updating `locale.bin` while running: add rename-based replacement at install time to the LLD open issues as a deployment rule (§2.3) | LLD §5.3, §6 #6, HLD TC03 |
 | P13 | Locale chain merging: reviewed in the [locale data lookup proposal](locale_data_lookup_proposal.md) (does not affect the API shape) | HLD FR1-4, LLD §5.2.5 |
 | P14 | The comparisons in this document (§2.4, §3, §4, §7) were written against flutter_ilib 2.0.0. Since the BC02 baseline is now iLib JS, check the same points again against iLib JS, and define the mapping that converts the inputs and options of iLib JS tests into ilibx calls | BC02, HLD §7 #1 |
+| P15 | How ilibx-rust expresses an omitted locale (an `Option` argument / a separate constructor, and so on) (D5) | FR1-3, FR15-1 |

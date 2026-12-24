@@ -6,6 +6,7 @@
 |---|---|
 | 2026-12-15 | 초안 |
 | 2026-12-22 | 결과 기준을 iLib JS로 바꾼 HLD BC02에 맞춤. P14 추가 |
+| 2026-12-23 | OS별 기능을 플랫폼 패키지로 분리한 HLD §5.1에 맞춤. HLD FR1-2, FR1-3에 맞춰 D5를 B안으로 정하고, P15 추가 |
 
 > **이 문서의 성격**: 확정 명세가 아니라 **검토용 제안서**다. 결정 항목마다 선택지와 추천안을 적고, 관련 미결 사항 번호(LLD §6 #n, HLD §7 #n)를 표시한다. 리뷰에서 합의한 내용만 [LLD](LLD_ilibx.md) §5.4(인터페이스 명세)와 [HLD](HLD_ilibx.md) §3.2(FR)로 옮기고, 이 문서에서 정한 것만으로 미결 사항을 닫지 않는다.
 >
@@ -31,7 +32,6 @@ LocaleInfo(로케일 정보)와 DateFmt(날짜 포맷)는 ilibx에서 **가장 �
 |---|---|
 | LLD §6 #6 `locale.bin`이 없거나 깨졌을 때 | D8 |
 | LLD §6 #22 초기화 함수 유무 | §2.3, D8 |
-| LLD §6 #10 로케일 지정 방식 (전역 현재 로케일 유무, 기본 로케일) | D5 |
 | LLD §6 #11 핸들의 스레드 안전성 | D7 |
 | LLD §6 #12 C 함수 목록, 오류 코드, 버퍼 부족 처리 | D3, D4, §5 |
 | HLD §7 #20 C 심볼 접두어 `ilibx_` 충돌 | D10 |
@@ -49,7 +49,7 @@ LocaleInfo(로케일 정보)와 DateFmt(날짜 포맷)는 ilibx에서 **가장 �
 | 묶음 | 원칙 | 출처 |
 |---|---|---|
 | 공개 범위 | 공개 인터페이스는 C ABI 하나다 | TC02 |
-| | ilibx-rust는 C ABI 위의 얇은 래퍼다. ilibx-core·ilibx-ffi를 Cargo 의존성으로 두지 않고 `libilibx.so`에 동적 링크한다 | TC04, FR15-1 |
+| | ilibx-rust는 C ABI 위의 얇은 래퍼다. ilibx-core, ilibx-ffi, 플랫폼 패키지를 Cargo 의존성으로 두지 않고 `libilibx.so`에 동적 링크한다 | TC04, FR15-1 |
 | 호출 규칙 | 객체는 생성(`_new`)과 해제(`_free`)를 한 쌍으로 다루고, 그 사이에 사용 함수를 호출한다. 상태가 필요 없는 기능(`ilibx_version` 등)은 객체 없이 호출한다 | FR14-1 (HLD 문구 수정 필요) |
 | | 문자열은 입력과 출력 모두 NUL로 끝나는 UTF-8이다. 출력은 호출자 버퍼에 쓴다 | FR14-2 |
 | | 오류는 숫자 코드로 알린다. panic은 경계를 넘지 않는다 | FR14-3, QA05 |
@@ -79,7 +79,8 @@ C 앱과 Rust 앱은 코드 형태가 다르지만, 둘 다 `libilibx.so`의 **�
                         │ ③ C ABI 호출 (같은 함수, 같은 인자)                  │
                         ▼                                                     ▼
  ┌──────────────────────────────── libilibx.so (기기에 하나) ───────────────────────────────┐
- │ ④ ilibx-ffi : 포인터·버퍼·오류 코드 변환, panic 차단, locale.bin mmap                     │
+ │ ④ ilibx-ffi : 포인터·버퍼·오류 코드 변환, panic 차단                                      │
+ │    ilibx-linux (플랫폼 계층): locale.bin mmap, 시스템 시간대·로케일 읽기                  │
  │ ⑤ ilibx-core: 실제 포맷 로직 (no_std, 데이터는 &[u8]로만 받음)                             │
  └──────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -249,7 +250,7 @@ impl DateFmt {
 | `ILibDateFmt.getCalendar()`가 `ILibCalendar` 객체 반환 | 달력 이름 문자열 | 언어: 달력 객체를 공개하지 않음 (§4.3) |
 | 옵션 필드 `template` | `template_str` | 언어: `template`은 C++ 예약어라 C++ 앱에서 헤더를 쓸 수 없음 (§4.2) |
 | `ILibLocaleInfo.getClock()`이 문자열 `'12'`/`'24'` | 정수 12/24 | flutter_ilib `ILibDateFmt.getClock()`이 이미 정수라서 그쪽과 맞춤 (§4.1) |
-| 로케일을 `ILibDateFmtOptions.locale`로 받고, 생략하면 전역 현재 로케일 | `_new`의 필수 인자 (D5 추천안 A, LLD §6 #10 미결) | D5 추천안 A를 따른 경우. C를 택하면 이 차이는 없다 |
+| 로케일을 `ILibDateFmtOptions.locale`로 받고, 생략하면 전역 현재 로케일 | `_new`의 인자로 받고, `NULL`이면 시스템 로케일. 전역 현재 로케일은 없음 | 전역 상태를 두지 않음 (HLD FR1-2, FR1-3, D5) |
 
 ## 3. 사용성 확인 시나리오
 
@@ -374,13 +375,13 @@ flutter_ilib이 지원하는 달력은 `gregorian`, `thaisolar`, `julian`, `isla
 ### 3.5 S5: 시간대
 
 ```c
-opts.timezone = NULL;                 /* 로케일 기본 시간대 (ko-KR → Asia/Seoul). flutter_ilib과 같음 */
-opts.timezone = "local";              /* 시스템 시간대. ilibx-ffi가 libc 또는 /etc/localtime으로 읽음 (FR6-2, LLD §5.2.1) */
+opts.timezone = NULL;                 /* 로케일을 지정했으면 로케일 기본 시간대 (ko-KR → Asia/Seoul). flutter_ilib과 같음 */
+opts.timezone = "local";              /* 시스템 시간대. ilibx-linux가 libc 또는 /etc/localtime으로 읽음 (FR6-2, LLD §5.2.1) */
 opts.timezone = "Europe/Berlin";      /* 지정 */
 opts.timezone = "Mars/Olympus";       /* 알 수 없는 ID: 오류 없이 Etc/UTC로 대체 (flutter_ilib과 같음, D12) */
 ```
 
-`NULL`(지정하지 않음)은 시스템 시간대가 아니라 **로케일의 기본 시간대**다. 기기 시계를 표시하는 앱은 `"local"`을 명시해야 한다. 이 차이는 앱 개발자가 혼동하기 쉬우므로 헤더 주석과 가이드에 강조한다(U9).
+`NULL`(지정하지 않음)은 시스템 시간대가 아니라 **로케일의 기본 시간대**다. 기기 시계를 표시하는 앱은 `"local"`을 명시해야 한다. 이 차이는 앱 개발자가 혼동하기 쉬우므로 헤더 주석과 가이드에 강조한다(U9). 다만 로케일과 시간대를 모두 지정하지 않으면 iLib JS와 같게 `"local"`을 쓴다(BC02, D5).
 
 ### 3.6 S6: 날짜 선택기(picker) UI
 
@@ -494,7 +495,7 @@ flutter_ilib `ILibDateFmtOptions`의 필드와 1:1로 맞춘다. `locale`은 옵
 | `date` | `date` | `"dmy"`, `"dm"`, `"my"`, `"y"`, `"wdmy"` 등 | `"dmy"` |
 | `time` | `time` | `"ahm"`, `"hm"`, `"ahms"` 등 | `"ahm"` |
 | `clock` | `clock` | 12 / 24 | LocaleInfo의 시계 |
-| `timezone` | `timezone` | IANA ID 또는 `"local"`(시스템) | **LocaleInfo의 시간대** |
+| `timezone` | `timezone` | IANA ID 또는 `"local"`(시스템) | **LocaleInfo의 시간대**. 로케일도 지정하지 않으면 `"local"` (D5) |
 | `calendar` | `calendar` | §3.4의 달력 이름 | LocaleInfo의 달력 |
 | `meridiems` | `meridiems` | `"gregorian"`, `"chinese"`, `"ethiopic"` | LocaleInfo의 오전·오후 표기 방식 |
 | `useNative` | `use_native` | `ILIBX_TRUE / ILIBX_FALSE` | 로케일 숫자 설정 |
@@ -539,6 +540,7 @@ void ilibx_<obj>_free(ilibx_<obj> *obj);
 
 - 반환값은 항상 `int` 오류 코드다(`free` 제외). 결과 값은 out 인자로 반환한다.
 - 문자열 입력은 NUL로 끝나는 UTF-8 `const char *`다.
+- `locale`이 `NULL`이면 시스템 로케일을 쓴다(D5).
 - `opts`가 `NULL`이면 모든 옵션을 지정하지 않은 것으로 본다.
 - `free(NULL)`은 아무것도 하지 않는다.
 
@@ -552,7 +554,7 @@ void ilibx_<obj>_free(ilibx_<obj> *obj);
 
 ## 6. 결정 항목
 
-각 항목의 **추천**은 제안이며, 상태는 모두 "검토 중"이다.
+각 항목의 **추천**은 제안이며, 상태는 "검토 중"이다. D5만 HLD에 반영되어 정해졌다.
 
 ### D1. 객체 생명주기와 소유권
 
@@ -588,7 +590,7 @@ typedef struct {
     int32_t      type;          /* ILIBX_DATEFMT_*       */
     const char  *date;          /* "dmy" 등              */
     const char  *time;          /* "ahm" 등              */
-    const char  *timezone;      /* NULL = 로케일 기본, "local" = 시스템 */
+    const char  *timezone;      /* NULL = 로케일 기본 (로케일도 NULL이면 "local"), "local" = 시스템 */
     const char  *calendar;
     int32_t      clock;         /* 0 / 12 / 24           */
     int32_t      use_native;    /* ILIBX_BOOL_*          */
@@ -632,7 +634,7 @@ A의 세부:
 | 코드 | 값 | 뜻 | flutter_ilib 대응 |
 |---|---|---|---|
 | `ILIBX_OK` | 0 | 성공 | |
-| `ILIBX_ERR_INVALID_ARG` | -1 | NULL 포인터, 잘못된 UTF-8, 범위 밖 옵션, 알 수 없는 달력 이름 | `ArgumentError` |
+| `ILIBX_ERR_INVALID_ARG` | -1 | 허용하지 않는 인자에 준 `NULL`, 잘못된 UTF-8, 범위 밖 옵션, 알 수 없는 달력 이름 | `ArgumentError` |
 | `ILIBX_ERR_INVALID_LOCALE` | -2 | 로케일 태그 문법 오류. flutter_ilib은 문자열 로케일에 예외를 내지 않으므로, 도입 여부는 P7에서 정한다 | (없음) |
 | `ILIBX_ERR_UNSUPPORTED` | -3 | 구현하지 않은 달력(`han`) | `UnimplementedError` (FR5-3) |
 | `ILIBX_ERR_BUFFER_TOO_SMALL` | -6 | 결과 버퍼 부족 | |
@@ -655,17 +657,21 @@ panic 처리: ilibx-ffi의 모든 공개 함수는 `catch_unwind`로 감싸고 `
 
 메모리 부족은 오류 코드로 알리지 않는다. Rust는 할당에 실패하면 오류를 반환하지 않고 프로세스를 종료한다.
 
-### D5. 로케일 지정과 기본 로케일 (§6 #10, FR1-3)
+### D5. 로케일 지정과 기본 로케일 (FR1-2, FR1-3)
 
 flutter_ilib은 전역 "현재 로케일"을 두고, `ILibDateFmtOptions.locale`이나 `ILibLocaleInfo()`의 로케일을 생략하면 그 값을 쓴다.
 
 | 선택지 | 내용 |
 |---|---|
-| **A (추천)** | `new`에 로케일을 항상 명시한다. `NULL`은 `ILIBX_ERR_INVALID_ARG` |
-| B | `NULL`이면 ilibx-ffi가 시스템 로케일(`LANG`/`LC_ALL` 등)을 읽는다 |
+| A | `new`에 로케일을 항상 명시한다. `NULL`은 `ILIBX_ERR_INVALID_ARG` |
+| **B (결정)** | `new`에 로케일을 주면 그 값을 쓰고, `NULL`이면 플랫폼 계층이 읽은 시스템 로케일을 쓴다. 전역 현재 로케일 설정 함수는 두지 않는다 |
 | C | flutter_ilib처럼 전역 현재 로케일 설정 함수 (`ilibx_set_current_locale`). `new`에 로케일을 주면 그 값을, `NULL`이면 현재 로케일을 쓴다 |
 
-A는 라이브러리가 전역 상태를 두지 않고, webOS에서 시스템 로케일을 얻는 경로를 ilibx가 정할 필요가 없다. 로케일을 명시하면 결과는 iLib JS와 같으므로 BC02 검증에는 영향이 없다. B는 webOS 앱의 로케일을 환경 변수에서 얻지 못할 수 있다. C는 호출 방식이 iLib·flutter_ilib과 같아 §2.1 "결과와 형태" 원칙에 더 가깝고 §2.4의 차이가 하나 줄지만, 전역 상태가 생기므로 여러 스레드에서 현재 로케일을 바꾸고 읽을 때의 규칙과 초깃값(설정 전 `NULL`을 받았을 때의 동작)을 정해야 한다.
+B는 라이브러리가 전역 상태를 두지 않으면서, 로케일을 생략하면 OS의 로케일을 쓰는 iLib JS의 동작을 유지한다. 특정 로케일이 필요한 테스트는 로케일을 명시하며, 이때 결과는 iLib JS와 같으므로 BC02 검증에는 영향이 없다. A는 시스템 로케일을 쓰려는 앱마다 그 값을 직접 얻어야 한다. C는 호출 방식이 iLib·flutter_ilib과 같지만 전역 상태가 생기므로, 여러 스레드에서 현재 로케일을 바꾸고 읽을 때의 규칙이 필요하다.
+
+iLib JS의 DateFmt는 로케일과 시간대를 모두 생략하면 로케일의 기본 시간대가 아니라 `local`을 쓴다. ilibx도 같게 한다(BC02). ilibx-core가 이 규칙을 적용하려면 로케일이 생략되었는지 알아야 하므로, ilibx-ffi는 `NULL` 대신 시스템 로케일을 넘길 때 로케일이 생략되었다는 사실도 함께 전달한다.
+
+webOS에서 사용자의 로케일을 얻는 방법과 시스템 로케일을 읽지 못했을 때 쓸 로케일은 LLD §6 #23에서 정한다. Rust에서 로케일 생략을 나타내는 방식은 P15에서 정한다.
 
 ### D6. 포맷할 시각의 입력 형태
 
@@ -758,7 +764,7 @@ A는 할당이 없고 D3의 버퍼 규칙을 그대로 쓴다. ilibx-rust는 이
 
 | 항목 | 제안 |
 |---|---|
-| 링크 | `unsafe extern "C"` 선언 + `#[link(name = "ilibx")]` 동적 링크. ilibx-core·ilibx-ffi를 Cargo 의존성으로 두지 않음(TC04) |
+| 링크 | `unsafe extern "C"` 선언 + `#[link(name = "ilibx")]` 동적 링크. ilibx-core, ilibx-ffi, 플랫폼 패키지를 Cargo 의존성으로 두지 않음(TC04) |
 | 선언 | 직접 작성한다 / `bindgen` 결과를 저장소에 넣는다 중 TBD. 빌드 시점에 bindgen을 실행하지 않음(TC08) (P6) |
 | 타입 | `DateFmt`, `LocaleInfo`. `Drop`에서 `free` |
 | 옵션 | `#[derive(Default)]`인 `DateFmtOpts`. 모든 필드가 `Option`이고 `None`은 C의 0·`NULL`로 바뀐다. 실제 기본값은 갖지 않는다 |
@@ -774,7 +780,7 @@ pub struct DateFmtOpts<'a> {
     pub kind: Option<DateFmtType>,
     pub date: Option<&'a str>,
     pub time: Option<&'a str>,
-    pub timezone: Option<&'a str>,     // None = 로케일 기본, Some("local") = 시스템
+    pub timezone: Option<&'a str>,     // None = 로케일 기본 (로케일도 생략하면 "local"), Some("local") = 시스템
     pub calendar: Option<&'a str>,
     pub clock: Option<Clock>,
     pub use_native: Option<bool>,
@@ -830,7 +836,7 @@ flutter_ilib 2.0.0(`de16084`) 기준. BC02의 보조 검증으로 flutter_ilib �
 
 | # | 내용 | 관련 |
 |---|---|---|
-| P1 | D1~D13 각 추천안 채택 여부 | LLD §6 #10, #11, #12, #22 |
+| P1 | D5를 뺀 D1~D13 각 추천안 채택 여부 | LLD §6 #11, #12, #22 |
 | P2 | ~~flutter_ilib 이름·필드·기본값 확인~~ 완료 (2026-11-30, `de16084`) | BC02 |
 | P3 | 월 이름·요일 이름 목록 조회를 ilibx에만 따로 둘지 (flutter_ilib에 없음, S6) | FR4-4, BC02 |
 | P4 | `panic = "unwind"` / `"abort"` (D4) | QA04, QA05 |
@@ -844,3 +850,4 @@ flutter_ilib 2.0.0(`de16084`) 기준. BC02의 보조 검증으로 flutter_ilib �
 | P12 | 실행 중 `locale.bin` 갱신: 설치할 때의 rename 방식 교체를 배포 규칙으로 LLD 미결 사항에 추가 (§2.3) | LLD §5.3, §6 #6, HLD TC03 |
 | P13 | 로케일 체인 병합 방식: [로케일 데이터 조회 제안서](locale_data_lookup_proposal.md)에서 검토 (API 형태에는 영향 없음) | HLD FR1-4, LLD §5.2.5 |
 | P14 | 이 문서의 비교(§2.4, §3, §4, §7)는 flutter_ilib 2.0.0을 기준으로 적었다. BC02의 기준이 iLib JS로 바뀌었으므로, 같은 내용을 iLib JS와 다시 대조하고 iLib JS 테스트의 입력·옵션을 ilibx 호출로 옮기는 대응표를 정한다 | BC02, HLD §7 #1 |
+| P15 | ilibx-rust에서 로케일 생략을 나타내는 방식 (`Option` 인자 / 별도 생성 함수 등) (D5) | FR1-3, FR15-1 |
