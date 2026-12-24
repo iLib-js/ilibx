@@ -141,7 +141,7 @@
 | QA06 | TC-QA06 | §4. 측정 도구 TBD |
 | QA07 | TC-QA07 | TBD (여러 스레드에서 동시 호출하는 테스트) |
 | QA08 | TC-QA08 | TBD (같은 테스트 입력을 C 테스트와 ilibx-rust 테스트로 실행. 테스트 입력과 기대값을 가져오는 방식은 §6 #16) |
-| QA09 | TC-QA09 | 리뷰에서 OS별 코드가 플랫폼 패키지에만 있는지 확인한다. ilibx-core, ilibx-ffi, 언어 바인딩에는 OS별 코드를 두지 않는다. 구체적인 확인 방법은 §6 #23과 함께 정한다 |
+| QA09 | TC-QA09 | 코드 리뷰에서 OS별 코드가 플랫폼 패키지에만 있는지 확인한다. ilibx-core, ilibx-ffi, 언어 바인딩에는 OS별 코드를 두지 않는다. 구체적인 확인 방법은 §6 #23과 함께 정한다 |
 | QA10 | TC-QA10 | TBD (제외 목록·오버레이를 준 datagen 출력 확인) |
 | QA11 | TC-QA11 | §4 |
 
@@ -160,15 +160,15 @@ HLD의 기술 제약을 코드와 CI에서 지키는 방법이다. 제약 자체
 |---|---|---|
 | TC01 | — | CI에서 `cargo deny check`(`deny.toml`의 금지 목록)와 `scripts/check-no-icu.sh`(이름 접두어 검사), `readelf -d`로 `libilibx.so`가 `libicu*`를 참조하지 않는지 확인 |
 | TC03 | `libilibx.so`는 soname `libilibx.so.1`을 가진다 | CI에서 `readelf -d`로 SONAME 확인 |
-| TC04 | ilibx-rust의 의존 그래프에 ilibx-core, ilibx-ffi, 플랫폼 패키지가 없어야 한다. `Cargo.toml`의 직접 의존뿐 아니라 다른 crate를 거친 간접 의존도 포함한다 | 리뷰로 확인. 자동 검사 방법은 TBD (예: `cargo tree -p ilibx-rust`로 전체 그래프 확인) |
+| TC04 | ilibx-rust의 의존 그래프에 ilibx-core, ilibx-ffi, 플랫폼 패키지가 없어야 한다. `Cargo.toml`의 직접 의존뿐 아니라 다른 crate를 거친 간접 의존도 포함한다 | 코드 리뷰로 확인. 자동 검사 방법은 TBD (예: `cargo tree -p ilibx-rust`로 전체 그래프 확인) |
 | TC05 | — | CI에서 OS 없는 대상(`thumbv7em-none-eabi`)으로 ilibx-core를 빌드 |
-| TC05 | 나중에 alloc을 걷어낼 때 고칠 범위가 코어 내부로 좁혀지도록 세 가지를 지킨다: 결과는 호출자 버퍼에 쓴다, 데이터는 `locale.bin`에서 복사하지 않고 빌려 쓴다, alloc은 중간 계산에만 쓴다 (HLD AD04) | 리뷰 |
+| TC05 | 나중에 alloc을 걷어낼 때 고칠 범위가 코어 내부로 좁혀지도록 세 가지를 지킨다: 결과는 호출자 버퍼에 쓴다, 데이터는 `locale.bin`에서 복사하지 않고 빌려 쓴다, alloc은 중간 계산에만 쓴다 (HLD AD04) | 코드 리뷰 |
 | TC06 | edition 2024의 unsafe 규칙(`#[unsafe(no_mangle)]`, `unsafe extern "C"`, `unsafe fn` 안의 `unsafe {}`)을 따른다. 참고로 1.85는 edition 2024와 MSRV를 고려하는 resolver(v3)를 쓸 수 있는 최소 버전이며, `c"..."` 리터럴, `offset_of!`, `&raw` 포인터, `unsafe extern` 같은 FFI 관련 기능을 포함한다 | `rust-toolchain.toml`로 1.85.0을 고정하고 CI의 모든 작업을 1.85.0으로 실행 |
 | TC08 | — | CI에서 `--locked`로 빌드·테스트 |
-| TC09 | — | 리뷰 |
-| QA05 | `unsafe`는 C ABI 경계(ilibx-ffi, ilibx-rust)와 플랫폼 패키지의 mmap·OS 호출에만 둔다 | 리뷰로 확인. 자동 검사 방법은 TBD |
+| TC09 | — | 코드 리뷰 |
+| QA05 | `unsafe`는 C ABI 경계(ilibx-ffi, ilibx-rust)와 플랫폼 패키지의 mmap·OS 호출에만 둔다 | 코드 리뷰로 확인. 자동 검사 방법은 TBD |
 | QA06 | — | CI에서 커버리지 측정. 도구와 기준값 TBD (HLD §7 #15) |
-| QA07 | 전역 가변 상태는 한 번만 수행하는 데이터 매핑 초기화와, 두기로 한다면 체인 전역 캐시(§6 #13)만 두고, 둘 다 동기화한다. 시스템 시간대는 재진입 가능한 함수(`localtime_r` 등)로 읽는다 | 리뷰 |
+| QA07 | 전역 가변 상태는 한 번만 수행하는 데이터 매핑 초기화와, 두기로 한다면 체인 전역 캐시(§6 #13)만 두고, 둘 다 동기화한다. 시스템 시간대는 재진입 가능한 함수(`localtime_r` 등)로 읽는다 | 코드 리뷰 |
 | QA11 | 같은 soname 안에서 기존 C 함수를 바꾸거나 지우지 않는다. 지원 중단(deprecated)한 함수도 다음 메이저 버전(0.x에서는 soname을 올리는 다음 마이너 버전) 전까지 남겨 둔다(HLD §5.4) | TC03의 SONAME 확인. 공개 심볼 목록을 이전 릴리스와 비교하는 자동 검사 방법은 TBD |
 
 <a id="detailed-design"></a>

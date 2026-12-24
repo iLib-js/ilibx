@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob b9d33b259fe8 -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob dd16b38022a6 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -142,7 +142,7 @@ The quality attribute scenarios are in [HLD §3.3](HLD_ilibx.md#architectural-dr
 | QA06 | TC-QA06 | §4. Measurement tool TBD |
 | QA07 | TC-QA07 | TBD (a test that calls from several threads at the same time) |
 | QA08 | TC-QA08 | TBD (run the same test inputs as a C test and as an ilibx-rust test; how the test inputs and expectations are brought in is decided in §6 #16) |
-| QA09 | TC-QA09 | A review checks that OS-specific code is only in the platform package. ilibx-core, ilibx-ffi and language bindings hold no OS-specific code. The exact check is decided together with §6 #23 |
+| QA09 | TC-QA09 | A code review checks that OS-specific code is only in the platform package. ilibx-core, ilibx-ffi and language bindings hold no OS-specific code. The exact check is decided together with §6 #23 |
 | QA10 | TC-QA10 | TBD (check datagen output with an exclusion list and overlays) |
 | QA11 | TC-QA11 | §4 |
 
@@ -161,15 +161,15 @@ This chapter describes how the technical constraints of the HLD are kept in the 
 |---|---|---|
 | TC01 | — | In CI: `cargo deny check` (the ban list in `deny.toml`), `scripts/check-no-icu.sh` (name prefix check), and `readelf -d` to confirm that `libilibx.so` does not reference `libicu*` |
 | TC03 | `libilibx.so` has the soname `libilibx.so.1` | In CI: check SONAME with `readelf -d` |
-| TC04 | ilibx-core, ilibx-ffi and platform packages must not appear in the dependency graph of ilibx-rust. This covers not only direct dependencies in `Cargo.toml` but also indirect dependencies through another crate | Checked in review. The automatic check method is TBD (e.g. check the whole graph with `cargo tree -p ilibx-rust`) |
+| TC04 | ilibx-core, ilibx-ffi and platform packages must not appear in the dependency graph of ilibx-rust. This covers not only direct dependencies in `Cargo.toml` but also indirect dependencies through another crate | Checked in code review. The automatic check method is TBD (e.g. check the whole graph with `cargo tree -p ilibx-rust`) |
 | TC05 | — | In CI: build ilibx-core for a target with no OS (`thumbv7em-none-eabi`) |
-| TC05 | So that removing alloc later stays inside the core, follow three rules: results are written into a buffer supplied by the caller, data is borrowed from `locale.bin` rather than copied, and alloc is used only for intermediate computation (HLD AD04) | Review |
+| TC05 | So that removing alloc later stays inside the core, follow three rules: results are written into a buffer supplied by the caller, data is borrowed from `locale.bin` rather than copied, and alloc is used only for intermediate computation (HLD AD04) | Code review |
 | TC06 | Follow the edition 2024 unsafe rules (`#[unsafe(no_mangle)]`, `unsafe extern "C"`, `unsafe {}` inside `unsafe fn`). For reference, 1.85 is the earliest version with edition 2024 and the MSRV-aware resolver (v3), and it includes FFI-related features such as `c"..."` literals, `offset_of!`, `&raw` pointers and `unsafe extern` | `rust-toolchain.toml` pins 1.85.0, and every CI job runs with 1.85.0 |
 | TC08 | — | In CI: build and test with `--locked` |
-| TC09 | — | Review |
-| QA05 | `unsafe` appears only at the C ABI boundary (ilibx-ffi, ilibx-rust) and in the mmap and OS calls of the platform package | Checked in review. The automatic check method is TBD |
+| TC09 | — | Code review |
+| QA05 | `unsafe` appears only at the C ABI boundary (ilibx-ffi, ilibx-rust) and in the mmap and OS calls of the platform package | Checked in code review. The automatic check method is TBD |
 | QA06 | — | In CI: measure coverage. Tool and threshold TBD (HLD §7 #15) |
-| QA07 | The only global mutable state is the one-time data mapping initialization and, if one is adopted, a global chain cache (§6 #13); both are synchronized. The system time zone is read with re-entrant functions (`localtime_r` and so on) | Review |
+| QA07 | The only global mutable state is the one-time data mapping initialization and, if one is adopted, a global chain cache (§6 #13); both are synchronized. The system time zone is read with re-entrant functions (`localtime_r` and so on) | Code review |
 | QA11 | Within a soname, existing C functions are not changed or removed. Deprecated functions also stay until the next major version (in 0.x, the next minor version that bumps the soname) (HLD §5.4) | The SONAME check of TC03. The method for automatically comparing the list of public symbols with the previous release is TBD |
 
 <a id="detailed-design"></a>
