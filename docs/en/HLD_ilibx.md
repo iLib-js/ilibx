@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob 7cdd5058cb7c -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob 524d741ee948 -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -429,7 +429,7 @@ The candidates were narrowed to C and Rust. C++ would still need a C ABI layer a
 | Item | C | Rust | Better |
 |---|---|---|---|
 | Exposing the C ABI, shipping a `.so` | Supported natively | Needs an `extern "C"` layer and the cdylib setting (once) | C |
-| Memory safety | Managed by hand | Guaranteed by the compiler. `unsafe` only at the C ABI boundary and in the mmap loader | Rust |
+| Memory safety | Managed by hand | Guaranteed by the compiler. `unsafe` only at the C ABI boundary and in the mmap and OS calls of the platform package | Rust |
 | Reading shared data (mmap) | Offsets and bounds checked by hand | Slice bounds checks and lifetime checks prevent most errors | Rust |
 | Porting effort | Large. String, map and pattern parsing all written by hand | Small. The code is ported while keeping the logic structure of the original (iLib JS) | Rust |
 | Keeping results matched | Hard, because the structure differs from the original | Easy, because the structure is similar to the original | Rust |

@@ -495,7 +495,7 @@ flutter_ilib `ILibDateFmtOptions`의 필드와 1:1로 맞춘다. `locale`은 옵
 | `date` | `date` | `"dmy"`, `"dm"`, `"my"`, `"y"`, `"wdmy"` 등 | `"dmy"` |
 | `time` | `time` | `"ahm"`, `"hm"`, `"ahms"` 등 | `"ahm"` |
 | `clock` | `clock` | 12 / 24 | LocaleInfo의 시계 |
-| `timezone` | `timezone` | IANA ID 또는 `"local"`(시스템) | **LocaleInfo의 시간대** |
+| `timezone` | `timezone` | IANA ID 또는 `"local"`(시스템) | **LocaleInfo의 시간대**. 로케일도 지정하지 않으면 `"local"` (D5) |
 | `calendar` | `calendar` | §3.4의 달력 이름 | LocaleInfo의 달력 |
 | `meridiems` | `meridiems` | `"gregorian"`, `"chinese"`, `"ethiopic"` | LocaleInfo의 오전·오후 표기 방식 |
 | `useNative` | `use_native` | `ILIBX_TRUE / ILIBX_FALSE` | 로케일 숫자 설정 |
@@ -590,7 +590,7 @@ typedef struct {
     int32_t      type;          /* ILIBX_DATEFMT_*       */
     const char  *date;          /* "dmy" 등              */
     const char  *time;          /* "ahm" 등              */
-    const char  *timezone;      /* NULL = 로케일 기본, "local" = 시스템 */
+    const char  *timezone;      /* NULL = 로케일 기본 (로케일도 NULL이면 "local"), "local" = 시스템 */
     const char  *calendar;
     int32_t      clock;         /* 0 / 12 / 24           */
     int32_t      use_native;    /* ILIBX_BOOL_*          */
@@ -669,7 +669,7 @@ flutter_ilib은 전역 "현재 로케일"을 두고, `ILibDateFmtOptions.locale`
 
 B는 라이브러리가 전역 상태를 두지 않으면서, 로케일을 생략하면 OS의 로케일을 쓰는 iLib JS의 동작을 유지한다. 특정 로케일이 필요한 테스트는 로케일을 명시하며, 이때 결과는 iLib JS와 같으므로 BC02 검증에는 영향이 없다. A는 시스템 로케일을 쓰려는 앱마다 그 값을 직접 얻어야 한다. C는 호출 방식이 iLib·flutter_ilib과 같지만 전역 상태가 생기므로, 여러 스레드에서 현재 로케일을 바꾸고 읽을 때의 규칙이 필요하다.
 
-iLib JS의 DateFmt는 로케일과 시간대를 모두 생략하면 로케일의 기본 시간대가 아니라 `local`을 쓴다. ilibx도 같게 한다(BC02).
+iLib JS의 DateFmt는 로케일과 시간대를 모두 생략하면 로케일의 기본 시간대가 아니라 `local`을 쓴다. ilibx도 같게 한다(BC02). ilibx-core가 이 규칙을 적용하려면 로케일이 생략되었는지 알아야 하므로, ilibx-ffi는 `NULL` 대신 시스템 로케일을 넘길 때 로케일이 생략되었다는 사실도 함께 전달한다.
 
 webOS에서 사용자의 로케일을 얻는 방법과 시스템 로케일을 읽지 못했을 때 쓸 로케일은 LLD §6 #23에서 정한다. Rust에서 로케일 생략을 나타내는 방식은 P15에서 정한다.
 
@@ -780,7 +780,7 @@ pub struct DateFmtOpts<'a> {
     pub kind: Option<DateFmtType>,
     pub date: Option<&'a str>,
     pub time: Option<&'a str>,
-    pub timezone: Option<&'a str>,     // None = 로케일 기본, Some("local") = 시스템
+    pub timezone: Option<&'a str>,     // None = 로케일 기본 (로케일도 생략하면 "local"), Some("local") = 시스템
     pub calendar: Option<&'a str>,
     pub clock: Option<Clock>,
     pub use_native: Option<bool>,

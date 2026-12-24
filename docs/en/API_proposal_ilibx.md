@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 4bec6ba9f60b -->
+<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 1a82d3ee0c1a -->
 # (Proposal) ilibx API usage: LocaleInfo, DateFmt
 
 > **Korean version**: [ko/API_proposal_ilibx.md](../ko/API_proposal_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -496,7 +496,7 @@ Matched one to one with the fields of flutter_ilib `ILibDateFmtOptions`. `locale
 | `date` | `date` | `"dmy"`, `"dm"`, `"my"`, `"y"`, `"wdmy"` and so on | `"dmy"` |
 | `time` | `time` | `"ahm"`, `"hm"`, `"ahms"` and so on | `"ahm"` |
 | `clock` | `clock` | 12 / 24 | LocaleInfo's clock |
-| `timezone` | `timezone` | IANA ID or `"local"` (system) | **LocaleInfo's time zone** |
+| `timezone` | `timezone` | IANA ID or `"local"` (system) | **LocaleInfo's time zone**. If the locale is not specified either, `"local"` (D5) |
 | `calendar` | `calendar` | A calendar name from §3.4 | LocaleInfo's calendar |
 | `meridiems` | `meridiems` | `"gregorian"`, `"chinese"`, `"ethiopic"` | LocaleInfo's meridiem style |
 | `useNative` | `use_native` | `ILIBX_TRUE / ILIBX_FALSE` | The locale's digit setting |
@@ -591,7 +591,7 @@ typedef struct {
     int32_t      type;          /* ILIBX_DATEFMT_*       */
     const char  *date;          /* "dmy" etc.            */
     const char  *time;          /* "ahm" etc.            */
-    const char  *timezone;      /* NULL = locale default, "local" = system */
+    const char  *timezone;      /* NULL = locale default ("local" if the locale is also NULL), "local" = system */
     const char  *calendar;
     int32_t      clock;         /* 0 / 12 / 24           */
     int32_t      use_native;    /* ILIBX_BOOL_*          */
@@ -670,7 +670,7 @@ flutter_ilib keeps a global "current locale" and uses it when the locale is omit
 
 With B, the library keeps no global state, while keeping the iLib JS behavior of using the locale of the OS when the locale is omitted. A test that needs a specific locale passes it explicitly; the results are then the same as iLib JS, so BC02 verification is not affected. With A, every app that wants the system locale has to get it by itself. With C, apps call the library the same way as with iLib and flutter_ilib, but it adds global state, so rules are needed for changing and reading the current locale from several threads.
 
-When both the locale and the time zone are omitted, iLib JS DateFmt uses `local`, not the locale's default time zone. ilibx does the same (BC02).
+When both the locale and the time zone are omitted, iLib JS DateFmt uses `local`, not the locale's default time zone. ilibx does the same (BC02). To apply this rule, ilibx-core must know whether the locale was omitted, so when ilibx-ffi passes the system locale in place of `NULL`, it also tells ilibx-core that the locale was omitted.
 
 How to get the user's locale on webOS, and which locale to use when the system locale cannot be read, are decided in LLD §6 #23. How Rust expresses an omitted locale is decided in P15.
 
@@ -781,7 +781,7 @@ pub struct DateFmtOpts<'a> {
     pub kind: Option<DateFmtType>,
     pub date: Option<&'a str>,
     pub time: Option<&'a str>,
-    pub timezone: Option<&'a str>,     // None = locale default, Some("local") = system
+    pub timezone: Option<&'a str>,     // None = locale default ("local" if the locale is also omitted), Some("local") = system
     pub calendar: Option<&'a str>,
     pub clock: Option<Clock>,
     pub use_native: Option<bool>,

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob dc9ce87fca68 -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob b9d33b259fe8 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -279,7 +279,7 @@ The open-issue numbers are shared by this document and [HLD §7](HLD_ilibx.md#op
 | 13 | Whether to have a global chain cache | §5.2.4 (TBD) |
 | 16 | How to bring the data source and expectations into the repository. This also covers how to extract inputs and expectations from the iLib JS tests (the baseline) and the flutter_ilib tests (the secondary check and the webOS exception) and compare them with ilibx results | §5.1.3, HLD BC02 |
 | 22 | Whether there is an initialization function: whether apps must call an initialization function before using the API, and whether a "ready" state is kept. Also decide how to use a `locale.bin` outside the default location during development and testing (a path argument to an initialization function, an environment variable and so on). Small changes to locale data or lookup logic during development and testing must not require regenerating the full `locale.bin` each time; how to achieve this is also decided here | FR1-1, §5.2.2, §5.2.8, §5.3 |
-| 23 | The interface of the platform layer (`ilibx-<platform>`): the form (a trait, functions and so on) and scope in which it provides ilibx-ffi with the system time zone and offsets, the location and mapping of `locale.bin`, the system locale and so on. Also decide how to handle differences between webOS and Ubuntu, and how to select the platform package that matches the build target. For the system locale, also decide how to get the user's locale on webOS, and which locale to use when the system locale cannot be read (iLib JS uses `en-US`) | FR1-3, §5.2.1, HLD §5.1, QA09 |
+| 23 | The interface of the platform layer (`ilibx-<platform>`): the form (a trait, functions and so on) and scope in which it provides ilibx-ffi with the system time zone and offsets, the location and mapping of `locale.bin`, the system locale and so on. Also decide how to handle differences between webOS and Ubuntu, and how to select the platform package that matches the build target. For the system locale, also decide how to get the user's locale on webOS, which locale to use when the system locale cannot be read (iLib JS uses `en-US`), and when to read the system locale (each time an object is created, or only once; iLib JS keeps using the value it read first) | FR1-3, §5.2.1, HLD §5.1, QA09 |
 
 <a id="references"></a>
 ## 7. References
