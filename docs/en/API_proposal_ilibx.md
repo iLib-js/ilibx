@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/API_proposal_ilibx.md blob ca4b94635919 -->
+<!-- translated-from: docs/ko/API_proposal_ilibx.md blob d288a074d732 -->
 # (Proposal) ilibx API usage: LocaleInfo, DateFmt
 
 > **Korean version**: [ko/API_proposal_ilibx.md](../ko/API_proposal_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -722,7 +722,7 @@ The use of the `week` field, and how the components are interpreted when `timezo
 
 To keep A, objects must hold no mutable cache, or must use a lock. The dynamic loader maps the locale data (§2.3), so there is no initialization to synchronize.
 
-### D8. Data Loading and Data for Development (FR1-1, TC03, §6 #6)
+### D8. Data Loading and Using Other Data During Development (FR1-1, TC03, §6 #6)
 
 The loading method is decided in the HLD. `libilibx.so` links the data library dynamically, and there is no initialization function and no function to set the data path (TC03, FR1-1). The loading time and flow are in §2.3.
 

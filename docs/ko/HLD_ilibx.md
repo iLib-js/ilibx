@@ -223,7 +223,7 @@ flutter_ilib LLD의 FR ID(FR1~FR13)를 그대로 써서 두 라이브러리의 �
 <a id="system-context"></a>
 ## 4. System Context
 
-ilibx는 빌드 시점과 기기 런타임 두 영역에 걸쳐 있다. 빌드 시점에는 로케일 데이터 원본(flutter_ilib 형태의 JSON)을 `locale.bin`으로 바꿔 데이터 라이브러리로 만들고, 기기에서는 여러 언어의 앱이 같은 `libilibx.so`를 C ABI로 호출한다.
+ilibx는 빌드 시점과 기기 런타임 두 영역에 걸쳐 있다. 빌드 시점에는 로케일 데이터 원본(flutter_ilib 형태의 JSON)을 `locale.bin`으로 변환하고 이를 담은 데이터 라이브러리를 생성하며, 기기에서는 여러 언어의 앱이 같은 `libilibx.so`를 C ABI로 호출한다.
 
 **[그림 4-1]** System Context Diagram
 
@@ -267,7 +267,7 @@ graph LR
 | `locale.bin` | 빌드 시점에 만든 로케일 데이터 파일. 기기에 직접 설치하지 않고, 데이터 라이브러리를 만들 때 그 안에 담는다 |
 | 데이터 라이브러리 (`libilibx_data.so`) | `locale.bin`의 내용을 담아 기기에 설치하는 공유 라이브러리. 읽기 전용 |
 | 로케일 데이터 원본 | flutter_ilib 형태의 로케일 JSON. flutter_ilib `assets/locale/`처럼 로케일별 파일 하나에 모든 데이터 종류를 담는다 |
-| datagen | JSON을 `locale.bin`으로 바꾸는 생성기. 빌드 머신에서만 실행 |
+| datagen | JSON을 `locale.bin`으로 변환하는 생성기. 빌드 머신에서만 실행 |
 | Rust 앱 | ilibx-rust로 ilibx를 쓰는 Native 앱 |
 | C / LVGL 앱 | `ilibx.h`를 포함해 C 함수를 직접 호출하는 앱 |
 | Flutter 앱, 기타 언어 앱 | 나중에 언어 바인딩으로 ilibx를 쓸 수 있는 앱 |
@@ -317,7 +317,7 @@ graph TD
 | 요소 | 책임 | 산출물 |
 |---|---|---|
 | ilibx-core | 코어 로직: 포맷, 달력, 시간대, 복수형, `locale.bin` 값 조회. iLib JS에서 옮긴 로직이 모두 여기 있다. OS 기능을 직접 쓰지 않는다(TC05) | 없음. ilibx-ffi와 함께 `libilibx.so`에 포함 |
-| ilibx-ffi | C ABI 계층. 모든 앱이 호출하는 진입점으로, C 함수를 공개하고 입력값을 코어가 쓰는 형태로 바꿔 넘긴다. OS에서 얻는 값은 플랫폼 계층에서 받아 코어에 넘기며, OS별 코드는 두지 않는다 | `libilibx.so` (cdylib) |
+| ilibx-ffi | C ABI 계층. 모든 앱이 호출하는 진입점으로, C 함수를 공개하고 입력값을 코어가 쓰는 형태로 변환해 전달한다. OS에서 얻는 값은 플랫폼 계층에서 받아 코어에 넘기며, OS별 코드는 두지 않는다 | `libilibx.so` (cdylib) |
 | ilibx-linux (플랫폼 계층) | 플랫폼마다 다른 기능을 제공한다: 로케일 데이터의 위치와 크기 전달(Linux에서는 동적 로더가 매핑한 데이터 라이브러리), 시스템 시간대와 시스템 로케일 조회. OS마다 다른 부분은 모두 플랫폼 계층에 둔다. 인터페이스는 LLD §6 #23에서 정한다 | 없음. ilibx-ffi와 함께 `libilibx.so`에 포함 |
 | ilibx-rust | Rust 앱이 C ABI를 직접 다루지 않고 ilibx를 쓰게 하는 바인딩. 문자열 변환, 결과 버퍼 관리, 해제를 대신 처리한다. 로직은 넣지 않는다 | 없음. 각 Rust 앱의 실행 파일에 포함 |
 | datagen | 데이터 생성기. 로케일 데이터 원본을 `locale.bin`으로 변환한다(FR16-1) | 실행 파일 (빌드 머신에서만 사용) |

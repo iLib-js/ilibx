@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob 937209183c4b -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob 7d1baa8213fc -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -224,7 +224,7 @@ The quality attributes are grouped into seven categories (Transparency, Consiste
 <a id="system-context"></a>
 ## 4. System Context
 
-ilibx spans two areas: build time and device runtime. At build time it turns the locale data source (JSON in the flutter_ilib form) into `locale.bin` and builds the data library from it; on the device, apps in several languages call the same `libilibx.so` through the C ABI.
+ilibx spans two areas: build time and device runtime. At build time it converts the locale data source (JSON in the flutter_ilib form) into `locale.bin` and builds the data library that contains it; on the device, apps in several languages call the same `libilibx.so` through the C ABI.
 
 **[Figure 4-1]** System Context Diagram
 
@@ -268,7 +268,7 @@ graph LR
 | `locale.bin` | The locale data file built at build time. It is not installed on the device directly; its contents are put into the data library when that library is built |
 | Data library (`libilibx_data.so`) | The shared library installed on the device that holds the contents of `locale.bin`. Read-only |
 | Locale data source | Locale JSON in the flutter_ilib form. As in flutter_ilib `assets/locale/`, one file per locale holds every kind of data |
-| datagen | The generator that turns JSON into `locale.bin`. Runs only on the build machine |
+| datagen | The generator that converts JSON into `locale.bin`. Runs only on the build machine |
 | Rust app | A native app that uses ilibx through ilibx-rust |
 | C / LVGL app | An app that calls the C functions directly using `ilibx.h` |
 | Flutter app, apps in other languages | Apps that may later use ilibx through a language binding |
