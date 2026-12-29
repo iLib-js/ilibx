@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/API_proposal_ilibx.md blob 1a82d3ee0c1a -->
+<!-- translated-from: docs/ko/API_proposal_ilibx.md blob d288a074d732 -->
 # (Proposal) ilibx API usage: LocaleInfo, DateFmt
 
 > **Korean version**: [ko/API_proposal_ilibx.md](../ko/API_proposal_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -8,6 +8,7 @@
 | 2026-12-15 | Initial draft |
 | 2026-12-22 | Aligned with HLD BC02, which now uses iLib JS as the baseline for results. Added P14 |
 | 2026-12-23 | Aligned with HLD §5.1, which separates the OS-specific work into platform packages. Settled D5 on option B to match HLD FR1-2 and FR1-3, and added P15 |
+| 2026-12-29 | Revised §2.3, D8 and the description of `ILIBX_ERR_DATA` to match HLD TC03 and FR1-1, which install the locale data as a data library and have no initialization function, and closed P8 |
 
 > **About this document**: This is **a proposal for review**, not a final specification. Each decision item lists options and a recommendation, and marks the related open issue number (LLD §6 #n, HLD §7 #n). Only what is agreed in review moves to [LLD](LLD_ilibx.md) §5.4 (interface specification) and [HLD](HLD_ilibx.md) §3.2 (FR). A decision in this document alone does not close an open issue.
 >
@@ -31,8 +32,7 @@ LocaleInfo (locale information) and DateFmt (date formatting) are **the first fe
 
 | Open issue | This document |
 |---|---|
-| LLD §6 #6 When `locale.bin` is missing or corrupt | D8 |
-| LLD §6 #22 Whether there is an initialization function | §2.3, D8 |
+| LLD §6 #6 When the locale data is corrupt | D8 |
 | LLD §6 #11 Thread safety of handles | D7 |
 | LLD §6 #12 C function list, error codes, handling of short buffers | D3, D4, §5 |
 | HLD §7 #20 Clashes with the C symbol prefix `ilibx_` | D10 |
@@ -81,7 +81,7 @@ C apps and Rust apps look different on the surface, but both call **the same C f
                         ▼                                                    ▼
  ┌─────────────────────────────────── libilibx.so (one per device) ─────────────────────────────────────┐
  │ ④ ilibx-ffi : converts pointers, buffers and error codes; blocks panics                              │
- │    ilibx-linux (platform layer): mmaps locale.bin, reads the system time zone and locale             │
+ │    ilibx-linux (platform layer): provides locale data, reads the system time zone and locale         │
  │ ⑤ ilibx-core: the actual format logic (no_std, takes data only as &[u8])                             │
  └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -180,56 +180,47 @@ The following rules keep results from depending on the language.
 
 ### 2.3 Data Loading Time
 
-This document proposes having no initialization function and mapping `locale.bin` synchronously on the first call that needs data. Whether there is an initialization function is open (LLD §6 #22). This proposal and HLD FR1-5 (never released) translate into the API call flow below. The app does not call loading itself.
+The locale data is in the data library (`libilibx_data.so`), and the dynamic loader maps it together with `libilibx.so`. There is no initialization function for apps to call (HLD TC03, FR1-1). This translates into the API call flow below.
 
-> This section covers when the single `locale.bin` file is **mapped**. How to look up a locale's values across several documents (root → language → … → language-region) and get the same result as the flutter_ilib merge is covered in the [locale data lookup proposal](locale_data_lookup_proposal.md) (P13). Whichever method is chosen, the functions the app calls are the same.
+> This section covers when the locale data is **mapped**. How to look up a locale's values across several documents (root → language → … → language-region) and get the same result as the flutter_ilib merge is covered in the [locale data lookup proposal](locale_data_lookup_proposal.md) (P13). Whichever method is chosen, the functions the app calls are the same.
 
-**[Figure 2-2]** `locale.bin` loading flow
+**[Figure 2-2]** Locale data loading flow
 
 ```
-App start ──(libilibx.so is linked but does nothing yet)
+App start ── the dynamic loader maps libilibx.so and libilibx_data.so
+   │          (the app does not start if the data library is missing)
    │
-   ├─ ilibx_version()                 → needs no data, so nothing is mapped
+   ├─ ilibx_version()                 → reads no data
    │
-   ├─ ilibx_localeinfo_new("ko-KR")   → ★ first call that needs data
-   │     ├─ open /usr/share/ilibx/locale.bin and mmap it read-only
-   │     ├─ check the header (magic number, format version; whether to check a CRC is decided in LLD §6 #5)
-   │     └─ success: store in a global OnceLock / failure: ILIBX_ERR_DATA
+   ├─ ilibx_localeinfo_new("ko-KR")   → reads the data it needs for the first time
+   │                                    (the OS reads those pages from storage)
    │
-   ├─ ilibx_datefmt_new(...)          → uses the data already mapped
-   ├─ ilibx_datefmt_format(...)       → only uses the data references the object holds
+   ├─ ilibx_datefmt_new(...)          → reads the data it needs (pages already read are not read again)
+   ├─ ilibx_datefmt_format(...)       → uses the data references the object holds
    │
-Process exit ──(the mapping is not released; the OS cleans up)
+Process exit ──(the OS cleans up the mapping)
 ```
 
 **[Table 2-2]** Loading behavior
 
 | Item | Contents | Basis |
 |---|---|---|
-| When | When the first function that needs data (`_new`, `ilibx_data_info`) is called. `ilibx_version` and `ilibx_strerror` do not map | Proposal (LLD §6 #22) |
-| How | Synchronously. The calling thread maps the file on the spot, and the call returns only when mapping is done | Proposal (LLD §6 #22) |
-| How often | Once per process. If several threads make the first call at the same time, `OnceLock` lets only one thread map and makes the others wait | D7 |
+| When | The dynamic loader does the mapping when the app starts. Data is read when the part needed is first accessed | TC03, FR1-1 |
+| How | Synchronously. The calling thread waits while data is read for the first time. There is no asynchronous loading and no "ready" notification | FR1-1 |
 | Release | None. Objects the app creates only point to the mapped data | FR1-5 |
-| Cost | The whole file is not read. Only the mapping and the header check are done; the OS reads actual pages when they are first accessed. Pages already read by other processes are shared | QA01, QA02 |
-| Failure | `ILIBX_ERR_DATA`. Under the D4 rules, the app does not crash even if it skips the check. Retrying on the next call is undecided | LLD §6 #6 |
-| Path | Fixed at `/usr/share/ilibx/locale.bin`. A way to change the path for development and testing is covered in D8 | TC03, D8 |
+| Cost | The data is not read in full. Pages already read by other processes are shared. A process that links ilibx but never uses it pays only for the mapping | QA01, QA02 |
+| Data library missing | The app does not start. No error code is returned | TC03 |
+| Data corrupt | `ILIBX_ERR_DATA` is returned when the corruption is detected. How and when it is detected is undecided | LLD §6 #5, #6 |
+| Path | ilibx does not handle the path. How to use data for development and testing is covered in D8 | TC03, D8 |
 
-Why other times are not recommended:
-
-| Alternative | Problem |
-|---|---|
-| When the library is loaded (app start, before `main`) | Processes that link ilibx but never use it also pay the cost. There is no way to report a failure to the app |
-| An initialization function the app calls (`ilibx_init`) | Creates a "ready" state. What happens when the app forgets to call it (fail, or map on the first call) must be decided. On the other hand, settings such as the data path can be passed from code (D8 C). Whether to adopt it is decided in LLD §6 #22 |
-| Mapping every time an object is created | The mapping is repeated, and each object may end up with a different data version |
-
-**Data updates while running.** What happens when a package update changes `locale.bin` while a process is running depends on how the file is replaced.
+**Data updates while running.** What happens when a package update changes the data library while a process is running depends on how the file is replaced.
 
 | Replacement method | Running process |
 |---|---|
-| Write a new file, then replace it with rename | Safe. The process keeps mapping the old file, so it uses the old data until restarted. It also keeps using the old `.so`, so the library and data versions still match (TC03) |
+| Write a new file, then replace it with rename | Safe. The process keeps mapping the old file, so it uses the old data until restarted. It also keeps using the old `libilibx.so`, so the library and data versions still match (TC03) |
 | Overwrite the same file in place | The mapped contents change and results may be wrong; if the file shrinks, the process may crash with SIGBUS |
 
-So at install time, `locale.bin` must be replaced by rename. This is a deployment rule, not an API matter, so it is proposed as an item for the LLD (P12).
+So at install time, the data library must be replaced by rename, as `libilibx.so` is. This is a deployment rule, not an API matter, so it is proposed as an item for the LLD (P12).
 
 ### 2.4 Differences from iLib and flutter_ilib
 
@@ -327,7 +318,7 @@ let clock_fmt = DateFmt::new("en-US", DateFmtOpts {
 })?;
 ```
 
-Under D12, LocaleInfo does not fail even for a locale without data, so in practice it fails only when `locale.bin` is missing. That is why the style above can skip error checks and put the app default in place first. To log the cause, print the return value of `new` with `ilibx_strerror`. DateFmt, which can actually fail, checks the return value as in S4.
+Under D12, LocaleInfo does not fail even for a locale without data, so in practice it fails only when the locale data is corrupt. That is why the style above can skip error checks and put the app default in place first. To log the cause, print the return value of `new` with `ilibx_strerror`. DateFmt, which can actually fail, checks the return value as in S4.
 
 flutter_ilib `getClock()` returns a string (`'12'`/`'24'`), but ilibx returns the integer 12/24 so it is easy to use from C. The meaning of the value is the same.
 
@@ -550,7 +541,7 @@ void ilibx_<obj>_free(ilibx_<obj> *obj);
 | Function | Contents |
 |---|---|
 | `ilibx_version(buf, len, out_len)` | Library version (FR13-1) |
-| `ilibx_data_info(key, buf, len, out_len)` | `locale.bin` header information: data source version (e.g. flutter_ilib commit), CLDR version, generator version (FR13-1, LLD §5.5) |
+| `ilibx_data_info(key, buf, len, out_len)` | `locale.bin` header information: data source version (e.g. flutter_ilib commit), CLDR version, datagen version (FR13-1, LLD §5.5) |
 | `ilibx_strerror(code)` | English description of an error code. A static string, so it is not freed |
 
 ## 6. Decision Items
@@ -639,7 +630,7 @@ Details of A:
 | `ILIBX_ERR_INVALID_LOCALE` | -2 | Syntax error in the locale tag. flutter_ilib does not throw for string locales, so whether to introduce it is decided in P7 | (none) |
 | `ILIBX_ERR_UNSUPPORTED` | -3 | Calendar not implemented (`han`) | `UnimplementedError` (FR5-3) |
 | `ILIBX_ERR_BUFFER_TOO_SMALL` | -6 | Result buffer too short | |
-| `ILIBX_ERR_DATA` | -7 | `locale.bin` is missing or corrupt (D8) | |
+| `ILIBX_ERR_DATA` | -7 | The locale data is corrupt (D8) | |
 | `ILIBX_ERR_INTERNAL` | -99 | Internal error (including a caught panic) | |
 
 -4 and -5 are left unused (currency and time zone errors in an earlier draft; an unknown time zone is not an error, D12).
@@ -654,7 +645,7 @@ Panic handling: every public function in ilibx-ffi is wrapped in `catch_unwind` 
 
 With these rules the app chooses for itself whether to check. Errors can still be seen in the return value, so they are not hidden. The style that skips checks is in S2; the style that checks is in S1 and S4.
 
-The approach where `new` never fails (returning an object with built-in defaults even without data) is not chosen. The app would never learn that `locale.bin` is missing, and the rules would differ from DateFmt, which must fail in some cases.
+The approach where `new` never fails (returning an object with built-in defaults even when the data is corrupt) is not chosen. The app would never learn that the data is corrupt, and the rules would differ from DateFmt, which must fail in some cases.
 
 Out of memory is not reported with an error code. When allocation fails, Rust ends the process instead of returning an error.
 
@@ -729,17 +720,15 @@ The use of the `week` field, and how the components are interpreted when `timezo
 | **A (recommended)** | Objects do not change after creation. The same object may be queried and used for formatting from several threads at once. Freeing must not happen at the same time as other calls. ilibx-rust types are `Send + Sync` |
 | B | An object is used from only one thread. `Send` only |
 
-To keep A, objects must hold no mutable cache, or must use a lock. The `locale.bin` mapping is done only once with `std::sync::OnceLock` (stabilized in Rust 1.70, within TC06).
+To keep A, objects must hold no mutable cache, or must use a lock. The dynamic loader maps the locale data (§2.3), so there is no initialization to synchronize.
 
-### D8. Data Loading and Data Path (FR1-1, §6 #6, #22)
+### D8. Data Loading and Using Other Data During Development (FR1-1, TC03, §6 #6)
 
-| Option | Contents |
-|---|---|
-| **A (recommended)** | The path is fixed at `/usr/share/ilibx/locale.bin`. Mapped on the first call; on failure, `ILIBX_ERR_DATA` |
-| B | A + changing the path with an environment variable (e.g. `ILIBX_DATA_PATH`) (for development and testing) |
-| C | A + explicit initialization with `ilibx_init(path)` |
+The loading method is decided in the HLD. `libilibx.so` links the data library dynamically, and there is no initialization function and no function to set the data path (TC03, FR1-1). The loading time and flow are in §2.3.
 
-The loading time and flow are in §2.3. Development PCs and tests need a way to change the path. C lets code set the path, but it creates a "ready" state, and what happens when the app forgets the call must be decided (LLD §6 #22). This document proposes considering B together with A. Whether to retry after a failure is decided in LLD §6 #6.
+To use data other than the installed data on a development PC or in tests, set `LD_LIBRARY_PATH` to the directory that contains the data library. This is a feature of the dynamic loader, so nothing is added to the API (LLD §5.3).
+
+This document proposes returning `ILIBX_ERR_DATA` when the data is corrupt. How and when corruption is detected is decided in LLD §6 #5 and #6.
 
 ### D9. Form of List Results
 
@@ -837,18 +826,18 @@ Based on flutter_ilib 2.0.0 (`de16084`). When flutter_ilib tests are used as the
 
 | # | Contents | Related |
 |---|---|---|
-| P1 | Whether to adopt each recommendation in D1–D13, except D5 | LLD §6 #11, #12, #22 |
+| P1 | Whether to adopt each recommendation in D1–D13, except D5 | LLD §6 #6, #11, #12 |
 | P2 | ~~Check flutter_ilib names, fields and defaults~~ Done (2026-11-30, `de16084`) | BC02 |
 | P3 | Whether to add lookups for lists of month and weekday names that only ilibx has (flutter_ilib has none, S6) | FR4-4, BC02 |
 | P4 | `panic = "unwind"` / `"abort"` (D4) | QA04, QA05 |
 | P5 | Use of the `week` field in `ILibDateOptions`, and interpretation of component input when `timezone` is missing (D6) | BC02 |
 | P6 | How the ilibx-rust extern declarations are written (by hand / bindgen output committed to the repository) (D11) | TC08 |
 | P7 | Check the actual output of flutter_ilib DateFmt for invalid locale strings and for locales without data, and whether to introduce `ILIBX_ERR_INVALID_LOCALE` (D4, D12) | BC02 |
-| P8 | A way to change the data path for development and testing (D8) | LLD §6 #6 |
+| P8 | ~~A way to change the data path for development and testing~~ Decided: use `LD_LIBRARY_PATH` (D8) | HLD TC03, LLD §5.3 |
 | P9 | ~~Format of the start and end of AM/PM ranges~~ Decided: `"HH:MM"` strings, as in flutter_ilib (2026-11-30, §2.1 "Results and shape") | FR4-4 |
 | P10 | Where the source of truth for the public header (`ilibx.h`) and constant definitions lives (generated from ilibx-ffi / written by hand). Decided when implementation starts | D10, TC04 |
 | P11 | Apply the † principles of §2.1 (results and shape) and the FR14-1 wording revision to the HLD. Compatibility is already in HLD §5.4 | HLD §3.2, §5.4 |
-| P12 | Updating `locale.bin` while running: add rename-based replacement at install time to the LLD open issues as a deployment rule (§2.3) | LLD §5.3, §6 #6, HLD TC03 |
+| P12 | Updating the data library while running: add rename-based replacement at install time to the LLD open issues as a deployment rule (§2.3) | LLD §5.3, §6 #6, HLD TC03 |
 | P13 | Locale chain merging: reviewed in the [locale data lookup proposal](locale_data_lookup_proposal.md) (does not affect the API shape) | HLD FR1-4, LLD §5.2.5 |
 | P14 | The comparisons in this document (§2.4, §3, §4, §7) were written against flutter_ilib 2.0.0. Since the BC02 baseline is now iLib JS, check the same points again against iLib JS, and define the mapping that converts the inputs and options of iLib JS tests into ilibx calls | BC02, HLD §7 #1 |
 | P15 | How ilibx-rust expresses an omitted locale (an `Option` argument / a separate constructor, and so on) (D5) | FR1-3, FR15-1 |

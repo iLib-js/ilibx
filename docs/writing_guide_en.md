@@ -6,6 +6,7 @@
 | 2026-12-22 | Added the rule on change logs and PR numbers (§2.5). Added the rule on mentioning flutter_ilib (§2.6) |
 | 2026-12-23 | Added the rule on unclear references (§2.7) and the term "programming language" (§3) |
 | 2026-12-24 | Added the term "code review" (§3), and the rules on open-issue tables (§2.3), change-log entries (§2.5) and specific wording (§2.8) |
+| 2026-12-29 | Added the terms "convert" and "datagen" (§3) |
 
 > **Applies to**: the English editions under `docs/en/`. While a Korean source exists, these files are translations of it, so this guide covers how to translate; the Korean wording rules are in `docs/writing_guide_ko.md`. This guide is English-only and has no Korean edition.
 >
@@ -88,6 +89,8 @@ Use the same word for the same concept across all English editions.
 | a buffer supplied by the caller / caller-supplied buffer / caller's buffer | — | Korean 호출자 버퍼 |
 | Rust apps, LVGL apps and C apps | apps written in Rust, C/LVGL | LVGL is a GUI library, not a language. The component name "C / LVGL app" stays as it is |
 | create, use and free | make, use and release | The three steps of an object |
+| convert | turn into | When data or values change format, as in "converts JSON into `locale.bin`" |
+| datagen | the generator (on its own) | Phrases that introduce the tool, such as "the data generator datagen", stay as they are |
 | programming language | language (on its own) | Avoids confusion with human languages. "language binding" stays as it is |
 | code review | review (on its own) | When it is how a rule is checked in the code. "review" stays as it is for document reviews and "under review" |
 | lifecycle | lifetime | For objects. Rust lifetimes are the exception |

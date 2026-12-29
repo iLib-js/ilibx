@@ -7,8 +7,8 @@
 #   3. Both running apps map the same libilibx.so.1 file (same device and
 #      inode), and the PSS of its code shows that the pages are shared.
 #
-# locale.bin sharing is not checked yet: it is added together with the first
-# C function that reads locale data.
+# Sharing of the data library (libilibx_data.so) is not checked yet: it is
+# added together with the first C function that reads locale data.
 #
 # Usage: scripts/poc-check-sharing.sh [--release]
 # Linux only (reads /proc). Exits non-zero if a check fails.

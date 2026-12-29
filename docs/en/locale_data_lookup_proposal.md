@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob d8c6b6de7efa -->
+<!-- translated-from: docs/ko/locale_data_lookup_proposal.md blob f11e69948498 -->
 # (Proposal) Locale Data Lookup: Locale Chain and Merge
 
 > **Korean version**: [ko/locale_data_lookup_proposal.md](../ko/locale_data_lookup_proposal.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -8,6 +8,7 @@
 | 2026-12-15 | Initial draft |
 | 2026-12-22 | Aligned with HLD BC02, which now uses iLib JS as the baseline for results. Refined Q5. Simplified §7 now that the data source uses the flutter_ilib form |
 | 2026-12-23 | Aligned with HLD §5.1, which separates the OS-specific work into platform packages |
+| 2026-12-29 | Replaced the size estimates in §3.2 and §3.4 with recalculated values. Aligned with HLD TC03, which installs the locale data as a data library |
 
 > **About this document**: This is **a proposal for review**, not a final specification. It is a draft to fill [HLD](HLD_ilibx.md) FR1-4 (locale data lookup) and [LLD](LLD_ilibx.md) §5.2.5 (currently TBD). Only what is agreed in review moves into the LLD. This document alone does not close any open issue.
 >
@@ -19,7 +20,7 @@
 
 ### 1.1 Purpose
 
-Mapping `locale.bin` (API proposal §2.3) and finding a value for a locale are separate steps. flutter_ilib collects a locale's data from several JSON files and **merges** them. ilibx must give the same results (BC02), so this document proposes **when and how** ilibx does that merge.
+Mapping the locale data (API proposal §2.3) and finding a value for a locale are separate steps. flutter_ilib collects a locale's data from several JSON files and **merges** them. ilibx must give the same results (BC02), so this document proposes **when and how** ilibx does that merge.
 
 ### 1.2 Scope
 
@@ -36,7 +37,7 @@ Mapping `locale.bin` (API proposal §2.3) and finding a value for a locale are s
 | Premise | Effect on this document |
 |---|---|
 | **The `locale.bin` format does not need to have the same shape as the flutter_ilib data. Only the resulting values must be the same** (BC02) | How files are split and what is pre-merged can be chosen freely. The criterion is passing the comparison test in §6 |
-| **`locale.bin` is built by datagen before distribution, and is installed on webOS in the same package as `libilibx.so`** (TC03). It is not built on the device or during the app build | One installed file must handle **every locale string** an app can pass. So combinations with no file (`en-KR` in §2.2) must also get their results from that file alone |
+| **`locale.bin` is built by datagen before distribution, and is installed on webOS inside the data library (`libilibx_data.so`), in the same package as `libilibx.so`** (TC03). It is not built on the device or during the app build | One installed file must handle **every locale string** an app can pass. So combinations with no file (`en-KR` in §2.2) must also get their results from that file alone |
 
 In this document, "at generation time" means the datagen run before distribution. At which stage (build / release) datagen runs is decided in LLD §6 #3.
 
@@ -156,12 +157,12 @@ Because the format is free (§1.3), the options are divided by where the line fa
 - **Approach:** datagen builds a merged copy for each locale that has a source file (`en-US`, `ko-KR`, etc.). The device finds one merged copy by locale name.
 - **Why unsuitable:** Combinations with no file, such as `en-KR`, have no merged copy, so the results differ from flutter_ilib (BC02). Merging only those combinations on the device to fill the gap would mean implementing option B as well, and the benefit of pre-merging would be lost.
 
-### 3.2 Option A2: Pre-merge Every Combination (Unsuitable)
+### 3.2 Option A2: Pre-merge Every Combination (Not Recommended)
 
 - **Approach:** datagen builds merged copies for every combination whose results can differ (66 languages × scripts × 98 regions, 7,424 in total). A region not on the list has no effect on the result, so it is replaced by a shorter combination.
 - **Advantage:** No merge rules on the device. The device finds one merged copy by locale name and only looks up paths.
-- **Why unsuitable:**
-  - `locale.bin` is about 4–5 times the size of option B (estimated 8.8 MB vs 1.9 MB, §3.4).
+- **Why not recommended:**
+  - `locale.bin` is about twice the size of option B (estimated 3.5 MB vs 1.7 MB, §3.4).
   - Each added language or region document multiplies the number of combinations.
   - Matching results is checked by the same §6 test anyway, so the size cost is large compared with the benefit of removing the device rules.
 
@@ -171,12 +172,12 @@ datagen puts each level of the chain (root, language, region documents such as `
 
 ### 3.4 Comparison
 
-Sizes are estimated from the flutter_ilib 2.0.0 data. Values and subtrees were deduplicated by content, and 8 bytes were added per map entry. This is not the real format (LLD §5.5), so **only the ratio between the two options** is meaningful.
+Sizes are estimated by converting the flutter_ilib 2.0.0 data into a temporary binary format. In both options, values, subtrees and sections with the same contents are stored only once, and each map entry takes 8 bytes. Option A2 is merged per section. This is not the real format (LLD §5.5), so **only the ratio between the two options** is meaningful.
 
 | Item | Option A2: pre-merge every combination | Option B: runtime chain lookup |
 |---|---|---|
 | Built at generation time | 7,424 complete copies (language × script × region combinations and region-only combinations) | 252 chain-level documents |
-| Estimated size | About 8.8 MB | About 1.9 MB |
+| Estimated size | About 3.5 MB | About 1.7 MB |
 | Combinations with no file (`en-KR`) | A complete copy exists | Handled with the same chain as flutter_ilib |
 | Device behavior | Path lookup in one complete copy | Up to 7 documents checked per value |
 | Merge rules on the device | None | The rules in §4 are needed |
@@ -185,7 +186,7 @@ Sizes are estimated from the flutter_ilib 2.0.0 data. Values and subtrees were d
 | On data updates | Adding one language or region multiplies the number of combinations | Only one document is added |
 
 **Why option B is proposed**
-- `locale.bin` is about 1/4 to 1/5 the size. For webOS packages and storage, we judge this difference to outweigh the complexity of the device merge rules.
+- `locale.bin` is about half the size. For webOS packages and storage, we judge this difference to outweigh the complexity of the device merge rules.
 - The device merge rules are about the size of §4, and the §6 comparison test checks that the results are the same across all data.
 - If measurement shows that the lookup cost (Q3) is a problem, a compromise is possible: pre-merge only the frequently used front part (root + language) to cut the chain to 3 levels or fewer. This is also solved within the format, so it does not affect the API or the lookup rules.
 
@@ -322,7 +323,7 @@ Lookup layer (common) normalize locale → compute chain → merged view lookup 
 Data layer (common)   read locale.bin: header, document index, decode map/list/value references
                         │ takes only &[u8] (TC05, no_std)
                         ▼
-Platform layer        mmap → ilibx-ffi passes &[u8]
+Platform layer        data in the data library → ilibx-ffi passes &[u8]
 ```
 
 | Common (implemented once) | Differs per feature |

@@ -4,7 +4,7 @@
 
 ilibx is an i18n library for native apps (Rust, C/LVGL). It ports the logic of iLib JS (v15.0.0) to Rust so that native apps get the same locale-specific results (dates, numbers, time zones, …) as iLib. flutter_ilib, which ports the same version, is a secondary reference when porting. The design is in two documents: the HLD `docs/ko/HLD_ilibx.md` (goals, constraints BC/TC, requirements FR, quality attributes QA, components, design decisions AD) and the LLD `docs/ko/LLD_ilibx.md` (component internals, sequences, C ABI and `locale.bin` details, implementation rules). If this file and the design documents disagree, the design documents win; if the LLD and the HLD disagree, the HLD wins. IDs below are defined in the HLD.
 
-Packages: `ilibx-core` (logic), `ilibx-ffi` (C ABI, built as the shared `libilibx.so`), `ilibx-<platform>` (platform layer: values from the OS; first `ilibx-linux`, not created yet), `ilibx-rust` (safe wrapper for Rust apps), plus build tools `datagen` (locale JSON → `locale.bin`) and `ilibx-dump`.
+Packages: `ilibx-core` (logic), `ilibx-ffi` (C ABI, built as the shared `libilibx.so`), `ilibx-<platform>` (platform layer: values from the OS; first `ilibx-linux`, not created yet), `ilibx-rust` (safe wrapper for Rust apps), plus build tools `datagen` (locale JSON → `locale.bin`) and `ilibx-dump`. On the device, the contents of `locale.bin` are installed as the data library `libilibx_data.so`, which `libilibx.so` links dynamically (HLD TC03; not built yet, details in LLD §6 #24).
 
 ### Rules that apply to every code change
 
@@ -15,7 +15,7 @@ Packages: `ilibx-core` (logic), `ilibx-ffi` (C ABI, built as the shared `libilib
 - **The C ABI is the only public interface** (TC02, FR14): create/use/free functions, UTF-8 into caller-supplied buffers, numeric error codes, no callbacks, no panic across the boundary. Within a soname, do not change or remove existing C functions; add new ones. Changing or removing one requires a major soname bump (`libilibx.so.1` → `libilibx.so.2`) (HLD §5.4).
 - **Minimum Rust 1.85, edition 2024** (TC06). Do not use features stabilized after 1.85. Follow the edition 2024 unsafe rules: `#[unsafe(no_mangle)]`, `unsafe extern "C" { ... }`, and `unsafe {}` blocks inside `unsafe fn`. New dependencies must support this version and `no_std` where needed (TC08); keep `Cargo.lock` pinned.
 - **No JSON parsing on the device** (TC09). Only `datagen` reads JSON.
-- Keep `unsafe` to the C ABI boundary (`ilibx-ffi`, `ilibx-rust`) and the mmap and OS calls in the platform package (QA05).
+- Keep `unsafe` to the C ABI boundary (`ilibx-ffi`, `ilibx-rust`) and the data references and OS calls in the platform package (QA05).
 
 Undecided items are listed in HLD §7 and LLD §6 (open issues; the numbers are shared). Do not settle one silently in code; point it out and ask.
 

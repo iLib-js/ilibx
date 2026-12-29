@@ -11,8 +11,9 @@
 //! - No panic may cross the boundary.
 //! - Existing functions never change; only additions within soname 1.
 //!
-//! This crate has no OS-specific code. Mapping `locale.bin` and reading the
-//! system time zone and the system locale belong in a platform crate
+//! This crate has no OS-specific code. Providing the locale data (on Linux,
+//! from the data library `libilibx_data.so`, HLD TC03) and reading the system
+//! time zone and the system locale belong in a platform crate
 //! (`ilibx-<platform>`, HLD §5.1).
 //!
 //! The header is generated with:
