@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/HLD_ilibx.md blob 7d1baa8213fc -->
+<!-- translated-from: docs/ko/HLD_ilibx.md blob dac15a5bf2f5 -->
 # (HLD) ilibx
 
 > **Korean version**: [ko/HLD_ilibx.md](../ko/HLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -438,7 +438,7 @@ The candidates were narrowed to C and Rust. C++ would still need a C ABI layer a
 |---|---|---|---|
 | Exposing the C ABI, shipping a `.so` | Supported natively | Needs an `extern "C"` layer and the cdylib setting (once) | C |
 | Memory safety | Managed by hand | Guaranteed by the compiler. `unsafe` only at the C ABI boundary and in the data references and OS calls of the platform package | Rust |
-| Reading shared data (mmap) | Offsets and bounds checked by hand | Slice bounds checks and lifetime checks prevent most errors | Rust |
+| Reading the shared locale data | Offsets and bounds checked by hand | Slice bounds checks and lifetime checks prevent most errors | Rust |
 | Porting effort | Large. String, map and pattern parsing all written by hand | Small. The code is ported while keeping the logic structure of the original (iLib JS) | Rust |
 | Keeping results matched | Hard, because the structure differs from the original | Easy, because the structure is similar to the original | Rust |
 | Unicode handling without ICU | Unicode tables (case mapping and so on) must be built in by hand | The standard library (`core`) has UTF-8 and case-mapping tables | Rust |
@@ -469,10 +469,10 @@ The two-layer structure of a system library exposed through a C ABI plus languag
 - MCUs are not in the current product plan (Rust, LVGL and C apps on webOS), but because they are a possibility, the core is `no_std` from the start. MCU support is decided in §7 #18. Using `std` inside the core is a compile error, so the rule is enforced at compile time, and when an MCU is needed only an MCU platform package has to be added.
 - Heap allocation (alloc) is allowed. `String` and `Vec` can be used, so the code can be ported while keeping the logic structure of the original (iLib JS). If a heapless MCU has to be supported, the alloc dependency will be removed then; the rules to follow for that are in LLD §4.
 
-### 6.5 AD05 Convert at Build Time, mmap on the Device
+### 6.5 AD05 Convert at Build Time, Install as a Data Library
 
 - The JSON parser exists only in datagen, which runs at build time, and the device only maps the data read-only (TC09, FR1-1). The per-app cost of parsing JSON and the heap copies it creates go away, and processes that map the same file share its physical pages (QA01). Because there is no parsing, the asynchronous loading and "ready" notification of flutter_ilib are not needed.
-- Three ways of placing `locale.bin` on the device were compared, and the data library was chosen (TC03). In all three, processes share the physical pages of the data, so memory usage is not a criterion.
+- Three ways of placing `locale.bin` on the device were compared, and the data library (`libilibx_data.so`) was chosen (TC03). In all three, processes share the physical pages of the data, so memory usage is not a criterion.
 
   | Method | Advantage | Disadvantage | Decision |
   |---|---|---|---|

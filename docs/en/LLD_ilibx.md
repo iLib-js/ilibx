@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ko/LLD_ilibx.md blob 605bae5c1954 -->
+<!-- translated-from: docs/ko/LLD_ilibx.md blob c6a2969dbb79 -->
 # (LLD) ilibx
 
 > **Korean version**: [ko/LLD_ilibx.md](../ko/LLD_ilibx.md). The Korean version is the authoring source, and this English version is translated from it. To change the content, edit the Korean version first.
@@ -31,7 +31,7 @@ Target: the first version of ilibx (planned as v0.1.0). The locale data source i
 - Details of the public interface: the list of C functions, error codes and buffer handling (`ilibx.h`), and the ilibx-rust API
 - Internal structure of the core logic (ilibx-core): formatting, calendars, time zones, plurals, locale data lookup
 - The format of the data file `locale.bin`, its generator (datagen) and its dump tool (ilibx-dump)
-- Sequences of runtime behavior (mmap loading, locale chain lookup)
+- Sequences of runtime behavior (data loading, locale chain lookup)
 - Repository and package structure, distribution and packaging details, test and CI structure
 - Traceability and testing of functional requirements and quality attributes, and the implementation rules that keep the HLD constraints
 
