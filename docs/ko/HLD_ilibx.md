@@ -6,6 +6,8 @@
 |---|---|
 | 2026-12-15 | 초안 |
 | 2026-12-22 | iLib JS를 이식 원본과 결과 기준으로 바꿈(flutter_ilib은 보조 참고). 초기 대상에 Ubuntu 24.04 이상 추가. 바인딩 조건, MCU 용어, semver 규칙(0.x 버전 포함), C 함수 이름 규칙 추가. BC03, QA03, QA07, QA08 보완. AD02, AD04의 이식 근거를 iLib JS 기준으로 고침. Native API 범위의 1차 목표 추가. 로케일 데이터 원본을 `ilib-assemble`로 생성한 flutter_ilib 형태의 JSON으로 정하고 §7 #17을 닫음. PoC로 공유를 확인해 §7 #19를 닫음 |
+| 2026-12-23 | OS별 기능을 ilibx-ffi에서 분리해 플랫폼 패키지(`ilibx-<platform>`)로 정함. 플랫폼 계층과 코어 용어, TC03~TC05, FR6-2, QA09, §5.1, §5.2, AD01, AD06, §7 #21을 이에 맞춤. 전역 현재 로케일을 두지 않고, 호출자가 로케일을 주지 않을 때만 시스템 로케일을 쓰기로 정함(FR1-2, FR1-3). QA07, 그림 4-1, 그림 5-2를 이에 맞춤 |
+| 2026-12-24 | 데이터 선택과 커스텀 데이터 병합을 `ilib-assemble`로 옮기고, datagen의 제외 목록을 삭제함(FR16-1, QA10, AD01, 표 4-2) |
 
 > **이 문서에 대해**: ilibx의 상위 설계(HLD)다. 목표와 이 구성을 택한 이유, 구성 요소 사이의 경계를 정한다. 구성 요소 내부, 시퀀스, C 함수 목록, 데이터 형식 같은 세부는 [LLD](LLD_ilibx.md)에서 다룬다. 두 문서가 어긋나면 이 문서를 먼저 고치고 LLD를 맞춘다.
 >
@@ -64,7 +66,7 @@ ilibx는 Rust 앱, LVGL 앱, C 앱 같은 Native 앱을 위한 i18n 라이브러
 
 ### 1.4 Terminology and Definitions
 
-`locale.bin` 내부 구조에 관한 용어(문서, 로케일 체인, 값 참조, 제외 목록)는 [LLD §1.4](LLD_ilibx.md#document-descriptions)에 있다.
+`locale.bin` 내부 구조에 관한 용어(문서, 로케일 체인, 값 참조)는 [LLD §1.4](LLD_ilibx.md#document-descriptions)에 있다.
 
 | 용어 | 설명 |
 |---|---|
@@ -74,9 +76,10 @@ ilibx는 Rust 앱, LVGL 앱, C 앱 같은 Native 앱을 위한 i18n 라이브러
 | BCP-47 | 로케일 태그 표준 (예: `ko-KR`, `zh-Hant-TW`) |
 | 스크립트 | 언어를 적는 문자 체계(script). 로케일 태그에서는 ISO 15924 코드로 적는다 (예: `zh-Hant-TW`의 `Hant`) |
 | C ABI | C 언어 방식의 함수 호출 규약. 거의 모든 언어에서 이 규약으로 다른 라이브러리를 호출할 수 있어 공용 라이브러리의 공개 인터페이스로 쓴다 |
+| 코어, 코어 로직 | iLib JS에서 옮긴 로직: 날짜·숫자 포맷, 달력, 시간대, 복수형 계산과 로케일 데이터 조회. ilibx-core 패키지에 있으며, 앱이나 OS에 의존하지 않는다 |
 | 언어 바인딩 | 앱의 언어에서 C ABI를 호출할 수 있게 하는 코드. 예: ilibx-rust, Dart FFI 바인딩. C / LVGL 앱은 `ilibx.h`를 바로 쓰므로 필요 없다 |
-| 플랫폼 계층 | ilibx-core를 감싸 플랫폼(OS 또는 MCU 환경)에서 얻는 값을 코어에 넘기는 패키지. 초기 버전에서는 ilibx-ffi이며, MCU용은 §7 #18에서 정한다 |
-| OS | ilibx-ffi가 파일, 시각, 시간대 등의 정보를 얻어 오는 운영체제. 예: webOS와 Ubuntu(초기 대상), 그 밖의 Linux 배포판, macOS, Windows |
+| 플랫폼 계층, 플랫폼 패키지 | 플랫폼 계층은 플랫폼(OS 또는 MCU 환경)에서 얻는 값을 제공하는 계층이다. 이를 플랫폼마다 구현한 작은 패키지를 플랫폼 패키지(`ilibx-<platform>`)라고 하며, C ABI를 맡는 ilibx-ffi와 구분한다. 초기 버전에는 webOS와 Ubuntu가 함께 쓰는 ilibx-linux만 두고, MCU용은 §7 #18에서 정한다 |
+| OS | 플랫폼 계층이 파일, 시각, 시간대, 로케일 등의 정보를 얻어 오는 운영체제. 예: webOS와 Ubuntu(초기 대상), 그 밖의 Linux 배포판, macOS, Windows |
 | MCU | Microcontroller Unit. 메모리와 저장 공간이 작고, OS 없이 또는 작은 실시간 OS(RTOS) 위에서 프로그램이 동작하는 소형 프로세서. 초기 버전은 MCU를 지원하지 않으며, 나중에 지원할 수 있게 코어를 OS와 분리해 둔다(AD04, §7 #18) |
 | crate / Cargo 패키지 | Rust 빌드 도구(Cargo)의 빌드 단위가 되는 코드 묶음 |
 | cdylib | C ABI로 공개되는 Rust 공유 라이브러리 형태. `libilibx.so`가 이 형태다 |
@@ -133,9 +136,9 @@ ilibx는 다음 여섯 조건을 모두 만족하는 Native i18n 라이브러리
 |---|---|---|
 | TC01 | Rust 구현, ICU 비의존 | 주 구현 언어는 Rust다. ICU4C, ICU4X 계열 crate(zerovec, yoke 등 범용 유틸리티 포함), ICU 바인딩을 빌드·링크·데이터 어디에도 쓰지 않는다 |
 | TC02 | C ABI로 공개 | 공개 인터페이스는 C ABI 하나다. Rust 앱도 ilibx-rust를 거쳐 C ABI를 호출한다 |
-| TC03 | 공유 라이브러리 + 공용 데이터 하나 | 공유 라이브러리(`libilibx.so`, cdylib)와 `locale.bin`을 기기에 하나씩 둔다. 둘은 같은 릴리스·같은 패키지로 배포한다. `locale.bin`의 위치는 ilibx-ffi가 OS별로 정한다(LLD §5.3) |
-| TC04 | 단일 버전 | 앱이 코어 로직을 정적으로 포함하지 않는다. ilibx-rust는 ilibx-core·ilibx-ffi를 Cargo 의존성으로 두지 않고, C 함수 선언만 갖고 실행 시점에 `libilibx.so`를 동적 링크해 쓴다 |
-| TC05 | 코어는 `no_std` + alloc | ilibx-core는 OS 기능(파일, mmap, 시각, 시간대, 환경 변수, 스레드)을 직접 쓰지 않는다. 이런 값은 플랫폼 계층이 얻어 인자로 넘기며, 데이터는 `&[u8]`로만 받는다. Rust 표준 라이브러리 중 `core`와 `alloc`만 쓴다 |
+| TC03 | 공유 라이브러리 + 공용 데이터 하나 | 공유 라이브러리(`libilibx.so`, cdylib)와 `locale.bin`을 기기에 하나씩 둔다. 둘은 같은 릴리스·같은 패키지로 배포한다. `locale.bin`의 위치는 플랫폼 계층이 OS별로 정한다(LLD §5.3) |
+| TC04 | 단일 버전 | 앱이 코어 로직을 정적으로 포함하지 않는다. ilibx-rust는 ilibx-core, ilibx-ffi, 플랫폼 패키지를 Cargo 의존성으로 두지 않고, C 함수 선언만 갖고 실행 시점에 `libilibx.so`를 동적 링크해 쓴다 |
+| TC05 | 코어는 `no_std` + alloc | ilibx-core는 OS 기능(파일, mmap, 시각, 시간대, 환경 변수, 스레드)을 직접 쓰지 않는다. 시각, 시간대, 시스템 로케일처럼 OS에서 얻어야 하는 값은 플랫폼 계층이 조회하며, ilibx-core는 이를 인자로 전달받는다. 로케일 데이터는 `&[u8]`로만 받는다. Rust 표준 라이브러리 중 `core`와 `alloc`만 쓴다 |
 | TC06 | 최소 Rust 버전 | 최소 지원 버전(`rust-version`)은 1.85, edition은 2024로 둔다 |
 | TC07 | 대상 플랫폼 | 초기 대상은 webOS Linux (armv7)와 Ubuntu 24.04 이상 (x86_64). webOS 기기가 없어도 ilibx를 개발하고 쓸 수 있게 Ubuntu를 함께 둔다. 그 밖의 Native 플랫폼(그 밖의 Linux 배포판, macOS, Windows 등)은 구조상 지원할 수 있게 하되 초기 범위에는 넣지 않는다(§7 #21). MCU는 초기 범위에 넣지 않는다(§7 #18) |
 | TC08 | 최소 의존 | 외부 crate는 최소로 둔다. 추가할 때는 `no_std` 지원 여부와 ICU 의존 여부를 먼저 확인하고 `Cargo.lock`을 고정한다 |
@@ -152,8 +155,8 @@ flutter_ilib LLD의 FR ID(FR1~FR13)를 그대로 써서 두 라이브러리의 �
 | 그룹 | ID | 기능 | 설명 |
 |---|---|---|---|
 | 데이터 로딩 | FR1-1 | 초기 데이터 로딩 | 앱이 API를 쓰기 전에 초기화 함수를 호출해야 하는지, "준비 완료" 상태를 두는지는 TBD (LLD §6 #22) |
-| | FR1-2 | 로케일 변경 | 로케일 변경 처리 방식(전역 현재 로케일 유무 포함)은 TBD (LLD §6 #10) |
-| | FR1-3 | 기본 로케일 | 기본 로케일 처리 방식은 TBD (LLD §6 #10) |
+| | FR1-2 | 로케일 변경 | 전역 현재 로케일을 설정하는 함수를 두지 않는다(iLib JS와 의도적으로 다른 점). 객체는 생성할 때 정해진 로케일을 계속 쓰며, 로케일이 바뀌면 앱이 객체를 새로 만든다 |
+| | FR1-3 | 기본 로케일 | 호출자가 로케일을 주면 그 로케일을 쓴다. 주지 않았을 때만 OS에 설정된 로케일(시스템 로케일)을 쓴다. 시스템 로케일은 플랫폼 계층이 OS별 방식으로 읽는다(LLD §6 #23) |
 | | FR1-4 | 로케일 데이터 조회 | iLib JS의 로케일 데이터 병합과 같은 결과를 낸다. 세부 방식은 TBD (LLD §5.2.5) |
 | | FR1-5 | 로케일 데이터 해제 | 해당 없음. 앱이 로케일 데이터를 해제할 필요가 없다 |
 | 로케일 | FR2-1 | BCP-47 파싱 | 로케일 태그를 파싱·정규화·검증한다 |
@@ -167,7 +170,7 @@ flutter_ilib LLD의 FR ID(FR1~FR13)를 그대로 써서 두 라이브러리의 �
 | | FR5-2 | 달력 간 변환 | 날짜를 다른 달력의 날짜로 변환한다 |
 | | FR5-3 | 지원하지 않는 달력 | 오류 코드로 알린다 |
 | 시간대 | FR6-1 | 오프셋과 서머타임 | iLib zoneinfo 데이터로 오프셋, 서머타임, 표시 이름을 계산한다. ICU에 위임하지 않는다 |
-| | FR6-2 | 시스템 시간대 | `local`은 OS의 시스템 시간대를 따른다. zoneinfo를 쓰지 않고 OS가 주는 오프셋을 쓴다(iLib·flutter_ilib과 같음). 플랫폼 계층(ilibx-ffi)이 OS별 방식으로 읽는다 |
+| | FR6-2 | 시스템 시간대 | `local`은 OS의 시스템 시간대를 따른다. zoneinfo를 쓰지 않고 OS가 주는 오프셋을 쓴다(iLib·flutter_ilib과 같음). 플랫폼 계층이 OS별 방식으로 읽는다 |
 | | FR6-3 | 시간대 목록 | 시간대 ID 목록을 반환한다(국가별 선택 가능) |
 | 숫자 포맷 | FR7-1 | 숫자 포맷 | 옵션에 따라 숫자를 포맷한다 |
 | | FR7-2 | 백분율 포맷 | 로케일 백분율 패턴을 쓴다 |
@@ -184,7 +187,7 @@ flutter_ilib LLD의 FR ID(FR1~FR13)를 그대로 써서 두 라이브러리의 �
 | | FR14-2 | 결과 전달 | 결과는 호출자 버퍼에 UTF-8로 쓴다. 버퍼가 부족할 때의 동작 TBD |
 | | FR14-3 | 오류 전달 | 오류는 숫자 코드로 알린다. panic은 C ABI 경계를 넘지 않는다 |
 | Rust 앱 | FR15-1 | ilibx-rust | Rust 앱은 C ABI를 직접 다루지 않고 안전한 Rust API로 ilibx를 쓴다 |
-| 데이터 도구 | FR16-1 | 데이터 생성 | 로케일 데이터 원본을 `locale.bin`으로 변환한다. 제외 목록을 주면 해당 데이터는 뺀다. 오버레이(플랫폼·제품용 커스텀 데이터)를 주면 기본 데이터 위에 합친다(§2.1 조건 2). 오버레이 형식과 병합 규칙은 TBD |
+| 데이터 도구 | FR16-1 | 데이터 생성 | 로케일 데이터 원본(JSON)에 있는 데이터를 모두 `locale.bin`으로 변환한다. 넣을 데이터를 고르고 플랫폼·제품용 커스텀 데이터(§2.1 조건 2)를 합치는 일은 원본을 생성할 때 `ilib-assemble`이 한다 |
 | | FR16-2 | 데이터 덤프 | `locale.bin`의 내용을 출력한다 (`ilibx-dump`) |
 
 ### 3.3 Quality Attribute
@@ -207,10 +210,10 @@ flutter_ilib LLD의 FR ID(FR1~FR13)를 그대로 써서 두 라이브러리의 �
 | QA04 | Performance | 크기 | `libilibx.so`와 `locale.bin` 크기. 목표값 TBD (실제 `locale.bin`을 만든 뒤 측정) | TBD | TBD |
 | QA05 | Reliability | 안전성 | 잘못된 데이터나 입력이 주어져도 panic 없이 오류 코드를 반환한다 | TBD | TBD |
 | QA06 | Reliability | 테스트 커버리지 | 패키지·파일별 테스트 커버리지가 목표값 이상이다. 목표값 TBD (참고: 리뷰 제안 80%) | TBD | TBD |
-| QA07 | Reliability | 스레드 안전성·재진입성 | `libilibx.so`의 C 함수는 스레드 안전하고 재진입 가능하다. 즉 여러 스레드에서 동시에 호출해도 안전하며, 내부 정적 버퍼나 숨은 전역 가변 상태를 쓰지 않고 필요한 상태를 모두 인자(핸들, 호출자 버퍼)로 받아 같은 입력에 같은 결과를 낸다. 예외는 최초 한 번 수행하는 `locale.bin` 메모리 매핑 초기화(FR1-1)로, 동기화되어 있으며 결과에 영향을 주지 않는다. `local` 시간대(FR6-2)의 결과는 OS의 시간대 설정과 현재 시각에 따라 달라질 수 있으며, 이는 이 속성의 위반으로 보지 않는다. 핸들의 스레드 안전성 보장 범위는 LLD §6 #11에서 정한다. async-signal-safe는 보장하지 않는다 | TBD | TBD |
+| QA07 | Reliability | 스레드 안전성·재진입성 | `libilibx.so`의 C 함수는 스레드 안전하고 재진입 가능하다. 즉 여러 스레드에서 동시에 호출해도 안전하며, 내부 정적 버퍼나 숨은 전역 가변 상태를 쓰지 않고 필요한 상태를 모두 인자(핸들, 호출자 버퍼)로 받아 같은 입력에 같은 결과를 낸다. 예외는 최초 한 번 수행하는 `locale.bin` 메모리 매핑 초기화(FR1-1)로, 동기화되어 있으며 결과에 영향을 주지 않는다. `local` 시간대(FR6-2)의 결과는 OS의 시간대 설정과 현재 시각에 따라, 호출자가 로케일을 주지 않았을 때(FR1-3)의 결과는 시스템 로케일에 따라 달라질 수 있으며, 이는 이 속성의 위반으로 보지 않는다. 핸들의 스레드 안전성 보장 범위는 LLD §6 #11에서 정한다. async-signal-safe는 보장하지 않는다 | TBD | TBD |
 | QA08 | Consistency | 바인딩 간 결과 일치 | C에서 직접 호출할 때와 ilibx-rust(나중에 다른 바인딩)를 거쳐 호출할 때 같은 테스트 입력(BC02의 기대값)에 같은 결과를 낸다. 바인딩 계층(문자열·버퍼 변환)은 결과를 바꾸지 않아야 한다 | TBD | TBD |
-| QA09 | Portability | 이식성 | 새 Native OS를 지원할 때 ilibx-ffi의 OS별 부분(파일 매핑, 시스템 시간대, `locale.bin` 위치)만 바꾸고 ilibx-core와 C 함수는 바꾸지 않는다 | TBD | TBD |
-| QA10 | Flexibility | 데이터 커스터마이징 | 코드를 바꾸지 않고 datagen 입력(제외 목록, 오버레이, FR16-1)만으로 줄인 `locale.bin`이나 커스텀 `locale.bin`을 만든다 | TBD | TBD |
+| QA09 | Portability | 이식성 | 새 Native OS를 지원할 때는 해당 OS의 플랫폼 패키지(`ilibx-<platform>`)만 추가하고, ilibx-core와 ilibx-ffi의 로직 및 C 함수는 바꾸지 않는다 | TBD | TBD |
+| QA10 | Flexibility | 데이터 커스터마이징 | 코드를 바꾸지 않고 `ilib-assemble`의 입력(모듈 목록, 로케일 목록, 커스텀 데이터)만 바꿔 플랫폼이나 제품에 맞는 `locale.bin`을 만들 수 있다(FR16-1) | TBD | TBD |
 | QA11 | Compatibility | C ABI 호환성 | 이전 `.so`로 빌드한 앱이 재빌드 없이 같은 soname의 새 `.so`에서 동작한다. 버전은 semver 규칙을 따른다(§5.4) | TBD | TBD |
 
 <a id="system-context"></a>
@@ -235,14 +238,14 @@ graph LR
         OTHER["Python·Node 등<br/>(나중에)"]
         SO["libilibx.so<br/>(ilibx)"]
         BIN[("locale.bin")]
-        OSTZ["OS 시간대"]
+        OS_SETTINGS["OS 설정<br/>(시간대, 로케일)"]
 
         RUST --> SO
         CAPP --> SO
         FLUT -.-> SO
         OTHER -.-> SO
         SO -->|mmap| BIN
-        SO -->|시스템 시간대| OSTZ
+        SO -->|시스템 시간대, 시스템 로케일| OS_SETTINGS
     end
 
     GEN -->|패키지로 설치| BIN
@@ -261,7 +264,7 @@ graph LR
 | Rust 앱 | ilibx-rust로 ilibx를 쓰는 Native 앱 |
 | C / LVGL 앱 | `ilibx.h`를 포함해 C 함수를 직접 호출하는 앱 |
 | Flutter 앱, 기타 언어 앱 | 나중에 언어 바인딩으로 ilibx를 쓸 수 있는 앱 |
-| OS 시간대 | 시스템 시간대를 제공한다. OS별 조회 방법은 LLD §5.2.1에 있다 |
+| OS 설정 (시간대, 로케일) | 시스템 시간대와 시스템 로케일을 제공한다. OS별 조회 방법은 LLD §5.2.1에서 다룬다 |
 
 **[표 4-2]** Relationship Responsibility Catalog for System Context
 
@@ -269,15 +272,15 @@ graph LR
 |---|---|
 | 앱 → `libilibx.so` | C ABI 함수 호출. 같은 프로세스 안에서 동적 링크로 호출하며 IPC는 거치지 않는다 |
 | `libilibx.so` → `locale.bin` | 읽기 전용 mmap. 여러 프로세스가 페이지 캐시를 공유한다 |
-| `libilibx.so` → OS 시간대 | 시스템 시간대 조회 |
-| 데이터 원본 → datagen → `locale.bin` | 빌드 시점의 데이터 선택과 변환. 기기에서는 데이터만 따로 갱신하지 않는다 |
+| `libilibx.so` → OS 설정 | 시스템 시간대 조회, 호출자가 로케일을 주지 않았을 때의 시스템 로케일 조회 |
+| 데이터 원본 → datagen → `locale.bin` | 빌드 시점의 데이터 변환. 기기에서는 데이터만 따로 갱신하지 않는다 |
 
 <a id="architecture-design"></a>
 ## 5. Architecture Design
 
 ### 5.1 Static Perspectives
 
-ilibx는 한 저장소의 Cargo 패키지 세 개와, 빌드 머신에서 쓰는 도구 두 개(데이터 생성기 datagen, 데이터 덤프 도구 ilibx-dump)로 이루어진다. 세 패키지는 같은 버전 번호로 함께 릴리스한다. 패키지 내부 구조와 저장소 구조는 [LLD §5.1](LLD_ilibx.md#detailed-design)에서 다룬다.
+ilibx는 한 저장소의 Cargo 패키지 네 개와, 빌드 머신에서 쓰는 도구 두 개(데이터 생성기 datagen, 데이터 덤프 도구 ilibx-dump)로 이루어진다. 네 패키지는 같은 버전 번호로 함께 릴리스한다. 패키지 내부 구조와 저장소 구조는 [LLD §5.1](LLD_ilibx.md#detailed-design)에서 다룬다.
 
 **[그림 5-1]** First Decomposition Diagram
 
@@ -287,6 +290,7 @@ graph TD
     CAPP["C / LVGL 앱"]
     RS["ilibx-rust<br/>Rust 바인딩"]
     FFI["ilibx-ffi<br/>C ABI 계층"]
+    PLAT["ilibx-linux<br/>플랫폼 계층"]
     CORE["ilibx-core<br/>코어 로직"]
     GEN["datagen<br/>locale.bin 생성기"]
     DUMP["ilibx-dump<br/>locale.bin 덤프 도구"]
@@ -295,6 +299,7 @@ graph TD
     RS -->|C ABI| FFI
     CAPP -->|C ABI| FFI
     FFI --> CORE
+    FFI --> PLAT
     DUMP -.-> CORE
 ```
 
@@ -305,30 +310,34 @@ graph TD
 | 요소 | 책임 | 산출물 |
 |---|---|---|
 | ilibx-core | 코어 로직: 포맷, 달력, 시간대, 복수형, `locale.bin` 값 조회. iLib JS에서 옮긴 로직이 모두 여기 있다. OS 기능을 직접 쓰지 않는다(TC05) | 없음. ilibx-ffi와 함께 `libilibx.so`에 포함 |
-| ilibx-ffi | C ABI 계층. 모든 앱이 호출하는 진입점으로, C 함수를 공개하고 입력값을 코어가 쓰는 형태로 바꿔 넘긴다. `locale.bin` 열기(mmap)와 시스템 시간대 읽기도 맡는다. OS마다 다른 부분은 모두 여기에 둔다 | `libilibx.so` (cdylib) |
+| ilibx-ffi | C ABI 계층. 모든 앱이 호출하는 진입점으로, C 함수를 공개하고 입력값을 코어가 쓰는 형태로 바꿔 넘긴다. OS에서 얻는 값은 플랫폼 계층에서 받아 코어에 넘기며, OS별 코드는 두지 않는다 | `libilibx.so` (cdylib) |
+| ilibx-linux (플랫폼 계층) | OS별 기능을 제공한다: `locale.bin`의 위치 결정과 mmap, 시스템 시간대와 시스템 로케일 조회. OS마다 다른 부분은 모두 플랫폼 계층에 둔다. 인터페이스는 LLD §6 #23에서 정한다 | 없음. ilibx-ffi와 함께 `libilibx.so`에 포함 |
 | ilibx-rust | Rust 앱이 C ABI를 직접 다루지 않고 ilibx를 쓰게 하는 바인딩. 문자열 변환, 결과 버퍼 관리, 해제를 대신 처리한다. 로직은 넣지 않는다 | 없음. 각 Rust 앱의 실행 파일에 포함 |
 | datagen | 데이터 생성기. 로케일 데이터 원본을 `locale.bin`으로 변환한다(FR16-1) | 실행 파일 (빌드 머신에서만 사용) |
 | ilibx-dump | 데이터 덤프 도구. `locale.bin`의 내용을 출력해, 생성 결과와 조회 값을 원본 JSON과 비교할 때 쓴다(FR16-2) | 실행 파일 (빌드 머신에서만 사용) |
 
 **의존 규칙**
 
-- ilibx-rust는 ilibx-core·ilibx-ffi를 Cargo 의존성으로 두지 않는다(TC04). ilibx 기능은 `libilibx.so`의 C 함수를 동적 링크로 호출해 쓴다. Cargo 의존성으로 두면 코어 로직이 앱 안에 정적으로 복사되어 공유와 단일 버전이 깨진다.
+- ilibx-rust는 ilibx-core, ilibx-ffi, 플랫폼 패키지를 Cargo 의존성으로 두지 않는다(TC04). ilibx 기능은 `libilibx.so`의 C 함수를 동적 링크로 호출해 쓴다. Cargo 의존성으로 두면 코어 로직이 앱 안에 정적으로 복사되어 공유와 단일 버전이 깨진다.
 - ilibx-rust에 로직을 넣지 않는다. 기본값 결정, 로케일 해석 같은 판단이 앱마다 복사되면 앱을 빌드한 시점에 따라 결과가 달라질 수 있다.
-- ilibx-core는 OS 기능을 직접 쓰지 않고 데이터를 `&[u8]`로만 받는다(TC05). 파일·mmap·시각·시간대 등 OS에서 얻는 값은 플랫폼 계층(ilibx-ffi, 나중에 MCU용 패키지)이 얻어 넘긴다.
+- ilibx-core는 OS 기능을 직접 쓰지 않고 데이터를 `&[u8]`로만 받는다(TC05). 시각, 시간대, 시스템 로케일처럼 OS에서 얻어야 하는 값과 매핑한 `locale.bin`은 플랫폼 계층이 제공하고, ilibx-ffi가 이를 ilibx-core에 전달한다.
+- C ABI와 언어 바인딩(ilibx-ffi, ilibx-rust 등)은 OS별 기능(플랫폼 계층)과 서로 다른 패키지로 분리한다. `libilibx.so`에는 ilibx-core, ilibx-ffi와 빌드 대상에 맞는 플랫폼 패키지 하나가 들어간다. 플랫폼 패키지는 `libilibx.so` 안에만 포함하며, 앱이나 언어 바인딩에는 포함하지 않는다.
 - 같은 저장소에서 같은 버전으로 빌드하는 테스트와 도구는 ilibx-core를 직접 써도 된다. 기기에 설치되는 앱이 아니기 때문이다.
 
-**확장**: C ABI 진입점 하나에 언어 바인딩을 얹는 구조이므로, 대상이 늘어도 ilibx-core와 ilibx-ffi는 바꾸지 않는다.
+**확장**: 새 프로그래밍 언어를 지원하려면 언어 바인딩을 추가하고, 새 OS를 지원하려면 플랫폼 패키지를 추가한다. 언어 바인딩과 플랫폼 패키지는 서로 영향을 주지 않으며, 어느 쪽을 추가해도 ilibx-core와 ilibx-ffi의 로직은 바꾸지 않는다.
 
 | 대상 | 새로 만드는 것 |
 |---|---|
 | C / LVGL 앱 | 없음. `ilibx.h`로 바로 호출 |
 | Rust 앱 | ilibx-rust |
 | Flutter 앱 (나중에) | Dart 바인딩 (Dart FFI) |
-| Python, Node 등 (나중에) | 그 언어용 바인딩 |
-| 다른 Native OS (macOS, Windows 등, 나중에) | ilibx-ffi의 OS별 부분(QA09). C 함수와 코어는 그대로 |
-| MCU (가능성) | MCU용 플랫폼 계층 (§7 #18) |
+| Python, Node 등 (나중에) | 해당 언어용 바인딩 |
+| 다른 Native OS (macOS, Windows 등, 나중에) | 해당 OS의 플랫폼 패키지(예: `ilibx-macos`, QA09). C 함수와 코어는 그대로 |
+| MCU (가능성) | MCU용 플랫폼 패키지 (§7 #18) |
 
-초기 버전에서 만드는 언어 바인딩은 ilibx-rust 하나다. C / LVGL 앱은 바인딩 없이 `ilibx.h`를 쓴다. 다른 언어의 바인딩 방식은 그 언어를 지원하기로 정할 때 정한다(§7 #21). 어느 언어의 바인딩이든 ilibx-rust와 같은 조건을 따른다. 로직을 넣지 않고, 코어를 자기 결과물에 포함하지 않으며, 공용 `libilibx.so`의 C 함수만 호출한다.
+초기 버전에서 만드는 언어 바인딩은 ilibx-rust 하나다. C / LVGL 앱은 바인딩 없이 `ilibx.h`를 쓴다. 다른 언어의 바인딩 방식은 해당 언어를 지원하기로 정할 때 정한다(§7 #21). 어느 언어의 바인딩이든 ilibx-rust와 같은 조건을 따른다. 로직을 넣지 않고, ilibx-core와 플랫폼 패키지를 바인딩에 포함하지 않으며, 공용 `libilibx.so`의 C 함수만 호출한다.
+
+OS도 마찬가지로, 한 OS의 플랫폼 패키지는 하나이며 어느 언어에서 호출하든 같은 것을 쓴다. 예를 들어 나중에 Dart나 Node 바인딩을 추가해도 Linux에서는 `libilibx.so`에 들어 있는 ilibx-linux를 그대로 쓴다.
 
 ### 5.2 Dynamic Perspectives
 
@@ -339,8 +348,10 @@ graph LR
     RAPP["Rust 앱"] --> RS["ilibx-rust"]
     RS -->|C ABI| FFI["ilibx-ffi"]
     CAPP["C / LVGL 앱"] -->|C ABI| FFI
-    FFI --> CORE["ilibx-core"]
-    FFI -->|mmap| BIN[("locale.bin")]
+    FFI -->|요청, 로케일 데이터| CORE["ilibx-core"]
+    FFI -->|OS 값 요청| PLAT["ilibx-linux"]
+    PLAT -->|mmap| BIN[("locale.bin")]
+    PLAT -->|시스템 시간대, 시스템 로케일| OS_SETTINGS["OS 설정<br/>(시간대, 로케일)"]
 ```
 
 **[표 5-2]** 연결 책임
@@ -349,7 +360,9 @@ graph LR
 |---|---|
 | Rust 앱 → ilibx-rust → ilibx-ffi | Rust 앱은 ilibx-rust를 거쳐 C ABI를 호출한다. ilibx-rust는 앱 실행 파일에 포함된 코드이므로, 실행 시에는 앱이 `.so`의 함수를 직접 호출하는 것과 같다 |
 | C / LVGL 앱 → ilibx-ffi | C 앱은 C ABI를 직접 호출한다. 어느 앱이든 같은 `.so`의 같은 코드가 실행되므로 결과가 같다 |
-| ilibx-ffi → ilibx-core | C ABI로 받은 요청을 코어 로직으로 넘기고, 매핑한 `locale.bin`을 `&[u8]`로 건넨다 |
+| ilibx-ffi → ilibx-core | C ABI로 받은 요청을 코어 로직으로 넘기고, 플랫폼 계층에서 받은 `locale.bin`을 `&[u8]`로 건넨다. `locale.bin`에서 값을 조회하고 해석하는 것은 ilibx-core다 |
+| ilibx-ffi → ilibx-linux | 매핑한 `locale.bin`과 시스템 시간대, 시스템 로케일 등 OS에서 얻는 값을 요청한다 |
+| ilibx-linux → `locale.bin`, OS 설정 | `locale.bin`을 읽기 전용으로 매핑하고, OS의 시스템 시간대와 시스템 로케일을 읽는다 |
 
 초기화·포맷·데이터 조회의 시퀀스, 오류 처리, 스레드 안전성은 [LLD §5.2](LLD_ilibx.md#detailed-design)에서 다룬다.
 
@@ -402,11 +415,11 @@ ilibx의 계약은 두 가지다.
 
 | 조건 | 이 구성에서 만족하는 방법 |
 |---|---|
-| 1. 확장성 | 공개 인터페이스를 C ABI로 둔다. 새 플랫폼은 그 언어용 바인딩만 추가하고 코어는 그대로 둔다. MCU는 코어를 OS와 분리해 대비한다(AD04) |
-| 2. 커스텀 데이터 | 빌드 시점에 오버레이를 합쳐 `locale.bin`을 만든다. 런타임 병합 로직은 두지 않는다 |
-| 3. 공유 | 코어 `.so`와 데이터 파일을 각각 하나만 둔다. libwebosi18n(`.so` + 공용 데이터 디렉터리)과 같은 webOS 관례를 따른다 |
+| 1. 확장성 | 공개 인터페이스를 C ABI로 둔다. 새 언어는 바인딩만, 새 OS는 플랫폼 패키지만 추가하고 코어는 그대로 둔다. MCU는 코어를 OS와 분리해 대비한다(AD04) |
+| 2. 커스텀 데이터 | 빌드 시점에 `ilib-assemble`이 커스텀 데이터를 합친 JSON을 만들고, datagen이 이를 `locale.bin`으로 변환한다. 커스텀 데이터를 런타임에 합치는 로직은 두지 않는다 |
+| 3. 공유 | `libilibx.so`와 데이터 파일을 각각 하나만 둔다. libwebosi18n(`.so` + 공용 데이터 디렉터리)과 같은 webOS 관례를 따른다 |
 | 4. 메모리 | 쓰지 않는 데이터를 빼고, 읽기 전용 mmap으로 프로세스끼리 페이지 캐시를 공유하며 파싱 비용을 없앤다. 메모리 안전성은 구현 언어로 확보한다(AD02) |
-| 5. ICU 비의존 | iLib 계열 로케일 데이터와 이식한 코드로 ICU가 하던 일을 대신한다. 시스템 시간대만 OS에서 읽는다 |
+| 5. ICU 비의존 | iLib 계열 로케일 데이터와 이식한 코드로 ICU가 하던 일을 대신한다. 시스템 시간대와 시스템 로케일만 OS에서 읽는다 |
 | 6. 단일 버전 | 모든 앱이 같은 `.so`를 동적 링크하고 같은 데이터 파일을 함께 쓴다. `.so`와 `locale.bin`의 버전도 함께 묶는다(TC03) |
 
 ### 6.2 AD02 구현 언어: Rust
@@ -416,7 +429,7 @@ ilibx의 계약은 두 가지다.
 | 항목 | C | Rust | 우세 |
 |---|---|---|---|
 | C ABI 공개, `.so` 배포 | 기본 지원 | `extern "C"` 계층과 cdylib 설정 필요(처음 한 번) | C |
-| 메모리 안전 | 직접 관리 | 컴파일러 보장. `unsafe`는 C ABI 경계와 mmap 로더에만 | Rust |
+| 메모리 안전 | 직접 관리 | 컴파일러 보장. `unsafe`는 C ABI 경계와 플랫폼 패키지의 mmap·OS 호출에만 | Rust |
 | 공용 데이터(mmap) 읽기 | 오프셋·경계 검사를 직접 구현 | 슬라이스 경계 검사와 수명 검사로 대부분의 오류를 막음 | Rust |
 | 이식 작업량 | 많음. 문자열·맵·패턴 파싱을 모두 직접 구현 | 적음. 원본(iLib JS)의 로직 구조를 유지하며 옮김 | Rust |
 | 결과 일치 유지 | 원본과 구조가 달라 어려움 | 원본과 구조가 비슷해 쉬움 | Rust |
@@ -445,7 +458,7 @@ C ABI로 공개한 시스템 라이브러리 + 언어 바인딩의 2계층 구�
 
 ### 6.4 AD04 코어는 `no_std` + alloc
 
-- MCU는 현재 제품 계획(webOS 기반의 Rust, LVGL, C 앱)에 없지만 가능성이 있어 코어를 처음부터 `no_std`로 둔다. MCU 지원 여부는 §7 #18에서 정한다. 코어 안에서 `std`를 쓰면 컴파일 오류가 나므로 규칙이 컴파일 단계에서 강제되고, MCU가 필요해지면 MCU용 플랫폼 계층만 추가하면 된다.
+- MCU는 현재 제품 계획(webOS 기반의 Rust, LVGL, C 앱)에 없지만 가능성이 있어 코어를 처음부터 `no_std`로 둔다. MCU 지원 여부는 §7 #18에서 정한다. 코어 안에서 `std`를 쓰면 컴파일 오류가 나므로 규칙이 컴파일 단계에서 강제되고, MCU가 필요해지면 MCU용 플랫폼 패키지만 추가하면 된다.
 - 힙 할당(alloc)은 허용한다. `String`, `Vec`을 쓸 수 있어 원본(iLib JS)의 로직 구조를 유지하며 옮길 수 있다. 힙이 없는 MCU를 지원해야 하면 그때 alloc 의존을 걷어내며, 이를 위해 지킬 규칙은 LLD §4에 있다.
 
 ### 6.5 AD05 빌드 시점에 변환, 기기에서는 mmap
@@ -459,11 +472,12 @@ C ABI로 공개한 시스템 라이브러리 + 언어 바인딩의 2계층 구�
 - 라이브러리 이름은 ilibx로 한다. iLib 계열이면서 플랫폼(webOS)·언어(Rust)에 묶이지 않는 이름이다.
 - 식별자는 모두 소문자 `ilibx`로 쓴다. 문서에서 사람이 읽는 표기로는 iLibX를 써도 된다.
 - Rust 앱용 패키지는 ilibx-rust로 한다. 다른 언어용 바인딩이 늘어나도 같은 방식으로 언어 이름을 붙여 일관되게 관리할 수 있다.
+- 플랫폼 패키지는 `ilibx-<platform>`처럼 OS 이름을 붙인다. 초기 버전에는 ilibx-linux만 둔다.
 
 | 대상 | 이름 |
 |---|---|
 | 라이브러리 전체 / 저장소 / Yocto 레시피 | `ilibx` |
-| 패키지 | `ilibx-core`, `ilibx-ffi`, `ilibx-rust` |
+| 패키지 | `ilibx-core`, `ilibx-ffi`, `ilibx-linux`, `ilibx-rust` |
 | 공유 라이브러리 | `libilibx.so.1` |
 | C 헤더 | `ilibx.h` |
 | C 함수·타입 접두어 | `ilibx_`, `Ilibx` |
@@ -483,7 +497,7 @@ C ABI로 공개한 시스템 라이브러리 + 언어 바인딩의 2계층 구�
 | 15 | 품질 속성 목표값, 목표값을 정하는 기준, 벤치마크 절차 | §3.3, LLD §3.2 |
 | 18 | MCU 지원 여부와, 지원한다면 제공할 기능 범위 | §2.1, TC07, §6.4 |
 | 20 | ilibx 이름 중복(npm·crates.io·사내 저장소)과 C 심볼 접두어 `ilibx_` 충돌 확인 | §5.4, §6.6 |
-| 21 | 초기 대상(webOS Linux, Ubuntu 24.04 이상 x86_64)과 초기 바인딩(ilibx-rust) 밖으로 지원을 넓히는 순서와 시점. 플랫폼은 그 밖의 Linux 배포판, 다른 아키텍처, macOS, Windows 등이고, 언어 바인딩은 Dart, Go, Java 등이다. 장기 목표(§1.1)의 다른 언어·플랫폼(JS/TS, 브라우저·WASM 등)은 그 뒤에 정한다 | §1.1, TC07, §5.1 |
+| 21 | 초기 대상(webOS Linux, Ubuntu 24.04 이상 x86_64)과 초기 바인딩(ilibx-rust) 밖으로 지원을 넓히는 순서와 시점. 플랫폼은 그 밖의 Linux 배포판, 다른 아키텍처, macOS, Windows 등이고, 언어 바인딩은 Dart, Go, Java 등이다. 새 OS는 플랫폼 패키지를 추가해 지원한다(§5.1). 장기 목표(§1.1)의 다른 언어·플랫폼(JS/TS, 브라우저·WASM 등)은 그 뒤에 정한다 | §1.1, TC07, §5.1 |
 
 <a id="references"></a>
 ## 8. Reference
