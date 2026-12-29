@@ -25,6 +25,7 @@ iLib JS data (npm ilib) [+ overlay, webOS edition only]
   -> build/locale-json/<edition>/*.json   one file per locale level
   -> datagen                              (not implemented yet)
   -> locale.bin
+  -> data library (libilibx_data.so)      (not implemented yet, LLD §6 #24)
 ```
 
 This is how flutter_ilib makes its `assets/locale`. With the pinned versions,

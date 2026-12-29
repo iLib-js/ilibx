@@ -10,10 +10,13 @@ On a device there is exactly one copy of the library and one copy of the data:
 
 ```
 /usr/lib/libilibx.so.1          shared library, C ABI (header: ilibx.h)
-/usr/share/ilibx/locale.bin     locale data, memory-mapped and shared by all apps
+/usr/lib/libilibx_data.so       data library: locale data only, shared by all apps
 ```
 
-> Status: skeleton only. No functionality yet.
+`libilibx.so` links the data library dynamically, so the dynamic loader finds
+and maps it when an app starts (HLD TC03).
+
+> Status: skeleton only. No functionality yet; the data library is not built yet.
 
 ## Layout
 
@@ -21,10 +24,10 @@ On a device there is exactly one copy of the library and one copy of the data:
 |---|---|---|
 | `crates/ilibx-core` | All i18n logic (ported from iLib JS). `no_std` + `alloc`, no OS access | linked into `libilibx.so` |
 | `crates/ilibx-ffi` | C ABI entry point: exposes the C functions and converts values. No OS-specific code | `libilibx.so` (cdylib) |
-| `crates/ilibx-<platform>` (planned, first `ilibx-linux`) | Platform layer: gets values from the OS (location and mmap of `locale.bin`, system time zone, system locale) | linked into `libilibx.so`, one per build target |
+| `crates/ilibx-<platform>` (planned, first `ilibx-linux`) | Platform layer: provides the locale data (from the data library) and values from the OS (system time zone, system locale) | linked into `libilibx.so`, one per build target |
 | `crates/ilibx-rust` | Thin Rust API for Rust apps; calls `libilibx.so`. Holds no logic and does **not** have the core as a Cargo dependency | compiled into each Rust app |
 | `include/` | C header `ilibx.h` (generated or hand-written: TBD, API proposal P10) | |
-| `tools/datagen` | Build-time converter: locale data source → `locale.bin` (JSON in the flutter_ilib form, HLD BC04) | build machine only |
+| `tools/datagen` | Build-time converter: locale data source → `locale.bin` (JSON in the flutter_ilib form, HLD BC04). The data library is built from `locale.bin`; the tool for that step is undecided (LLD §6 #24) | build machine only |
 | `tools/ilibx-dump` | Prints the contents of a `locale.bin` | build machine only |
 | `data/` | Locale data input: pinned versions (`SOURCE`) and the `ilib-assemble` inputs (`assemble/`). How to rebuild the data: `data/README.md` | generated JSON goes to `build/` (not committed) |
 | `tests/` | Compatibility tests against iLib JS expected values (flutter_ilib expected values as a secondary check) | |
